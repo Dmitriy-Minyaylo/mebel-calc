@@ -91,3 +91,37 @@ test('новый заказ переносит материалы и цены', 
   assert.strictEqual(b.customer.name, '');
   assert.notStrictEqual(b.id, a.id);
 });
+
+test('номера деталей постоянны и уникальны', () => {
+  const o = order();
+  o.products.push({ id: 'w1', name: 'Шкаф', source: 'template', params: wardrobe, quantity: 1, hardware: [] });
+  o.products.push({ id: 'w2', name: 'Шкаф 2', source: 'template', params: wardrobe, quantity: 1, hardware: [] });
+  const a = Core.allParts(o).map(p => p.id), b = Core.allParts(o).map(p => p.id);
+  assert.deepStrictEqual(a, b);
+  assert.strictEqual(new Set(a).size, a.length);
+});
+
+test('сцена: модули в ряд, верхние на высоте', () => {
+  const o = order();
+  o.products.push({ id: 'b', name: 'Тумба', source: 'template', quantity: 2, hardware: [],
+    params: { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, doors: 1, shelves: 1, plinthHeight: 0 } });
+  o.products.push({ id: 'u', name: 'Верх', source: 'template', quantity: 1, hardware: [],
+    params: { ...wardrobe, kind: 'wallCabinet', width: 600, height: 720, depth: 300, doors: 1, shelves: 1, plinthHeight: 0 } });
+  const s = Core.scene(o);
+  assert.strictEqual(s.width, 1200);
+  const upSide = s.items.find(i => i.productId === 'u' && i.role === 'side');
+  assert.strictEqual(upSide.y, 1450);
+  assert.ok(s.items.some(i => i.productId === 'b' && i.copy === 1 && i.x >= 600));
+});
+
+test('этикетки и QR', () => {
+  const o = order({ id: 'ord1' });
+  o.products.push({ id: 'w', name: 'Шкаф', source: 'template', params: wardrobe, quantity: 1, hardware: [] });
+  const ls = Core.labels(o);
+  const total = Core.allParts(o).reduce((a, p) => a + p.quantity, 0);
+  assert.strictEqual(ls.length, total);
+  assert.ok(ls.filter(l => l.materialID === 'chip').every(l => l.sheet >= 1 && l.sheets === 2));
+  const code = Core.qrCode('https://x.github.io/mebel-calc/', 'ord1', ls[0].partId, 2);
+  assert.deepStrictEqual(Core.parseQr(code), { orderId: 'ord1', partId: ls[0].partId, k: 2 });
+  assert.strictEqual(Core.parseQr('hello'), null);
+});

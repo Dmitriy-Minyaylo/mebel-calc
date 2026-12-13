@@ -4,81 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Просчёт мебели</title>
-<meta name="claude:search" content="Калькулятор корпусной мебели для замерщика и конструктора: заказ с материалами и ценами, шкафы, тумбы и кухонные модули по габаритам или списком деталей. Считает раскрой листов ДСП и МДФ, кромку, фурнитуру, смету и цену с наценкой, рисует эскиз и 3D, выгружает PDF для клиента и производства и CSV для Базиса.">
+<meta name="claude:search" content="Тёмный калькулятор корпусной мебели для замерщика и конструктора: библиотека модулей (шкафы, тумбы, мойки, верхние, пеналы), материалы и цены в гривнах или долларах. Считает раскрой ДСП и МДФ, кромку, фурнитуру, смету и цену, показывает 3D-сцену с выбором детали, печатает КП, этикетки с QR для цеха и CSV для Базиса.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Мебель">
-<meta name="theme-color" content="#1240e0">
+<meta name="theme-color" content="#0b0e17">
 <!--PWA-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ebf5);--mute:light-dark(#5b6378,#9aa3bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbeb,#262e48);--acc:#1240e0;--acc2:light-dark(#1240e0,#7d98ff);--warn:light-dark(#b42318,#ff8a7a);--ok:light-dark(#067647,#5fd39a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0b0e17;--ink:#eef1fa;--mute:#98a1b8;--zone:#151a28;--zone2:#1c2234;--line:#2b3350;--acc:#5b7cff;--acc2:#8ea4ff;--hl:#ff8a2a;--warn:#ff7a6b;--ok:#3ee08f;--grad:linear-gradient(90deg,#ff4fb8,#9b5cff 55%,#ff9a3c)}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f6fb;--ink:#0d1220;--mute:#5a6378;--zone:#ffffff;--zone2:#eef1f8;--line:#d6dcea;--acc:#3a5cf0;--acc2:#3a5cf0}
 *{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
-h2{font-size:22px;margin:22px 0 10px}h3{font-size:17px;margin:0 0 8px}
+h2{font-size:21px;margin:22px 0 10px}h3{font-size:17px;margin:0 0 8px}
 button,input,select{font:inherit;color:inherit}
-input,select{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input,select{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--zone2);width:100%}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
 input[type=color]{padding:2px;width:54px}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-button.ghost{border-color:transparent;background:transparent;color:var(--acc2)}
-button.del{color:var(--warn);border-color:transparent;background:transparent}
-.top{background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
-.top .row1{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
-.top h1{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top button{color:#fff;border-color:rgba(255,255,255,.35);background:transparent}
-.sum{font-family:"Space Grotesk";font-size:20px;white-space:nowrap}
-.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:8px auto 0;scrollbar-width:none}
-.tabs button{flex:none;border:0;border-radius:8px 8px 0 0;color:rgba(255,255,255,.85);background:transparent;padding:10px 14px}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-main{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom))}
+button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.ghost{border-color:transparent;color:var(--acc2)}
+button.del{color:var(--warn);border-color:transparent}
+.rb{width:46px;height:46px;padding:0;display:inline-grid;place-items:center;border-radius:50%;flex:none}
+.rb svg{width:22px;height:22px}
+.rb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.top .row1{display:flex;align-items:center;gap:8px;max-width:1240px;margin:0 auto}
+.top h1{font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .st{max-width:1240px;margin:4px auto 0;font-size:13px;color:var(--ok);font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) calc(170px + env(safe-area-inset-bottom))}
+main.list-v{padding-bottom:60px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.dock .in{max-width:760px;margin:0 auto}
+.nav{display:flex;justify-content:space-between;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav button{border:0;flex:1 0 50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border-radius:14px;font-size:11.5px;color:var(--mute);min-height:56px}
+.nav button span.ic{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
+.nav button[aria-selected=true]{color:var(--ink)}
+.nav button[aria-selected=true] span.ic{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cta{display:block;width:100%;margin-top:8px;border:0;background:var(--grad);color:#fff;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;font-weight:600;min-height:50px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .grid.w{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-label{display:block;font-size:13px;color:var(--mute)}label>input,label>select{margin-top:3px;color:var(--ink)}
-.card{background:var(--zone);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mute)}label>input,label>select{margin-top:4px;color:var(--ink)}
+.card{background:var(--zone);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:13px;color:var(--mute);font-weight:500}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 .mute{color:var(--mute);font-size:14px}
 .warn{color:var(--warn)}
-.big{font-family:"Space Grotesk";font-size:40px;line-height:1.05}
-.list .o{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px;border-radius:12px;background:var(--zone);margin-bottom:10px;cursor:pointer;border:0;width:100%;text-align:left}
+.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:40px;line-height:1.05}
+.list .o{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px;border-radius:22px;background:var(--zone);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;width:100%;text-align:left}
 .list .o b{display:block;font-size:17px}
+.sum{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;white-space:nowrap;font-weight:600}
 .pc{border-top:1px solid var(--line);padding:12px 0}
 .e{display:flex;gap:12px;align-items:end;padding-bottom:10px}.e label{display:flex;gap:4px;align-items:center;font-size:14px}
-.sheet{margin:6px 0 18px}.sheet svg{width:100%;height:auto;display:block;background:light-dark(#fbf8f1,#1b2036);border-radius:6px}
-.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.lib button{border-radius:20px;border:1.5px solid var(--line);display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;min-height:72px;background:var(--zone)}
+.lib button svg{width:40px;height:48px;flex:none}
+.lib b{display:block;font-size:14.5px;line-height:1.2}.lib small{color:var(--mute);font-size:12.5px}
+.sheet{margin:6px 0 18px}.sheet svg{width:100%;height:auto;display:block;background:#fbf8f1;border-radius:12px}
+.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .sk svg{width:100%;height:auto;display:block}
-canvas.c3{width:100%;height:340px;display:block;border-radius:10px;background:light-dark(#f3f5fb,#11162a);touch-action:none;cursor:grab}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#262d44,#0d111c);border:1px solid var(--line)}
+canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;cursor:grab}
+.stage .tools{position:absolute;left:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.stage .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.stage .rb{background:rgba(20,24,38,.72);border-color:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stage .rb.on{background:#fff;color:#111}
+.pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.pick h3{margin:0;font-size:19px}.pick .pv{grid-row:span 3}
+.pick .pv svg{width:150px;height:auto;display:block}
+.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;z-index:9;max-width:90vw}
 .hide{display:none!important}
-dialog{border:0;border-radius:14px;padding:18px;max-width:420px;background:var(--bg);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.4)}
-textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
-@media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+dialog{border:1px solid var(--line);border-radius:22px;padding:18px;max-width:440px;width:calc(100% - 28px);background:var(--zone);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog video{width:100%;border-radius:14px;background:#000;display:block}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--zone2);color:var(--ink)}
+details summary{cursor:pointer;color:var(--acc2);min-height:32px}
+@media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.pick .pv svg{width:110px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-/* Страницы PDF: всегда чёрное на белом */
 #pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
 #pdf h1{font-size:24px;color:#111}#pdf h2{font-size:16px;margin:16px 0 6px;color:#111}
 #pdf table{font-size:11px}#pdf th,#pdf td{border-bottom:1px solid #ddd;padding:4px 6px;color:#111}
-#pdf .strip{height:10px;background:#1240e0;margin:-48px -50px 30px}
+#pdf .strip{height:10px;background:linear-gradient(90deg,#ff4fb8,#9b5cff 55%,#ff9a3c);margin:-48px -50px 30px}
 #pdf .foot{position:absolute;bottom:24px;left:50px;right:50px;font-size:10px;color:#777;display:flex;justify-content:space-between}
+#pdf .lbls{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:-18px -20px 0}
+#pdf .lb{height:142px;border:1px dashed #bbb;padding:10px;display:flex;gap:10px;overflow:hidden}
+#pdf .lb img{width:110px;height:110px;flex:none}
+#pdf .lb b{font-size:15px;display:block}#pdf .lb .sz{font-size:17px;font-weight:600}#pdf .lb div{font-size:10.5px;line-height:1.35;color:#333}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top" id="top"><div class="row1"><h1>Просчёт мебели</h1></div></header>
 <main id="main"><p class="mute">Загрузка…</p></main>
+<div class="dock hide" id="dock"></div>
 <div id="pdf"></div>
 <div id="toast" class="toast hide" role="status"></div>
 <dialog id="dlg"></dialog>
@@ -92,10 +121,34 @@ const sym = (o = cur()) => CUR[(o && o.currency) || 'UAH'][0];
 const rub = (v, o = cur()) => (o && o.currency === 'USD') ? '$' + Math.round(v).toLocaleString('ru-RU') : Math.round(v).toLocaleString('ru-RU') + ' ₴';
 const num = v => (Math.round(v * 10) / 10).toLocaleString('ru-RU');
 const LS = 'mebel.orders.v1';
-const TABS = [['client', 'Клиент'], ['materials', 'Материалы и цены'], ['products', 'Изделия'], ['cut', 'Раскрой'], ['est', 'Смета'], ['sketch', 'Эскиз и 3D'], ['docs', 'Документы']];
+const IC = {
+  client: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>',
+  materials: '<path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',
+  products: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
+  scene: '<path d="M12 2 3 7v10l9 5 9-5V7l-9-5zM3 7l9 5 9-5M12 12v10"/>',
+  cut: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v9M8 12v9"/>',
+  est: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  docs: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M9 13h6M9 17h6"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
+  door: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M15 12h.01"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>'
+};
+const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const TABS = [['client', 'Клиент'], ['materials', 'Материалы'], ['products', 'Модули'], ['scene', '3D'], ['cut', 'Раскрой'], ['est', 'Смета'], ['docs', 'КП']];
+const SITE = 'https://dmitriy-minyaylo.github.io/mebel-calc/';
+const LIBS = Object.assign({
+  html2canvas: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+  jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  qrcode: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+  jsqr: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'
+}, window.MEBEL_LIBS || {});
 const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 
-let orders = [], curId = null, tab = 'products', db = null, dbPath = null, downloads = null, noFacades = false;
+let orders = [], curId = null, tab = 'products', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
+const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
 const cur = () => orders.find(o => o.id === curId);
 
 // ---------- хранение ----------
@@ -174,7 +227,7 @@ document.addEventListener('change', e => {
 
 // ---------- действия ----------
 const actions = {
-  open: id => { curId = id; tab = 'products'; render(); scrollTo(0, 0); },
+  open: id => { curId = id; tab = 'products'; picked = null; render(); scrollTo(0, 0); },
   back: () => { curId = null; render(); },
   new: () => {
     const prev = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
@@ -190,6 +243,11 @@ const actions = {
   delMat: i => { const o = cur(); const id = o.materials[i].id; const usedBy = Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); touch(o); render(); },
   addEdge: () => { const o = cur(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); touch(o); render(); },
   delEdge: i => { const o = cur(); o.edgeBands.splice(i, 1); touch(o); render(); },
+  addPreset: i => {
+    const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
+    const [t, k, pr] = PRESETS[i]; const p = Core.templateProduct(o, k);
+    Object.assign(p.params, pr); p.name = t; o.products.push(p); touch(o); render(); toast('Добавлено: ' + t);
+  },
   addTpl: k => { const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал'); o.products.push(Core.templateProduct(o, k)); touch(o); render(); },
   addManual: () => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
@@ -198,7 +256,7 @@ const actions = {
     touch(o); render();
   },
   delProd: i => ask('Удалить изделие?', 'Удалить', () => { const o = cur(); o.products.splice(i, 1); touch(o); render(); }),
-  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; o.products.splice(i + 1, 0, p); touch(o); render(); },
+  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); touch(o); render(); },
   toManual: i => {
     const o = cur(), p = o.products[i];
     const b = Core.buildTemplate(p.params, o);
@@ -216,6 +274,10 @@ const actions = {
   delHw: (i, j) => { const o = cur(); o.products[i].hardware.splice(j, 1); touch(o); render(); },
   edgeAll: (i, j, on) => { const o = cur(); const p = o.products[i].parts[j]; const b = on === '1' ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null; p.edges = Core.allEdges(b); touch(o); render(); },
   facades: () => { noFacades = !noFacades; render(); },
+  zoom: d => { if (d === 'reset') { view.yaw = -0.55; view.pitch = 0.42; view.zoom = 1; } else view.zoom = Math.max(0.5, Math.min(5, view.zoom * (d === 'in' ? 1.25 : 0.8))); if (scn && scn.draw) scn.draw(); },
+  unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); $('#pick').innerHTML = ''; },
+  scan: () => scanQr(),
+  pdfLabels: () => makePdf('labels'),
   pdfClient: () => makePdf('client'),
   pdfProd: () => makePdf('prod'),
   csv: () => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur())),
@@ -274,22 +336,29 @@ function render() {
   const o = cur();
   if (!o) { renderList(); } else {
     est = Core.estimate(o);
-    $('#top').innerHTML = `<div class="row1"><button data-a="back" aria-label="Все заказы">←</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1><span class="sum" id="sum">${rub(est.total)}</span></div>
-      <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-a="tab:${k}">${t}</button>`).join('')}</nav>`;
-    $('#main').innerHTML = ({ client: vClient, materials: vMaterials, products: vProducts, cut: vCut, est: vEst, sketch: vSketch, docs: vDocs })[tab](o);
-    if (tab === 'sketch') draw3dAll(o);
+    const nParts = est.parts.reduce((a, p) => a + p.quantity, 0), nSheets = est.materials.reduce((a, m) => a + m.sheets, 0);
+    $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Все заказы">${ic('back')}</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
+      <div class="st">Модулей: ${o.products.reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}${est.warnings.length ? ` <span class="warn">· проверьте: ${est.warnings.length}</span>` : ''}</div>`;
+    const m = $('#main'); m.className = '';
+    m.innerHTML = ({ client: vClient, materials: vMaterials, products: vProducts, cut: vCut, est: vEst, scene: vScene, docs: vDocs })[tab](o);
+    const d = $('#dock'); d.classList.remove('hide');
+    d.innerHTML = `<div class="in"><nav class="nav" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-a="tab:${k}"><span class="ic">${ic(k)}</span>${t}</button>`).join('')}</nav>
+      <button class="cta" data-a="tab:est">Итого · <span id="sum">${rub(est.total)}</span></button></div>`;
+    if (tab === 'scene') initScene(o);
   }
   if (fa) { const el = document.getElementById(fa); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
 }
 
 function renderList() {
-  $('#top').innerHTML = `<div class="row1"><h1>Просчёт мебели</h1><button data-a="new">+ Новый заказ</button></div><div style="height:12px"></div>`;
+  $('#dock').classList.add('hide');
+  $('#top').innerHTML = `<div class="row1"><h1>Просчёт мебели</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button><button class="pri" data-a="new">+ Новый заказ</button></div>`;
+  const m = $('#main'); m.className = 'list-v';
   const list = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  $('#main').innerHTML = list.length ? `<div class="list">${list.map(o => {
+  m.innerHTML = list.length ? `<div class="list">${list.map(o => {
     const e = Core.estimate(o);
     return `<button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${E(o.date)} · ${o.products.length} изд. ${o.customer.address ? '· ' + E(o.customer.address) : ''}</span></span><span class="sum">${rub(e.total, o)}</span></button>`;
   }).join('')}</div><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
-    : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Создайте заказ, введите цены материалов и добавьте изделия: шкаф, тумбу или верхний модуль по габаритам, либо детали списком. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, нарисует эскиз и подготовит PDF.</p><button class="pri" data-a="new">+ Новый заказ</button></div>`;
+    : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Создайте заказ, введите цены материалов и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><button class="pri" data-a="new">+ Новый заказ</button></div>`;
 }
 
 function vClient(o) {
@@ -327,9 +396,31 @@ function vMaterials(o) {
 const matOpts = (o, none) => (none ? [['', 'нет']] : []).concat(o.materials.map(m => [m.id, m.name]));
 const edgeOpts = (o) => [['', 'без кромки']].concat(o.edgeBands.map(b => [b.id, b.name]));
 
+const PRESETS = [
+  ['Шкаф, 2 двери', 'wardrobe', { width: 1000, height: 2200, depth: 580, shelves: 4, doors: 2, drawers: 0, plinthHeight: 70 }],
+  ['Шкаф, 3 двери', 'wardrobe', { width: 1500, height: 2200, depth: 580, shelves: 4, doors: 3, drawers: 0, plinthHeight: 70 }],
+  ['Пенал', 'wardrobe', { width: 600, height: 2100, depth: 560, shelves: 4, doors: 1, drawers: 0, plinthHeight: 100 }],
+  ['Мойка, 2 двери', 'baseCabinet', { width: 800, height: 720, depth: 560, shelves: 0, doors: 2, drawers: 0 }],
+  ['Тумба, 1 дверь', 'baseCabinet', { width: 450, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0 }],
+  ['Тумба, 3 ящика', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 }],
+  ['Верхний, 2 двери', 'wallCabinet', { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }],
+  ['Верхний, 1 дверь', 'wallCabinet', { width: 400, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0 }]
+];
+function presetIcon(kind, pr) {
+  const W = pr.width, H = pr.height, s = 44 / Math.max(W, H), w = W * s, h = H * s, x = (40 - w) / 2, y = (48 - h) / 2;
+  let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+  const dr = pr.drawers || 0, dn = pr.doors || 0;
+  for (let i = 1; i < dr; i++) g += `<line x1="${x}" x2="${x + w}" y1="${y + h * i / dr}" y2="${y + h * i / dr}" stroke="currentColor" stroke-width="1.2"/>`;
+  for (let i = 0; i < dr; i++) g += `<line x1="${x + w * .38}" x2="${x + w * .62}" y1="${y + h * (i + .3) / dr}" y2="${y + h * (i + .3) / dr}" stroke="currentColor" stroke-width="1.6"/>`;
+  for (let i = 1; i < dn; i++) g += `<line x1="${x + w * i / dn}" x2="${x + w * i / dn}" y1="${y}" y2="${y + h}" stroke="currentColor" stroke-width="1.2"/>`;
+  for (let i = 0; i < dn; i++) { const hx = x + w * (i + (i % 2 ? .18 : .82)) / dn; g += `<line x1="${hx}" x2="${hx}" y1="${y + h * .42}" y2="${y + h * .55}" stroke="currentColor" stroke-width="1.6"/>`; }
+  return `<svg viewBox="0 0 40 48" aria-hidden="true">${g}</svg>`;
+}
 function vProducts(o) {
-  return `<div class="bar"><button class="pri" data-a="addTpl:wardrobe">+ Шкаф</button><button class="pri" data-a="addTpl:baseCabinet">+ Тумба / нижний</button><button class="pri" data-a="addTpl:wallCabinet">+ Верхний модуль</button><button data-a="addManual">+ Деталями вручную</button></div>
-  ${o.products.length ? '' : '<p class="mute">Добавьте изделие: по шаблону задаются габариты, полки, двери и ящики, а детали считаются сами. Вручную вводится список деталей.</p>'}
+  return `<h2 style="margin-top:4px">Библиотека модулей</h2>
+  <div class="lib">${PRESETS.map(([t, k, pr], i) => `<button data-a="addPreset:${i}">${presetIcon(k, pr)}<span><b>${E(t)}</b><small>${pr.width} мм</small></span></button>`).join('')}
+    <button data-a="addManual"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 10h24M8 18h24M8 26h16M8 34h12" stroke="currentColor" stroke-width="1.8" fill="none"/></svg><span><b>Деталями вручную</b><small>свой список</small></span></button></div>
+  ${o.products.length ? '<h2>В заказе</h2>' : '<p class="mute">Нажмите на модуль, чтобы добавить его. Размеры, полки, двери и ящики меняются в карточке, детали считаются сами.</p>'}
   ${o.products.map((p, i) => vProduct(o, p, i)).join('')}`;
 }
 
@@ -479,41 +570,101 @@ function frontSVG(o, p, forPdf) {
     </g></svg>`;
 }
 
-function vSketch(o) {
-  if (!o.products.length) return '<p class="mute">Добавьте изделия, чтобы увидеть эскиз.</p>';
-  return `<div class="bar"><button data-a="facades" aria-pressed="${noFacades}">${noFacades ? 'Показать фасады' : 'Скрыть фасады'}</button><span class="mute">3D поворачивается пальцем или мышью.</span></div>
-  ${o.products.map((p, i) => {
-    const has = productBoxes(o, p).length;
-    return `<section class="card"><h3>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</h3>${has ? `<div class="sk"><div>${frontSVG(o, p)}</div><canvas class="c3" id="c3-${i}" aria-label="3D-модель ${E(p.name)}"></canvas></div>` : '<p class="mute">Эскиз строится для изделий по шаблону. У этого изделия детали введены вручную.</p>'}</section>`;
-  }).join('')}`;
+// ---------- 3D-сцена заказа ----------
+const FACADE = new Set(['door', 'drawerFront']);
+function vScene(o) {
+  if (!o.products.length) return '<p class="mute">Добавьте модули, чтобы увидеть 3D.</p>';
+  const sketches = o.products.map(p => { const sv = frontSVG(o, p); return sv ? `<div class="card"><h3>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</h3>${sv}</div>` : ''; }).join('');
+  return `<div class="stage"><canvas class="c3" id="c3" aria-label="3D-модель заказа. Касание выбирает деталь, движение пальцем вращает."></canvas>
+    <div class="tools"><button class="rb ${noFacades ? 'on' : ''}" data-a="facades" aria-pressed="${noFacades}" aria-label="Скрыть фасады">${ic('door')}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
+    <div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div></div>
+    <div id="pick">${pickCard(o)}</div>
+    <p class="mute">Вращайте пальцем, приближайте двумя пальцами или кнопками. Коснитесь детали, чтобы увидеть её размеры и кромку.</p>
+    ${sketches ? `<h2>Эскизы с размерами</h2><div class="sk">${sketches}</div>` : ''}`;
 }
 
-// ---------- 3D: свой рендер без библиотек, грани сортируются по глубине ----------
-const views = {};
-function draw3dAll(o) {
-  o.products.forEach((p, i) => {
-    const c = document.getElementById('c3-' + i); if (!c) return;
-    const v = views[p.id] ||= { yaw: -0.6, pitch: 0.35 };
-    const boxes = productBoxes(o, p).filter(b => !(noFacades && (b.role === 'door' || b.role === 'drawerFront')));
-    const draw = () => draw3d(c, boxes, v);
-    draw(); new ResizeObserver(draw).observe(c);
-    let drag = null;
-    c.onpointerdown = e => { drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
-    c.onpointermove = e => { if (!drag) return; v.yaw += (e.clientX - drag[0]) * 0.01; v.pitch = Math.max(-1.2, Math.min(1.2, v.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
-    c.onpointerup = c.onpointercancel = () => { drag = null; };
-  });
+function findPart(o, partId) { return Core.allParts(o).find(p => p.id === partId); }
+function pickCard(o) {
+  if (!picked) return '';
+  const p = findPart(o, picked.partId); if (!p) return '';
+  const lbls = Core.labels(o, est).filter(l => l.partId === p.id);
+  const lb = lbls[(picked.k || 1) - 1] || lbls[0] || {};
+  const m = o.materials.find(m => m.id === p.materialID) || {};
+  const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
+  const L = +p.length, W = +p.width, sc = 140 / Math.max(L, W), w = L * sc, h = W * sc;
+  const ed = (on, x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? 'var(--hl)' : 'currentColor'}" stroke-width="${on ? 4 : 1.5}"/>`;
+  const pv = `<svg viewBox="-24 -22 ${w + 48} ${h + 40}" aria-hidden="true" style="color:var(--ink)">${ed(p.edges.l1, 0, 0, w, 0)}${ed(p.edges.l2, 0, h, w, h)}${ed(p.edges.w1, 0, 0, 0, h)}${ed(p.edges.w2, w, 0, w, h)}
+    <text x="${w / 2}" y="-8" text-anchor="middle" font-size="13" fill="currentColor">${num(L)}</text><text x="${w + 6}" y="${h / 2 + 4}" font-size="13" fill="currentColor">${num(W)}</text></svg>`;
+  const edges = ['l1', 'l2', 'w1', 'w2'].filter(k => p.edges[k]).map(k => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[k] + ' ' + band(p.edges[k])).join(', ') || 'без кромки';
+  return `<div class="pick"><h3>${E(p.partName || p.name)}</h3><div class="pv">${pv}</div>
+    <div class="mute">${E(p.name.split(': ')[0])} · № ${lb.no || '—'} (${lb.k || 1}/${lb.of || p.quantity})</div>
+    <div><b>${num(L)} × ${num(W)} мм</b> · ${E(m.name || '—')}${lb.sheet ? ` · лист ${lb.sheet} из ${lb.sheets}` : ''}</div>
+    <div class="mute">Кромка: ${E(edges)}</div>
+    <div style="grid-column:1/-1;display:flex;justify-content:end"><button class="ghost" data-a="unpick">Снять выделение</button></div></div>`;
 }
+
+let scn = null;
+function initScene(o) {
+  const c = document.getElementById('c3'); if (!c) return;
+  const sc = Core.scene(o);
+  const items = sc.items.filter(b => !(noFacades && FACADE.has(b.role)));
+  // ножки тумб, пол и стена
+  const extra = [];
+  o.products.forEach(pr => {
+    const kind = pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
+    if (kind !== 'baseCabinet') return;
+    sc.items.filter(b => b.productId === pr.id && b.role === 'bottom').forEach(b => {
+      const xs = [b.x - 10, b.x + b.dx - 30], zs = [30, b.dz - 90];
+      xs.forEach(x => zs.forEach(z => extra.push({ role: 'leg', color: '#2a2d36', x, y: 0, z, dx: 40, dy: b.y, dz: 40 })));
+    });
+  });
+  const W = Math.max(sc.width, 1000), D = Math.max(sc.depth, 600);
+  extra.push({ role: 'floor', color: '#c9a27c', x: -300, y: -30, z: -40, dx: W + 600, dy: 30, dz: D + 1200 });
+  extra.push({ role: 'wall', color: '#9aa3b8', x: -300, y: 0, z: -40, dx: W + 600, dy: Math.max(sc.height + 300, 2400), dz: 34 });
+  scn = { c, items: items.concat(extra), faces: [] };
+  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked); };
+  draw(); new ResizeObserver(draw).observe(c);
+  const pts = new Map(); let moved = 0, pinch = 0;
+  c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+  c.onpointermove = e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.zoom = Math.max(0.5, Math.min(5, view.zoom * d / pinch)); pinch = d; moved += 10; draw(); return; }
+    const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+    view.yaw += dx * 0.01; view.pitch = Math.max(-0.2, Math.min(1.3, view.pitch + dy * 0.01)); draw();
+  };
+  c.onpointerup = c.onpointercancel = e => {
+    const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+    if (e.type === 'pointerup' && was === 1 && moved < 6) {
+      const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const hit = [...scn.faces].reverse().find(f => f.b.partId && inPoly(x, y, f.pts));
+      picked = hit ? { partId: hit.b.partId, k: hit.b.n } : null;
+      draw(); $('#pick').innerHTML = pickCard(o);
+    }
+  };
+  c.onwheel = e => { e.preventDefault(); view.zoom = Math.max(0.5, Math.min(5, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+  scn.draw = draw;
+}
+function inPoly(x, y, p) {
+  let ins = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) ins = !ins;
+  }
+  return ins;
+}
+
 // Порядок отрисовки коробок: дальняя раньше. Коробки не пересекаются, поэтому их разделяет одна из осей.
 function depthOrder(boxes, v) {
   const n = boxes.length, eps = 0.5, before = boxes.map(() => []), indeg = new Array(n).fill(0);
   const lo = b => [b.x, b.y, b.z], hi = b => [b.x + b.dx, b.y + b.dy, b.z + b.dz];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-    const a = boxes[i], b = boxes[j];
+    const a = boxes[i], b = boxes[j], la = lo(a), ha = hi(a), lb = lo(b), hb = hi(b);
     for (let k = 0; k < 3; k++) {
+      if (Math.abs(v[k]) < 1e-9) continue;
       let back = -1;
-      if (hi(a)[k] <= lo(b)[k] + eps) back = v[k] > 0 ? i : j;
-      else if (hi(b)[k] <= lo(a)[k] + eps) back = v[k] > 0 ? j : i;
-      if (back < 0 || Math.abs(v[k]) < 1e-9) continue;
+      if (ha[k] <= lb[k] + eps) back = v[k] > 0 ? i : j;
+      else if (hb[k] <= la[k] + eps) back = v[k] > 0 ? j : i;
+      if (back < 0) continue;
       const front = back === i ? j : i;
       before[back].push(front); indeg[front]++; break;
     }
@@ -521,23 +672,23 @@ function depthOrder(boxes, v) {
   const q = [], out = [];
   for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
   while (q.length) { const i = q.shift(); out.push(boxes[i]); for (const j of before[i]) if (!--indeg[j]) q.push(j); }
-  // Цикл (редко): остаток дорисовываем как есть.
   if (out.length < n) boxes.forEach(b => { if (!out.includes(b)) out.push(b); });
   return out;
 }
 function hexRgb(h) { const n = parseInt((h || '#cccccc').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function draw3d(c, boxes, v) {
+function draw3d(c, boxes, v, pick) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
-  if (!w) return;
+  if (!w) return [];
   c.width = w * dpr; c.height = h * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  if (!boxes.length) return;
-  const minX = Math.min(...boxes.map(b => b.x)), maxX = Math.max(...boxes.map(b => b.x + b.dx));
-  const minY = Math.min(...boxes.map(b => b.y)), maxY = Math.max(...boxes.map(b => b.y + b.dy));
-  const minZ = Math.min(...boxes.map(b => b.z)), maxZ = Math.max(...boxes.map(b => b.z + b.dz));
+  const core = boxes.filter(b => b.role !== 'floor' && b.role !== 'wall');
+  if (!core.length) return [];
+  const minX = Math.min(...core.map(b => b.x)), maxX = Math.max(...core.map(b => b.x + b.dx));
+  const minY = Math.min(...core.map(b => b.y)), maxY = Math.max(...core.map(b => b.y + b.dy));
+  const minZ = Math.min(...core.map(b => b.z)), maxZ = Math.max(...core.map(b => b.z + b.dz));
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
   const R = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) / 2;
-  const s = Math.min(w, h) * 0.46 / R;
+  const s = Math.min(w, h) * 0.46 / R * v.zoom;
   const cyw = Math.cos(v.yaw), syw = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
   const tf = (x, y, z) => {
     x -= cx; y -= cy; z -= cz;
@@ -545,33 +696,78 @@ function draw3d(c, boxes, v) {
     const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
     return [w / 2 + x1 * s, h / 2 - y2 * s, z2];
   };
-  const light = [0.4, 0.7, 0.6];
-  const faces = [];
+  const light = [0.35, 0.75, 0.55], faces = [];
+  const hasSel = !!pick;
+  const isSel = b => hasSel && b.partId === pick.partId && b.n === pick.k;
+  const quads = [
+    [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, -1]],
+    [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 0]],
+    [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]]
+  ];
   for (const b of depthOrder(boxes, [-syw * cp, sp, cyw * cp])) {
     const X = [b.x, b.x + b.dx], Y = [b.y, b.y + b.dy], Z = [b.z, b.z + b.dz];
-    const P = (i, j, k) => tf(X[i], Y[j], Z[k]);
-    const quads = [
-      [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, -1]],
-      [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 0]],
-      [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]]
-    ];
+    const selB = isSel(b);
     for (const q of quads) {
-      const pts = q.slice(0, 4).map(([i, j, k]) => P(i, j, k));
       const n = q[4];
-      // нормаль в координатах вида
-      const nx = n[0] * cyw + n[2] * syw, nz1 = -n[0] * syw + n[2] * cyw;
-      const ny = n[1] * cp - nz1 * sp, nz = n[1] * sp + nz1 * cp;
-      if (nz < -1e-6) continue; // грань смотрит от зрителя
+      const nz1 = -n[0] * syw + n[2] * cyw, nz = n[1] * sp + nz1 * cp;
+      if (nz < -1e-6) continue;
+      const pts = q.slice(0, 4).map(([i, j, k]) => tf(X[i], Y[j], Z[k]));
       const lum = 0.55 + 0.45 * Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
-      faces.push({ pts, color: b.color, lum });
+      const [r, gg, bb] = hexRgb(selB ? '#ff8a2a' : b.color);
+      g.globalAlpha = hasSel && !selB && b.role !== 'floor' && b.role !== 'wall' ? 0.28 : 1;
+      g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+      g.fillStyle = `rgb(${r * lum | 0},${gg * lum | 0},${bb * lum | 0})`; g.fill();
+      if (b.role !== 'floor' && b.role !== 'wall') { g.strokeStyle = selB ? '#ffd2a8' : 'rgba(0,0,0,.35)'; g.lineWidth = selB ? 1.4 : 0.7; g.stroke(); }
+      faces.push({ pts, b });
     }
   }
-  for (const f of faces) {
-    const [r, gg, bb] = hexRgb(f.color);
-    g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
-    g.fillStyle = `rgb(${r * f.lum | 0},${gg * f.lum | 0},${bb * f.lum | 0})`; g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.7; g.stroke();
+  // Выбранную деталь дорисовываем поверх, чтобы она была видна сквозь корпус.
+  if (hasSel) {
+    g.globalAlpha = 0.95;
+    for (const f of faces) if (isSel(f.b)) { g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(255,138,42,.55)'; g.fill(); g.strokeStyle = '#ffd2a8'; g.lineWidth = 1.5; g.stroke(); }
   }
+  g.globalAlpha = 1;
+  return faces;
+}
+
+// ---------- поиск детали по QR ----------
+function openPart(code) {
+  const q = Core.parseQr(code);
+  if (!q) { toast('Это не QR-этикетка детали'); return false; }
+  const o = orders.find(x => x.id === q.orderId);
+  if (!o) { toast('Заказа с этой деталью нет на этом устройстве. Откройте файл заказа.'); return false; }
+  if (!findPart(o, q.partId)) { toast('Деталь не найдена: заказ изменился после печати этикеток'); return false; }
+  curId = o.id; tab = 'scene'; noFacades = true;
+  picked = { partId: q.partId, k: q.k };
+  render(); scrollTo(0, 0); return true;
+}
+let stream = null;
+async function scanQr() {
+  const d = $('#dlg');
+  d.innerHTML = `<h3>Наведите камеру на QR-этикетку</h3><video id="qv" playsinline muted></video><p class="mute" id="qmsg">Деталь откроется в 3D.</p><div class="bar" style="justify-content:flex-end"><button id="qclose">Закрыть</button></div>`;
+  const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; d.close(); };
+  $('#qclose').onclick = stop; d.onclose = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  d.showModal();
+  try {
+    await loadScript(LIBS.jsqr);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch {
+    $('#qmsg').textContent = 'Камера здесь недоступна. Наведите обычную камеру iPhone на QR: сайт откроется сразу на нужной детали.';
+    $('#qv').classList.add('hide'); return;
+  }
+  const v = $('#qv'); v.srcObject = stream; await v.play().catch(() => {});
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const tick = () => {
+    if (!stream) return;
+    if (v.videoWidth) {
+      const k = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      if (r && r.data) { if (Core.parseQr(r.data)) { stop(); openPart(r.data); return; } $('#qmsg').textContent = 'Это не этикетка детали'; }
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
 }
 
 // ---------- документы ----------
@@ -581,6 +777,8 @@ function vDocs(o) {
   <h2>Для производства</h2><p class="mute">Детализация по материалам с кромкой, фурнитура и схемы раскроя листов.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
+  <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
+  <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
   <h2>Передать заказ</h2><p class="mute">Файл заказа можно отправить конструктору и открыть на его устройстве.</p>
   <div class="bar"><button data-a="json">Сохранить файл заказа</button><button data-a="importJson">Открыть файл заказа</button></div>`;
 }
@@ -591,11 +789,11 @@ async function makePdf(kind) {
   if (!e.parts.length) return toast('Добавьте изделия');
   toast('Готовлю PDF…');
   try {
-    for (const src of (window.MEBEL_LIBS || ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'])) await loadScript(src);
+    for (const k of ['html2canvas', 'jspdf'].concat(kind === 'labels' ? ['qrcode'] : [])) await loadScript(LIBS[k]);
   } catch { return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
-  const blocks = kind === 'client' ? clientBlocks(o, e) : prodBlocks(o, e);
+  const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : prodBlocks(o, e);
   const box = $('#pdf'); box.innerHTML = '';
-  const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : `Заказ № ${E(o.number)} — производство`;
+  const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : `Заказ № ${E(o.number)} — производство`;
   const pages = [];
   const newPage = () => {
     const pg = document.createElement('div'); pg.className = 'pg';
@@ -616,7 +814,26 @@ async function makePdf(kind) {
     pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89);
   }
   box.innerHTML = '';
-  await save(`${kind === 'client' ? 'КП' : 'Производство'}_${fname()}.pdf`, pdf.output('blob'));
+  await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
+}
+
+// Этикетки 2 × 7 на лист A4, каждая с QR-кодом детали.
+function qrBase() { return /github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : SITE; }
+function qrImg(text) { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(4, 2); }
+function labelBlocks(o, e) {
+  const ls = Core.labels(o, e), base = qrBase();
+  const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
+  const out = [];
+  for (let i = 0; i < ls.length; i += 14) {
+    out.push(`<div class="lbls">${ls.slice(i, i + 14).map(l => {
+      const m = o.materials.find(m => m.id === l.materialID) || {};
+      const ed = ['l1', 'l2', 'w1', 'w2'].filter(k => l.edges[k]).map(k => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[k]);
+      const eb = band(l.edges.l1 || l.edges.l2 || l.edges.w1 || l.edges.w2);
+      return `<div class="lb"><img src="${qrImg(Core.qrCode(base, o.id, l.partId, l.k))}" alt=""><div><b>№ ${l.no} (${l.k}/${l.of})</b><div style="font-size:13px;color:#111">${E(l.name)}</div><div class="sz">${num(l.length)} × ${num(l.width)}</div>
+        <div>${E(l.product)}<br>${E(m.name || '')}${l.sheet ? `<br>Лист ${l.sheet} из ${l.sheets}` : ''}<br>Кромка: ${ed.length ? E(eb) + ' ' + ed.join(' ') : 'нет'}<br>Заказ ${E(o.number)}</div></div></div>`;
+    }).join('')}</div>`);
+  }
+  return out;
 }
 
 function clientBlocks(o, e) {
@@ -675,8 +892,11 @@ imp.onchange = async () => {
 };
 
 orders = loadLocal();
+const fromHash = () => { if (Core.parseQr(location.hash) && openPart(location.hash)) { try { history.replaceState(null, '', location.pathname); } catch {} } };
 render();
-connectCloud();
+fromHash();
+addEventListener('hashchange', fromHash);
+connectCloud().then(() => { if (!picked) fromHash(); });
 }
 </script>
 </body>

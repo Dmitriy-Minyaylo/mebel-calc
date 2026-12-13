@@ -23,7 +23,7 @@ const Core = (() => {
   }
 
   /** Детали и фурнитура изделия из шаблона по габаритам. */
-  function buildTemplate(p, order) {
+  function buildTemplate(p, order, pid = 't') {
     const t = thicknessOf(order, p.bodyMaterialID, 16);
     const ft = thicknessOf(order, p.facadeMaterialID, 18);
     const bt = p.backMaterialID ? thicknessOf(order, p.backMaterialID, 3) : 0;
@@ -32,8 +32,9 @@ const Core = (() => {
     const plinth = p.kind === 'wardrobe' ? (+p.plinthHeight || 0) : 0;
     const iw = W - 2 * t, body = p.bodyMaterialID, e = p.bodyEdgeID || null;
     const parts = [], hw = [];
+    // Номер детали постоянный, пока не меняется набор деталей: по нему находится деталь из QR-этикетки.
     const add = (name, role, length, width, qty, materialID, ed, geo) =>
-      parts.push({ id: uid(), name, role, length, width, quantity: qty, materialID, edges: ed || edges(), geo: geo || [] });
+      parts.push({ id: `${pid}-${role}${parts.filter(x => x.role === role).length || ''}`, name, role, length, width, quantity: qty, materialID, edges: ed || edges(), geo: geo || [] });
 
     add('Боковина', 'side', H, D, 2, body, edges(e), [box(0, 0, 0, t, H, D), box(W - t, 0, 0, t, H, D)]);
     let innerBottom, innerTop;
@@ -93,16 +94,16 @@ const Core = (() => {
 
   /** Детали изделия: из шаблона (пересчитываются) или введённые вручную. */
   function productParts(product, order) {
-    return product.source === 'template' ? buildTemplate(product.params, order).parts : product.parts;
+    return product.source === 'template' ? buildTemplate(product.params, order, product.id).parts : product.parts;
   }
   function productHardware(product, order) {
-    const base = product.source === 'template' ? buildTemplate(product.params, order).hardware : [];
+    const base = product.source === 'template' ? buildTemplate(product.params, order, product.id).hardware : [];
     return base.concat(product.hardware || []);
   }
 
   function allParts(order) {
     return order.products.flatMap(pr => productParts(pr, order).map(p => ({
-      ...p, quantity: p.quantity * (pr.quantity || 1), name: `${pr.name}: ${p.name}`
+      ...p, quantity: p.quantity * (pr.quantity || 1), name: `${pr.name}: ${p.name}`, productId: pr.id, partName: p.name
     })));
   }
 
@@ -217,6 +218,64 @@ const Core = (() => {
       laborCost, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
   }
 
+  /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм. */
+  function scene(order, opts = {}) {
+    const items = [];
+    let floorX = 0, wallX = 0, maxD = 0, maxH = 0;
+    for (const pr of order.products) {
+      const parts = productParts(pr, order);
+      const geo = parts.flatMap(d => (d.geo || []).map((g, k) => ({ d, g, k })));
+      if (!geo.length) continue;
+      const W = Math.max(...geo.map(x => x.g.x + x.g.dx)), D = Math.max(...geo.map(x => x.g.z + x.g.dz));
+      const kind = pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
+      const copies = Math.max(1, Math.min(+pr.quantity || 1, 12));
+      const per = {};
+      geo.forEach(x => { per[x.d.id] = (per[x.d.id] || 0) + 1; });
+      for (let c = 0; c < copies; c++) {
+        let ox, oy;
+        if (kind === 'wallCabinet') { ox = wallX; oy = opts.wallY || 1450; wallX += W; }
+        else { ox = floorX; oy = kind === 'baseCabinet' ? (opts.legs ?? 100) : 0; floorX += W; }
+        for (const { d, g, k } of geo) {
+          const m = order.materials.find(m => m.id === d.materialID) || {};
+          // n — номер экземпляра детали, как на этикетке (1..количество).
+          items.push({ productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name, color: m.color || '#cccccc',
+            x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz });
+          maxH = Math.max(maxH, g.y + oy + g.dy);
+        }
+        maxD = Math.max(maxD, D);
+      }
+    }
+    const width = Math.max(floorX, wallX);
+    return { items, width, depth: maxD, height: maxH };
+  }
+
+  /** Этикетки: по одной на каждую физическую деталь, с номером и листом раскроя. */
+  function labels(order, est) {
+    const e = est || estimate(order);
+    const sheetOf = {};
+    order.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, i, arr) => {
+      s.placements.forEach(p => { (sheetOf[p.partID] ||= []).push({ sheet: i + 1, of: arr.length }); });
+    }));
+    const out = [];
+    let no = 0;
+    e.parts.forEach(p => {
+      no++;
+      for (let k = 0; k < p.quantity; k++) {
+        const sh = (sheetOf[p.id] || [])[k];
+        out.push({ no, k: k + 1, of: p.quantity, partId: p.id, productId: p.productId, name: p.partName || p.name, product: p.name.split(': ')[0],
+          length: p.length, width: p.width, materialID: p.materialID, edges: p.edges, sheet: sh ? sh.sheet : null, sheets: sh ? sh.of : null });
+      }
+    });
+    return out;
+  }
+
+  /** Код этикетки: адрес приложения + #p.<заказ>.<деталь>.<экземпляр>. Разбирается и из полного адреса. */
+  const qrCode = (base, orderId, partId, k) => `${base}#p.${orderId}.${partId}.${k}`;
+  function parseQr(text) {
+    const m = /#p\.([A-Za-z0-9]+)\.([A-Za-z0-9-]+)\.(\d+)/.exec(String(text || ''));
+    return m ? { orderId: m[1], partId: m[2], k: +m[3] } : null;
+  }
+
   const fmtNum = v => (v === Math.round(v) ? String(v) : v.toFixed(1));
   const esc = s => /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 
@@ -270,6 +329,6 @@ const Core = (() => {
   }
 
   return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
-    edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today };
+    edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

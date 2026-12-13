@@ -15,4 +15,4 @@ open('site/sw.js', 'w').write(open('pwa/sw.js').read().replace('__VERSION__', 'v
 open('site/manifest.webmanifest', 'w').write(open('pwa/manifest.webmanifest').read())
 PY
 cp pwa/icon-192.png pwa/icon-512.png site/
-cp vendor/html2canvas.min.js vendor/jspdf.umd.min.js site/vendor/
+cp vendor/*.js site/vendor/
