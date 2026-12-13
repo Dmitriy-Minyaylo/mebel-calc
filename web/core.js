@@ -218,35 +218,85 @@ const Core = (() => {
       laborCost, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
   }
 
-  /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм. */
+  /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
+   *  items — детали (их можно выбрать), decor — столешница, цоколь, ручки, мойка, пол и стена, dims — размеры. */
   function scene(order, opts = {}) {
-    const items = [];
+    const items = [], decor = [], copiesInfo = [];
+    const LEGS = opts.legs ?? 100, WALLY = opts.wallY || 1450;
     let floorX = 0, wallX = 0, maxD = 0, maxH = 0;
     for (const pr of order.products) {
       const parts = productParts(pr, order);
       const geo = parts.flatMap(d => (d.geo || []).map((g, k) => ({ d, g, k })));
       if (!geo.length) continue;
       const W = Math.max(...geo.map(x => x.g.x + x.g.dx)), D = Math.max(...geo.map(x => x.g.z + x.g.dz));
+      const H = Math.max(...geo.map(x => x.g.y + x.g.dy));
       const kind = pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
       const copies = Math.max(1, Math.min(+pr.quantity || 1, 12));
       const per = {};
       geo.forEach(x => { per[x.d.id] = (per[x.d.id] || 0) + 1; });
+      const bodyD = Math.max(...geo.filter(x => x.d.role === 'side').map(x => x.g.dz), 0) || D;
       for (let c = 0; c < copies; c++) {
         let ox, oy;
-        if (kind === 'wallCabinet') { ox = wallX; oy = opts.wallY || 1450; wallX += W; }
-        else { ox = floorX; oy = kind === 'baseCabinet' ? (opts.legs ?? 100) : 0; floorX += W; }
+        if (kind === 'wallCabinet') { ox = wallX; oy = WALLY; wallX += W; }
+        else { ox = floorX; oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
+        const nDoors = geo.filter(x => x.d.role === 'door').length;
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
-          // n — номер экземпляра детали, как на этикетке (1..количество).
-          items.push({ productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name, color: m.color || '#cccccc',
-            x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz });
-          maxH = Math.max(maxH, g.y + oy + g.dy);
+          let b = { productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name,
+            color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz };
+          if (d.role === 'door') {
+            const handleRight = nDoors === 1 || k % 2 === 0;
+            if (opts.open) {
+              // Дверь открыта на 90° вокруг петель.
+              b = { ...b, x: handleRight ? b.x : b.x + b.dx - b.dz, dx: b.dz, z: bodyD, dz: g.dx };
+            } else {
+              const hh = Math.min(160, g.dy * 0.3);
+              const hy = kind === 'baseCabinet' ? b.y + b.dy - 50 - hh : kind === 'wallCabinet' ? b.y + 40 : b.y + Math.min(1000, b.dy / 2) - hh / 2;
+              decor.push({ role: 'handle', color: '#5c4a3a', x: handleRight ? b.x + b.dx - 40 : b.x + 26, y: hy, z: b.z + b.dz, dx: 14, dy: hh, dz: 22 });
+            }
+          }
+          if (d.role === 'drawerFront') {
+            if (opts.open) {
+              const out = Math.min(bodyD * 0.7, 400);
+              b = { ...b, z: b.z + out };
+              decor.push({ role: 'drawerBox', color: '#efe8dc', x: b.x + 34, y: b.y + 24, z: b.z - (bodyD - 80), dx: b.dx - 68, dy: Math.min(b.dy - 48, 150), dz: bodyD - 80 });
+            } else {
+              const hw = Math.min(160, b.dx * 0.35);
+              decor.push({ role: 'handle', color: '#5c4a3a', x: b.x + b.dx / 2 - hw / 2, y: b.y + b.dy - 46, z: b.z + b.dz, dx: hw, dy: 14, dz: 22 });
+            }
+          }
+          items.push(b);
+          maxH = Math.max(maxH, b.y + b.dy);
         }
+        if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: '#d8cfc2', x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
+        copiesInfo.push({ kind, ox, oy, W, H, D: bodyD, sink: /мойк/i.test(pr.name) });
         maxD = Math.max(maxD, D);
       }
     }
+    // Столешница над каждым непрерывным рядом тумб.
+    const bases = copiesInfo.filter(c => c.kind === 'baseCabinet').sort((a, b) => a.ox - b.ox);
+    const runs = [];
+    bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D }); });
+    const TT = opts.topThickness || 38;
+    runs.forEach(r => decor.push({ role: 'countertop', color: opts.topColor || '#c99d6c', x: r.x0, y: r.top, z: 0, dx: r.x1 - r.x0, dy: TT, dz: r.D + 40 }));
+    bases.filter(c => c.sink).forEach(c => {
+      const top = c.oy + c.H + TT, cx = c.ox + c.W / 2, bw = Math.min(500, c.W - 140);
+      decor.push({ role: 'sink', color: '#b8bcc0', x: cx - bw / 2, y: top, z: 90, dx: bw, dy: 3, dz: Math.min(430, c.D - 120) });
+      decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top, z: 30, dx: 30, dy: 240, dz: 30 });
+      decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top + 210, z: 60, dx: 30, dy: 30, dz: 150 });
+    });
+    maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
     const width = Math.max(floorX, wallX);
-    return { items, width, depth: maxD, height: maxH };
+    // Пол из досок и стена.
+    const FW = Math.max(width, 1000) + 600, FD = Math.max(maxD, 600) + 1100, plank = 190;
+    const woods = ['#dcbd95', '#d4b289', '#e0c39e', '#d8b88f'];
+    for (let z = -40, i = 0; z < FD - 40; z += plank, i++) decor.push({ role: 'floor', color: woods[i % woods.length], x: -300, y: -30, z, dx: FW, dy: 30, dz: Math.min(plank, FD - 40 - z) });
+    decor.push({ role: 'wall', color: '#efe6da', x: -300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, 2500), dz: 34 });
+    const dims = width ? [
+      { a: [0, 0, maxD + 260], b: [width, 0, maxD + 260], label: width },
+      { a: [-170, 0, maxD], b: [-170, maxH, maxD], label: Math.round(maxH) }
+    ] : [];
+    return { items, decor, dims, width, depth: maxD, height: maxH };
   }
 
   /** Этикетки: по одной на каждую физическую деталь, с номером и листом раскроя. */
@@ -298,8 +348,8 @@ const Core = (() => {
       const o = JSON.parse(JSON.stringify(prev));
       return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], laborCost: 0 };
     }
-    const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#ece8e0' };
-    const mdf = { id: uid(), name: 'МДФ 18 фасад', kind: 'МДФ', thickness: 18, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#c9b79c' };
+    const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f1ece4' };
+    const mdf = { id: uid(), name: 'МДФ 18 фасад', kind: 'МДФ', thickness: 18, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d6b994' };
     const hdf = { id: uid(), name: 'ХДФ 3 белый', kind: 'ХДФ', thickness: 3, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f4f2ee' };
     const edge = { id: uid(), name: 'ПВХ 0,8 мм', pricePerMeter: 0 };
     const edgeF = { id: uid(), name: 'ПВХ 2 мм', pricePerMeter: 0 };

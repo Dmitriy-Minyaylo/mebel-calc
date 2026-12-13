@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Просчёт мебели</title>
-<meta name="claude:search" content="Тёмный калькулятор корпусной мебели для замерщика и конструктора: библиотека модулей (шкафы, тумбы, мойки, верхние, пеналы), материалы и цены в гривнах или долларах. Считает раскрой ДСП и МДФ, кромку, фурнитуру, смету и цену, показывает 3D-сцену с выбором детали, печатает КП, этикетки с QR для цеха и CSV для Базиса.">
+<meta name="claude:search" content="Калькулятор корпусной мебели в тёплой светлой гамме для замерщика и конструктора: библиотека модулей (шкафы, тумбы, мойки, верхние, пеналы), материалы и цены в гривнах или долларах. Считает раскрой ДСП и МДФ, кромку, фурнитуру, смету и цену, показывает 3D-сцену с выбором детали, печатает КП, этикетки с QR для цеха и CSV для Базиса.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Мебель">
-<meta name="theme-color" content="#0b0e17">
+<meta name="theme-color" content="#faf7f2">
 <!--PWA-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0e17;--ink:#eef1fa;--mute:#98a1b8;--zone:#151a28;--zone2:#1c2234;--line:#2b3350;--acc:#5b7cff;--acc2:#8ea4ff;--hl:#ff8a2a;--warn:#ff7a6b;--ok:#3ee08f;--grad:linear-gradient(90deg,#ff4fb8,#9b5cff 55%,#ff9a3c)}
-:root[data-theme=light]{color-scheme:light;--bg:#f4f6fb;--ink:#0d1220;--mute:#5a6378;--zone:#ffffff;--zone2:#eef1f8;--line:#d6dcea;--acc:#3a5cf0;--acc2:#3a5cf0}
+:root{color-scheme:light;--bg:#faf7f2;--ink:#2a231d;--mute:#76695c;--zone:#fffdf9;--zone2:#f3ece2;--line:#e3d7c7;--acc:#8a5a2b;--acc2:#8a5a2b;--wood:#b7834f;--hl:#e0782a;--warn:#b4412f;--ok:#4f7a3a;--grad:linear-gradient(100deg,#9a6533,#b98450 55%,#8a5a2b)}
+/* Палитра намеренно одна: тёплая светлая и днём, и вечером */
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:90px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -25,17 +25,17 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 input[type=color]{padding:2px;width:54px}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
-button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fffaf3}
 button.ghost{border-color:transparent;color:var(--acc2)}
 button.del{color:var(--warn);border-color:transparent}
 .rb{width:46px;height:46px;padding:0;display:inline-grid;place-items:center;border-radius:50%;flex:none}
 .rb svg{width:22px;height:22px}
-.rb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rb.on{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 .top .row1{display:flex;align-items:center;gap:8px;max-width:1240px;margin:0 auto}
 .top h1{font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .st{max-width:1240px;margin:4px auto 0;font-size:13px;color:var(--ok);font-weight:600}
+.top .st{max-width:1240px;margin:4px auto 0;font-size:13px;color:var(--acc);font-weight:600}
 main{max-width:1240px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) calc(170px + env(safe-area-inset-bottom))}
 main.list-v{padding-bottom:60px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
@@ -44,15 +44,15 @@ main.list-v{padding-bottom:60px}
 .nav button{border:0;flex:1 0 50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border-radius:14px;font-size:11.5px;color:var(--mute);min-height:56px}
 .nav button span.ic{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
 .nav button[aria-selected=true]{color:var(--ink)}
-.nav button[aria-selected=true] span.ic{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cta{display:block;width:100%;margin-top:8px;border:0;background:var(--grad);color:#fff;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;font-weight:600;min-height:50px}
+.nav button[aria-selected=true] span.ic{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
+.cta{display:block;width:100%;margin-top:8px;border:0;background:var(--grad);color:#fffaf3;box-shadow:0 6px 18px rgba(138,90,43,.25);font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;font-weight:600;min-height:50px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .grid.w{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 label{display:block;font-size:13px;color:var(--mute)}label>input,label>select{margin-top:4px;color:var(--ink)}
-.card{background:var(--zone);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px}
+.card{background:var(--zone);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(90,60,30,.05)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
-.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--acc);color:#fffaf3}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:13px;color:var(--mute);font-weight:500}
@@ -67,25 +67,28 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pc{border-top:1px solid var(--line);padding:12px 0}
 .e{display:flex;gap:12px;align-items:end;padding-bottom:10px}.e label{display:flex;gap:4px;align-items:center;font-size:14px}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
-.lib button{border-radius:20px;border:1.5px solid var(--line);display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;min-height:72px;background:var(--zone)}
+.lib button{color:var(--ink);border-radius:20px;border:1.5px solid var(--line);display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;min-height:72px;background:var(--zone)}
 .lib button svg{width:40px;height:48px;flex:none}
 .lib b{display:block;font-size:14.5px;line-height:1.2}.lib small{color:var(--mute);font-size:12.5px}
 .sheet{margin:6px 0 18px}.sheet svg{width:100%;height:auto;display:block;background:#fbf8f1;border-radius:12px}
 .sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .sk svg{width:100%;height:auto;display:block}
-.stage{position:relative;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#262d44,#0d111c);border:1px solid var(--line)}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#f6efe4,#ece1d1);border:1px solid var(--line)}
 canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;cursor:grab}
-.stage .tools{position:absolute;left:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.stage .tools{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px}
 .stage .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
-.stage .rb{background:rgba(20,24,38,.72);border-color:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.stage .rb.on{background:#fff;color:#111}
+.stage .rb{background:rgba(255,252,246,.85);border-color:var(--line);color:var(--ink);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stage .rb.on{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
+.stage .views{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.stage .views button{min-height:40px;padding:6px 12px;background:rgba(255,252,246,.85);font-size:14px}
+.stage .views button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
 .pick h3{margin:0;font-size:19px}.pick .pv{grid-row:span 3}
 .pick .pv svg{width:150px;height:auto;display:block}
-.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;z-index:9;max-width:90vw}
+.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9;max-width:90vw}
 .hide{display:none!important}
 dialog{border:1px solid var(--line);border-radius:22px;padding:18px;max-width:440px;width:calc(100% - 28px);background:var(--zone);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(42,35,29,.45)}
 dialog video{width:100%;border-radius:14px;background:#000;display:block}
 textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--zone2);color:var(--ink)}
 details summary{cursor:pointer;color:var(--acc2);min-height:32px}
@@ -95,7 +98,7 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
 #pdf h1{font-size:24px;color:#111}#pdf h2{font-size:16px;margin:16px 0 6px;color:#111}
 #pdf table{font-size:11px}#pdf th,#pdf td{border-bottom:1px solid #ddd;padding:4px 6px;color:#111}
-#pdf .strip{height:10px;background:linear-gradient(90deg,#ff4fb8,#9b5cff 55%,#ff9a3c);margin:-48px -50px 30px}
+#pdf .strip{height:10px;background:linear-gradient(90deg,#9a6533,#b98450 55%,#8a5a2b);margin:-48px -50px 30px}
 #pdf .foot{position:absolute;bottom:24px;left:50px;right:50px;font-size:10px;color:#777;display:flex;justify-content:space-between}
 #pdf .lbls{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:-18px -20px 0}
 #pdf .lb{height:142px;border:1px dashed #bbb;padding:10px;display:flex;gap:10px;overflow:hidden}
@@ -133,11 +136,13 @@ const IC = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
+  open: '<path d="M4 21V3h9v18M13 3l7 3v15l-7-1"/><path d="M10 12h.01"/>',
+  ruler: '<path d="M3 17 17 3l4 4L7 21l-4-4zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
   door: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M15 12h.01"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>'
 };
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const TABS = [['client', 'Клиент'], ['materials', 'Материалы'], ['products', 'Модули'], ['scene', '3D'], ['cut', 'Раскрой'], ['est', 'Смета'], ['docs', 'КП']];
+const TABS = [['client', 'Клиент'], ['materials', 'Цены'], ['products', 'Модули'], ['scene', '3D'], ['cut', 'Раскрой'], ['est', 'Смета'], ['docs', 'КП']];
 const SITE = 'https://dmitriy-minyaylo.github.io/mebel-calc/';
 const LIBS = Object.assign({
   html2canvas: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -147,8 +152,11 @@ const LIBS = Object.assign({
 }, window.MEBEL_LIBS || {});
 const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 
+let openDoors = false, showDims = true;
 let orders = [], curId = null, tab = 'products', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
+let curView = 'iso';
+const VIEWS = { front: [0, 0.06], iso: [-0.55, 0.42], top: [0, 1.28] };
 const cur = () => orders.find(o => o.id === curId);
 
 // ---------- хранение ----------
@@ -274,6 +282,9 @@ const actions = {
   delHw: (i, j) => { const o = cur(); o.products[i].hardware.splice(j, 1); touch(o); render(); },
   edgeAll: (i, j, on) => { const o = cur(); const p = o.products[i].parts[j]; const b = on === '1' ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null; p.edges = Core.allEdges(b); touch(o); render(); },
   facades: () => { noFacades = !noFacades; render(); },
+  openDoors: () => { openDoors = !openDoors; render(); },
+  dims: () => { showDims = !showDims; render(); },
+  view: k => { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; curView = k; render(); },
   zoom: d => { if (d === 'reset') { view.yaw = -0.55; view.pitch = 0.42; view.zoom = 1; } else view.zoom = Math.max(0.5, Math.min(5, view.zoom * (d === 'in' ? 1.25 : 0.8))); if (scn && scn.draw) scn.draw(); },
   unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); $('#pick').innerHTML = ''; },
   scan: () => scanQr(),
@@ -576,7 +587,8 @@ function vScene(o) {
   if (!o.products.length) return '<p class="mute">Добавьте модули, чтобы увидеть 3D.</p>';
   const sketches = o.products.map(p => { const sv = frontSVG(o, p); return sv ? `<div class="card"><h3>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</h3>${sv}</div>` : ''; }).join('');
   return `<div class="stage"><canvas class="c3" id="c3" aria-label="3D-модель заказа. Касание выбирает деталь, движение пальцем вращает."></canvas>
-    <div class="tools"><button class="rb ${noFacades ? 'on' : ''}" data-a="facades" aria-pressed="${noFacades}" aria-label="Скрыть фасады">${ic('door')}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
+    <div class="tools"><button class="rb ${openDoors ? 'on' : ''}" data-a="openDoors" aria-pressed="${openDoors}" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb ${noFacades ? 'on' : ''}" data-a="facades" aria-pressed="${noFacades}" aria-label="Скрыть фасады">${ic('door')}</button><button class="rb ${showDims ? 'on' : ''}" data-a="dims" aria-pressed="${showDims}" aria-label="Размеры">${ic('ruler')}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
+    <div class="views">${[['front', 'Спереди'], ['iso', '3D'], ['top', 'Сверху']].map(([k, t]) => `<button data-a="view:${k}" aria-pressed="${curView === k}">${t}</button>`).join('')}</div>
     <div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div></div>
     <div id="pick">${pickCard(o)}</div>
     <p class="mute">Вращайте пальцем, приближайте двумя пальцами или кнопками. Коснитесь детали, чтобы увидеть её размеры и кромку.</p>
@@ -606,23 +618,11 @@ function pickCard(o) {
 let scn = null;
 function initScene(o) {
   const c = document.getElementById('c3'); if (!c) return;
-  const sc = Core.scene(o);
+  const sc = Core.scene(o, { open: openDoors });
   const items = sc.items.filter(b => !(noFacades && FACADE.has(b.role)));
-  // ножки тумб, пол и стена
-  const extra = [];
-  o.products.forEach(pr => {
-    const kind = pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
-    if (kind !== 'baseCabinet') return;
-    sc.items.filter(b => b.productId === pr.id && b.role === 'bottom').forEach(b => {
-      const xs = [b.x - 10, b.x + b.dx - 30], zs = [30, b.dz - 90];
-      xs.forEach(x => zs.forEach(z => extra.push({ role: 'leg', color: '#2a2d36', x, y: 0, z, dx: 40, dy: b.y, dz: 40 })));
-    });
-  });
-  const W = Math.max(sc.width, 1000), D = Math.max(sc.depth, 600);
-  extra.push({ role: 'floor', color: '#c9a27c', x: -300, y: -30, z: -40, dx: W + 600, dy: 30, dz: D + 1200 });
-  extra.push({ role: 'wall', color: '#9aa3b8', x: -300, y: 0, z: -40, dx: W + 600, dy: Math.max(sc.height + 300, 2400), dz: 34 });
-  scn = { c, items: items.concat(extra), faces: [] };
-  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked); };
+  const decor = sc.decor.filter(b => !(noFacades && b.role === 'handle'));
+  scn = { c, items: items.concat(decor), faces: [], dims: showDims ? sc.dims : [] };
+  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims); };
   draw(); new ResizeObserver(draw).observe(c);
   const pts = new Map(); let moved = 0, pinch = 0;
   c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
@@ -631,7 +631,7 @@ function initScene(o) {
     const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.zoom = Math.max(0.5, Math.min(5, view.zoom * d / pinch)); pinch = d; moved += 10; draw(); return; }
     const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
-    view.yaw += dx * 0.01; view.pitch = Math.max(-0.2, Math.min(1.3, view.pitch + dy * 0.01)); draw();
+    curView = ''; view.yaw += dx * 0.01; view.pitch = Math.max(-0.2, Math.min(1.35, view.pitch + dy * 0.01)); draw();
   };
   c.onpointerup = c.onpointercancel = e => {
     const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
@@ -676,12 +676,12 @@ function depthOrder(boxes, v) {
   return out;
 }
 function hexRgb(h) { const n = parseInt((h || '#cccccc').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function draw3d(c, boxes, v, pick) {
+function draw3d(c, boxes, v, pick, dims = []) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   if (!w) return [];
   c.width = w * dpr; c.height = h * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const core = boxes.filter(b => b.role !== 'floor' && b.role !== 'wall');
+  const core = boxes.filter(b => b.partId);
   if (!core.length) return [];
   const minX = Math.min(...core.map(b => b.x)), maxX = Math.max(...core.map(b => b.x + b.dx));
   const minY = Math.min(...core.map(b => b.y)), maxY = Math.max(...core.map(b => b.y + b.dy));
@@ -714,10 +714,11 @@ function draw3d(c, boxes, v, pick) {
       const pts = q.slice(0, 4).map(([i, j, k]) => tf(X[i], Y[j], Z[k]));
       const lum = 0.55 + 0.45 * Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
       const [r, gg, bb] = hexRgb(selB ? '#ff8a2a' : b.color);
-      g.globalAlpha = hasSel && !selB && b.role !== 'floor' && b.role !== 'wall' ? 0.28 : 1;
+      g.globalAlpha = hasSel && !selB && b.role !== 'floor' && b.role !== 'wall' ? 0.3 : 1;
       g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
       g.fillStyle = `rgb(${r * lum | 0},${gg * lum | 0},${bb * lum | 0})`; g.fill();
-      if (b.role !== 'floor' && b.role !== 'wall') { g.strokeStyle = selB ? '#ffd2a8' : 'rgba(0,0,0,.35)'; g.lineWidth = selB ? 1.4 : 0.7; g.stroke(); }
+      if (b.role === 'floor') { g.strokeStyle = 'rgba(120,80,40,.18)'; g.lineWidth = 0.6; g.stroke(); }
+      else if (b.role !== 'wall') { g.strokeStyle = selB ? '#ffd2a8' : 'rgba(60,40,20,.38)'; g.lineWidth = selB ? 1.4 : 0.7; g.stroke(); }
       faces.push({ pts, b });
     }
   }
@@ -727,6 +728,15 @@ function draw3d(c, boxes, v, pick) {
     for (const f of faces) if (isSel(f.b)) { g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(255,138,42,.55)'; g.fill(); g.strokeStyle = '#ffd2a8'; g.lineWidth = 1.5; g.stroke(); }
   }
   g.globalAlpha = 1;
+  // Размерные линии поверх модели.
+  g.strokeStyle = '#5a3d22'; g.fillStyle = '#5a3d22'; g.lineWidth = 1.2; g.font = '600 13px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const d of dims) {
+    const A = tf(...d.a), B = tf(...d.b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), nx = -Math.sin(ang) * 6, ny = Math.cos(ang) * 6;
+    g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]);
+    [A, B].forEach(P => { g.moveTo(P[0] - nx, P[1] - ny); g.lineTo(P[0] + nx, P[1] + ny); }); g.stroke();
+    const t = Math.round(d.label).toLocaleString('ru-RU'), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(t).width + 12;
+    g.fillStyle = 'rgba(255,250,243,.92)'; g.fillRect(mx - tw / 2, my - 10, tw, 20); g.fillStyle = '#5a3d22'; g.fillText(t, mx, my);
+  }
   return faces;
 }
 

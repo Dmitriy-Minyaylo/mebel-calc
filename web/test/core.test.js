@@ -125,3 +125,20 @@ test('этикетки и QR', () => {
   assert.deepStrictEqual(Core.parseQr(code), { orderId: 'ord1', partId: ls[0].partId, k: 2 });
   assert.strictEqual(Core.parseQr('hello'), null);
 });
+
+test('сцена: столешница над рядом тумб, мойка, открытые двери', () => {
+  const o = order();
+  const base = { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, doors: 2, shelves: 1, plinthHeight: 0 };
+  o.products.push({ id: 'm', name: 'Мойка', source: 'template', quantity: 1, hardware: [], params: { ...base, width: 800 } });
+  o.products.push({ id: 'b', name: 'Тумба', source: 'template', quantity: 1, hardware: [], params: base });
+  const s = Core.scene(o);
+  const tops = s.decor.filter(d => d.role === 'countertop');
+  assert.strictEqual(tops.length, 1);
+  assert.deepStrictEqual([tops[0].x, tops[0].dx, tops[0].y], [0, 1400, 820]);
+  assert.ok(s.decor.some(d => d.role === 'sink'));
+  assert.strictEqual(s.decor.filter(d => d.role === 'handle').length, 4);
+  const open = Core.scene(o, { open: true });
+  const door = open.items.find(i => i.role === 'door');
+  assert.ok(door.dz > door.dx, 'открытая дверь развёрнута вперёд');
+  assert.strictEqual(open.decor.filter(d => d.role === 'handle').length, 0);
+});
