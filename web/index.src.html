@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Просчёт мебели</title>
+<meta name="claude:search" content="Калькулятор корпусной мебели для замерщика и конструктора: заказ с материалами и ценами, шкафы, тумбы и кухонные модули по габаритам или списком деталей. Считает раскрой листов ДСП и МДФ, кромку, фурнитуру, смету и цену с наценкой, рисует эскиз и 3D, выгружает PDF для клиента и производства и CSV для Базиса.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мебель">
+<meta name="theme-color" content="#1240e0">
+<!--PWA-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ebf5);--mute:light-dark(#5b6378,#9aa3bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbeb,#262e48);--acc:#1240e0;--acc2:light-dark(#1240e0,#7d98ff);--warn:light-dark(#b42318,#ff8a7a);--ok:light-dark(#067647,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px;margin:22px 0 10px}h3{font-size:17px;margin:0 0 8px}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+input[type=color]{padding:2px;width:54px}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border-color:transparent;background:transparent;color:var(--acc2)}
+button.del{color:var(--warn);border-color:transparent;background:transparent}
+.top{background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.top .row1{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
+.top h1{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{color:#fff;border-color:rgba(255,255,255,.35);background:transparent}
+.sum{font-family:"Space Grotesk";font-size:20px;white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:8px auto 0;scrollbar-width:none}
+.tabs button{flex:none;border:0;border-radius:8px 8px 0 0;color:rgba(255,255,255,.85);background:transparent;padding:10px 14px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid.w{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+label{display:block;font-size:13px;color:var(--mute)}label>input,label>select{margin-top:3px;color:var(--ink)}
+.card{background:var(--zone);border-radius:12px;padding:14px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mute{color:var(--mute);font-size:14px}
+.warn{color:var(--warn)}
+.big{font-family:"Space Grotesk";font-size:40px;line-height:1.05}
+.list .o{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px;border-radius:12px;background:var(--zone);margin-bottom:10px;cursor:pointer;border:0;width:100%;text-align:left}
+.list .o b{display:block;font-size:17px}
+.pc{border-top:1px solid var(--line);padding:12px 0}
+.e{display:flex;gap:12px;align-items:end;padding-bottom:10px}.e label{display:flex;gap:4px;align-items:center;font-size:14px}
+.sheet{margin:6px 0 18px}.sheet svg{width:100%;height:auto;display:block;background:light-dark(#fbf8f1,#1b2036);border-radius:6px}
+.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.sk svg{width:100%;height:auto;display:block}
+canvas.c3{width:100%;height:340px;display:block;border-radius:10px;background:light-dark(#f3f5fb,#11162a);touch-action:none;cursor:grab}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw}
+.hide{display:none!important}
+dialog{border:0;border-radius:14px;padding:18px;max-width:420px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Страницы PDF: всегда чёрное на белом */
+#pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
+#pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
+#pdf h1{font-size:24px;color:#111}#pdf h2{font-size:16px;margin:16px 0 6px;color:#111}
+#pdf table{font-size:11px}#pdf th,#pdf td{border-bottom:1px solid #ddd;padding:4px 6px;color:#111}
+#pdf .strip{height:10px;background:#1240e0;margin:-48px -50px 30px}
+#pdf .foot{position:absolute;bottom:24px;left:50px;right:50px;font-size:10px;color:#777;display:flex;justify-content:space-between}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top" id="top"><div class="row1"><h1>Просчёт мебели</h1></div></header>
+<main id="main"><p class="mute">Загрузка…</p></main>
+<div id="pdf"></div>
+<div id="toast" class="toast hide" role="status"></div>
+<dialog id="dlg"></dialog>
+<script>/*CORE*/</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CUR = { UAH: ['₴', 'Гривна'], USD: ['$', 'Доллар'] };
+const sym = (o = cur()) => CUR[(o && o.currency) || 'UAH'][0];
+const rub = (v, o = cur()) => (o && o.currency === 'USD') ? '$' + Math.round(v).toLocaleString('ru-RU') : Math.round(v).toLocaleString('ru-RU') + ' ₴';
+const num = v => (Math.round(v * 10) / 10).toLocaleString('ru-RU');
+const LS = 'mebel.orders.v1';
+const TABS = [['client', 'Клиент'], ['materials', 'Материалы и цены'], ['products', 'Изделия'], ['cut', 'Раскрой'], ['est', 'Смета'], ['sketch', 'Эскиз и 3D'], ['docs', 'Документы']];
+const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
+
+let orders = [], curId = null, tab = 'products', db = null, dbPath = null, downloads = null, noFacades = false;
+const cur = () => orders.find(o => o.id === curId);
+
+// ---------- хранение ----------
+function loadLocal() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } }
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(orders)); } catch {} }
+const pending = new Map(); let saveTimer = null;
+function touch(o) {
+  o.updatedAt = Date.now(); saveLocal();
+  if (db) { pending.set(o.id, o); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
+}
+let writing = false;
+async function flush() {
+  if (writing || !db) return; writing = true;
+  try {
+    for (const [id, o] of [...pending]) { pending.delete(id); await db.doc(dbPath + '/' + id).set(JSON.parse(JSON.stringify(o))); }
+  } catch (e) { toast('Не удалось сохранить в облако, заказ сохранён на устройстве'); }
+  writing = false; if (pending.size) flush();
+}
+async function removeOrder(id) {
+  orders = orders.filter(o => o.id !== id); saveLocal();
+  if (db) try { await db.doc(dbPath + '/' + id).delete(); } catch {}
+}
+async function connectCloud() {
+  if (!window.claude || !claude.use) return;
+  try {
+    const [d, u, dl] = await Promise.all([claude.use('db'), claude.use('user'), claude.use('downloads')]);
+    downloads = dl;
+    if (!d || !u) return;
+    const id = await u.id(); if (!id) return;
+    db = d; dbPath = 'data/users/' + id;
+    const snap = await db.collection(dbPath).get();
+    const remote = snap.docs.map(s => s.data()).filter(o => o && o.id);
+    const byId = new Map(orders.map(o => [o.id, o]));
+    for (const r of remote) {
+      const l = byId.get(r.id);
+      if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) byId.set(r.id, JSON.parse(JSON.stringify(r)));
+    }
+    // Заказы, созданные до подключения облака, отправляются туда.
+    const rIds = new Set(remote.map(r => r.id));
+    orders = [...byId.values()];
+    orders.filter(o => !rIds.has(o.id)).forEach(o => pending.set(o.id, o));
+    saveLocal(); flush(); render();
+  } catch (e) { /* остаёмся на локальном хранении */ }
+}
+
+// ---------- привязка полей ----------
+function getP(obj, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], obj); }
+function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], obj); t[last] = v; }
+const inp = (path, label, o, type = 'text', extra = '') => {
+  const v = getP(o, path);
+  return `<label>${E(label)}<input id="f-${E(path)}" data-b="${E(path)}" ${type === 'number' ? 'type="text" inputmode="decimal" data-t="n"' : 'type="' + type + '"'} value="${E(v ?? '')}" ${extra}></label>`;
+};
+const sel = (path, label, o, opts) => {
+  const v = getP(o, path) ?? '';
+  return `<label>${E(label)}<select id="f-${E(path)}" data-b="${E(path)}" data-t="s">${opts.map(([val, t]) => `<option value="${E(val)}" ${String(val) === String(v) ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>`;
+};
+const chk = (path, label, o) => `<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="f-${E(path)}" data-b="${E(path)}" data-t="b" ${getP(o, path) ? 'checked' : ''}>${E(label)}</label>`;
+function readVal(el) {
+  const t = el.dataset.t;
+  if (t === 'b') return el.checked;
+  if (t === 'n') { const x = parseFloat(String(el.value).replace(',', '.').replace(/\s/g, '')); return isNaN(x) ? 0 : x; }
+  if (t === 's') return el.value === '' ? null : el.value;
+  return el.value;
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-b]'); const o = cur();
+  if (!el || !o) return;
+  setP(o, el.dataset.b, readVal(el)); touch(o); updateSum();
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-b]'); const o = cur();
+  if (!el || !o) return;
+  setP(o, el.dataset.b, readVal(el)); touch(o);
+  setTimeout(render, 0);
+});
+
+// ---------- действия ----------
+const actions = {
+  open: id => { curId = id; tab = 'products'; render(); scrollTo(0, 0); },
+  back: () => { curId = null; render(); },
+  new: () => {
+    const prev = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    const o = Core.newOrder(prev);
+    o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+    orders.push(o); touch(o); curId = o.id; tab = prev ? 'client' : 'materials'; render();
+  },
+  currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
+  tab: t => { tab = t; render(); scrollTo(0, 0); },
+  delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
+  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
+  addMat: () => { const o = cur(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); touch(o); render(); },
+  delMat: i => { const o = cur(); const id = o.materials[i].id; const usedBy = Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); touch(o); render(); },
+  addEdge: () => { const o = cur(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); touch(o); render(); },
+  delEdge: i => { const o = cur(); o.edgeBands.splice(i, 1); touch(o); render(); },
+  addTpl: k => { const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал'); o.products.push(Core.templateProduct(o, k)); touch(o); render(); },
+  addManual: () => {
+    const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
+    o.products.push({ id: Core.uid(), name: 'Изделие', source: 'manual', quantity: 1, hardware: [],
+      parts: [{ id: Core.uid(), name: 'Деталь', role: 'other', length: 600, width: 400, quantity: 1, materialID: o.materials[0].id, edges: Core.edges() }] });
+    touch(o); render();
+  },
+  delProd: i => ask('Удалить изделие?', 'Удалить', () => { const o = cur(); o.products.splice(i, 1); touch(o); render(); }),
+  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; o.products.splice(i + 1, 0, p); touch(o); render(); },
+  toManual: i => {
+    const o = cur(), p = o.products[i];
+    const b = Core.buildTemplate(p.params, o);
+    p.source = 'manual'; p.parts = b.parts; p.hardware = b.hardware.concat(p.hardware || []); p.fromParams = p.params;
+    touch(o); render(); toast('Детали можно править вручную');
+  },
+  toTemplate: i => ask('Вернуть шаблон? Ручные правки деталей пропадут.', 'Вернуть', () => {
+    const o = cur(), p = o.products[i];
+    p.source = 'template'; p.params = p.params || p.fromParams || Core.templateProduct(o).params; p.parts = []; p.hardware = [];
+    touch(o); render();
+  }),
+  addPart: i => { const o = cur(), p = o.products[i]; const last = p.parts[p.parts.length - 1]; p.parts.push({ id: Core.uid(), name: 'Деталь', role: 'other', length: 600, width: 400, quantity: 1, materialID: last ? last.materialID : o.materials[0].id, edges: Core.edges() }); touch(o); render(); },
+  delPart: (i, j) => { const o = cur(); o.products[i].parts.splice(j, 1); touch(o); render(); },
+  addHw: i => { const o = cur(); (o.products[i].hardware ||= []).push({ kind: 'other', name: 'Фурнитура', quantity: 1, unitPrice: 0 }); touch(o); render(); },
+  delHw: (i, j) => { const o = cur(); o.products[i].hardware.splice(j, 1); touch(o); render(); },
+  edgeAll: (i, j, on) => { const o = cur(); const p = o.products[i].parts[j]; const b = on === '1' ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null; p.edges = Core.allEdges(b); touch(o); render(); },
+  facades: () => { noFacades = !noFacades; render(); },
+  pdfClient: () => makePdf('client'),
+  pdfProd: () => makePdf('prod'),
+  csv: () => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur())),
+  csvCopy: () => copy(Core.partsCSV(cur())),
+  json: () => save(`Заказ_${fname()}.json`, JSON.stringify(cur(), null, 1)),
+  importJson: () => $('#imp').click()
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const [a, ...args] = b.dataset.a.split(':');
+  if (actions[a]) actions[a](...args.map(x => /^\d+$/.test(x) ? +x : x));
+});
+// Ручной ввод: кромка выбирается одним списком и отмечается по сторонам.
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-edge]'); if (!el) return;
+  const [i, j, side] = el.dataset.edge.split(':'); const o = cur(); const p = o.products[+i].parts[+j];
+  if (side === 'band') { p.edgeBand = el.value || null; ['l1', 'l2', 'w1', 'w2'].forEach(s => { if (p.edges[s]) p.edges[s] = p.edgeBand; }); }
+  else p.edges[side] = el.checked ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null;
+  touch(o); setTimeout(render, 0);
+});
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hide'), 2600); }
+function ask(text, okText, fn) {
+  const d = $('#dlg');
+  d.innerHTML = `<p style="margin-top:0">${E(text)}</p><div class="bar" style="justify-content:flex-end"><button id="dno">Отмена</button><button class="pri" id="dok">${E(okText)}</button></div>`;
+  $('#dno').onclick = () => d.close(); $('#dok').onclick = () => { d.close(); fn(); };
+  d.showModal();
+}
+const fname = () => { const o = cur(); return (o.number || 'б-н') + (o.customer.name ? '_' + o.customer.name.replace(/[^\p{L}\p{N}]+/gu, '_') : ''); };
+async function save(filename, data) {
+  if (downloads) {
+    try { await downloads.save({ filename, data }); return; }
+    catch (e) { if (e && e.code === 'declined') return; if (e && e.code === 'rate_limited') return toast('Подождите и попробуйте ещё раз'); }
+  }
+  try {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch { toast('Скачивание недоступно здесь'); }
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Скопировано'); }
+  catch {
+    const d = $('#dlg'); d.innerHTML = `<p style="margin-top:0">Выделите и скопируйте:</p><textarea readonly>${E(text)}</textarea><div class="bar" style="justify-content:flex-end"><button id="dno">Закрыть</button></div>`;
+    $('#dno').onclick = () => d.close(); d.showModal();
+  }
+}
+
+// ---------- отрисовка ----------
+let est = null;
+function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); const s = $('#sum'); if (s) s.textContent = rub(est.total); }
+
+function render() {
+  const fa = document.activeElement && document.activeElement.id;
+  const o = cur();
+  if (!o) { renderList(); } else {
+    est = Core.estimate(o);
+    $('#top').innerHTML = `<div class="row1"><button data-a="back" aria-label="Все заказы">←</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1><span class="sum" id="sum">${rub(est.total)}</span></div>
+      <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-a="tab:${k}">${t}</button>`).join('')}</nav>`;
+    $('#main').innerHTML = ({ client: vClient, materials: vMaterials, products: vProducts, cut: vCut, est: vEst, sketch: vSketch, docs: vDocs })[tab](o);
+    if (tab === 'sketch') draw3dAll(o);
+  }
+  if (fa) { const el = document.getElementById(fa); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
+}
+
+function renderList() {
+  $('#top').innerHTML = `<div class="row1"><h1>Просчёт мебели</h1><button data-a="new">+ Новый заказ</button></div><div style="height:12px"></div>`;
+  const list = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  $('#main').innerHTML = list.length ? `<div class="list">${list.map(o => {
+    const e = Core.estimate(o);
+    return `<button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${E(o.date)} · ${o.products.length} изд. ${o.customer.address ? '· ' + E(o.customer.address) : ''}</span></span><span class="sum">${rub(e.total, o)}</span></button>`;
+  }).join('')}</div><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
+    : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Создайте заказ, введите цены материалов и добавьте изделия: шкаф, тумбу или верхний модуль по габаритам, либо детали списком. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, нарисует эскиз и подготовит PDF.</p><button class="pri" data-a="new">+ Новый заказ</button></div>`;
+}
+
+function vClient(o) {
+  return `<h2>Клиент</h2><div class="grid w">${inp('number', 'Номер заказа', o)}${inp('date', 'Дата замера', o, 'date')}${inp('customer.name', 'Клиент', o)}${inp('customer.phone', 'Телефон', o, 'tel')}${inp('customer.address', 'Адрес', o)}</div>
+  <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
+  <div class="grid w">${inp('company.name', 'Название', ensureCompany(o))}${inp('company.phone', 'Телефон', o, 'tel')}${inp('company.note', 'Срок действия предложения, дней', o, 'number')}</div>
+  <div class="bar" style="margin-top:24px"><button data-a="dupOrder">Копировать заказ</button><button class="del" data-a="delOrder">Удалить заказ</button></div>`;
+}
+function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; return o; }
+
+function vMaterials(o) {
+  const hw = Object.keys(Core.HW).filter(k => k !== 'other');
+  return `<h2>Валюта заказа</h2><div class="seg">${Object.entries(CUR).map(([k, [sy, t]]) => `<button aria-pressed="${(o.currency || 'UAH') === k}" data-a="currency:${k}">${t}, ${sy}</button>`).join('')}</div>
+  <p class="mute">Цены вводятся в выбранной валюте, курс не пересчитывается.</p>
+  <h2>Листовые материалы</h2><p class="mute">Цена за лист. Если у материала есть текстура, детали не поворачиваются при раскрое.</p>
+  ${o.materials.map((m, i) => `<div class="card"><div class="grid">
+    <div style="grid-column:1/-1">${inp(`materials.${i}.name`, 'Название', o)}</div>
+    ${sel(`materials.${i}.kind`, 'Тип', o, MKINDS.map(k => [k, k]))}
+    ${inp(`materials.${i}.thickness`, 'Толщина, мм', o, 'number')}
+    ${inp(`materials.${i}.sheetLength`, 'Длина листа, мм', o, 'number')}
+    ${inp(`materials.${i}.sheetWidth`, 'Ширина листа, мм', o, 'number')}
+    ${inp(`materials.${i}.pricePerSheet`, 'Цена листа, ' + sym(), o, 'number')}
+    <label>Цвет<input type="color" id="f-materials.${i}.color" data-b="materials.${i}.color" value="${E(m.color || '#dddddd')}"></label>
+    ${chk(`materials.${i}.hasGrain`, 'Текстура', o)}
+    <div style="display:flex;align-items:end;justify-content:end"><button class="del" data-a="delMat:${i}">Удалить</button></div>
+  </div></div>`).join('')}
+  <button data-a="addMat">+ Материал</button>
+  <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
+  ${o.edgeBands.map((b, i) => `<div class="grid" style="margin-bottom:8px">${inp(`edgeBands.${i}.name`, 'Кромка', o)}${inp(`edgeBands.${i}.pricePerMeter`, 'Цена за м, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delEdge:${i}">Удалить</button></div></div>`).join('')}
+  <button data-a="addEdge">+ Кромка</button>
+  <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
+  <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, Core.HW[k] + ', ' + sym(), o, 'number')).join('')}</div>`;
+}
+
+const matOpts = (o, none) => (none ? [['', 'нет']] : []).concat(o.materials.map(m => [m.id, m.name]));
+const edgeOpts = (o) => [['', 'без кромки']].concat(o.edgeBands.map(b => [b.id, b.name]));
+
+function vProducts(o) {
+  return `<div class="bar"><button class="pri" data-a="addTpl:wardrobe">+ Шкаф</button><button class="pri" data-a="addTpl:baseCabinet">+ Тумба / нижний</button><button class="pri" data-a="addTpl:wallCabinet">+ Верхний модуль</button><button data-a="addManual">+ Деталями вручную</button></div>
+  ${o.products.length ? '' : '<p class="mute">Добавьте изделие: по шаблону задаются габариты, полки, двери и ящики, а детали считаются сами. Вручную вводится список деталей.</p>'}
+  ${o.products.map((p, i) => vProduct(o, p, i)).join('')}`;
+}
+
+function vProduct(o, p, i) {
+  const head = `<div class="grid" style="margin-bottom:10px"><div style="grid-column:span 2">${inp(`products.${i}.name`, 'Изделие', o)}</div>${inp(`products.${i}.quantity`, 'Количество', o, 'number')}</div>
+    <div class="bar"><span class="seg"><button aria-pressed="${p.source === 'template'}" data-a="${p.source === 'template' ? '' : 'toTemplate:' + i}">По шаблону</button><button aria-pressed="${p.source === 'manual'}" data-a="${p.source === 'manual' ? '' : 'toManual:' + i}">Деталями</button></span>
+    <span style="flex:1"></span><button class="ghost" data-a="dupProd:${i}">Копировать</button><button class="del" data-a="delProd:${i}">Удалить</button></div>`;
+  let body;
+  if (p.source === 'template') {
+    const q = `products.${i}.params.`;
+    const pp = p.params;
+    const built = Core.buildTemplate(pp, o);
+    body = `<div class="grid">
+      ${sel(q + 'kind', 'Тип', o, Object.entries(Core.KINDS))}
+      ${inp(q + 'width', 'Ширина, мм', o, 'number')}${inp(q + 'height', 'Высота, мм', o, 'number')}${inp(q + 'depth', 'Глубина, мм', o, 'number')}
+      ${inp(q + 'shelves', 'Полок', o, 'number')}${inp(q + 'doors', 'Дверей', o, 'number')}${inp(q + 'drawers', 'Ящиков', o, 'number')}
+      ${pp.kind === 'wardrobe' ? inp(q + 'plinthHeight', 'Цоколь, мм', o, 'number') : ''}
+      ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
+      ${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
+    </div>
+    <details style="margin-top:12px"><summary>Детали (${built.parts.reduce((a, x) => a + x.quantity, 0)} шт.) и фурнитура</summary>${partsTable(o, built.parts)}${hwTable(built.hardware, o)}</details>
+    ${extraHw(o, p, i)}`;
+  } else {
+    body = `${p.parts.map((d, j) => {
+        const q = `products.${i}.parts.${j}.`;
+        const band = d.edgeBand || ['l1', 'l2', 'w1', 'w2'].map(s => d.edges[s]).find(Boolean) || '';
+        return `<div class="pc"><div class="grid">
+          <div style="grid-column:span 2">${inp(q + 'name', 'Деталь', o)}</div>
+          ${inp(q + 'length', 'Длина, мм', o, 'number')}${inp(q + 'width', 'Ширина, мм', o, 'number')}${inp(q + 'quantity', 'Кол-во', o, 'number')}
+          ${sel(q + 'materialID', 'Материал', o, matOpts(o))}
+          <label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>
+          <div class="e">${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}</div>
+          <div style="display:flex;align-items:end;justify-content:end"><button class="del" data-a="delPart:${i}:${j}">Удалить</button></div>
+        </div></div>`;
+      }).join('')}
+      <div class="bar"><button data-a="addPart:${i}">+ Деталь</button></div>${extraHw(o, p, i, true)}`;
+  }
+  return `<section class="card">${head}${body}</section>`;
+}
+
+function extraHw(o, p, i, manual) {
+  const rows = p.hardware || [];
+  return `<h3 style="margin-top:14px">${manual ? 'Фурнитура' : 'Дополнительная фурнитура'}</h3>
+  ${rows.map((h, j) => {
+    const q = `products.${i}.hardware.${j}.`;
+    return `<div class="grid" style="margin-bottom:6px">${sel(q + 'kind', 'Вид', o, Object.entries(Core.HW))}${inp(q + 'name', 'Название', o)}${inp(q + 'quantity', 'Кол-во', o, 'number')}${inp(q + 'unitPrice', 'Цена, ' + sym() + ' (пусто = из прайса)', o, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delHw:${i}:${j}">Удалить</button></div></div>`;
+  }).join('')}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
+}
+
+function partsTable(o, parts) {
+  const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
+  const eg = d => ['l1', 'l2', 'w1', 'w2'].filter(s => d.edges[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(' ') || '—';
+  return `<table class="stack"><thead><tr><th>Деталь</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th><th>Материал</th><th>Кромка</th></tr></thead><tbody>
+  ${parts.map(d => `<tr><td>${E(d.name)}</td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td><td>${E(mat(d.materialID))}</td><td>${eg(d)}</td></tr>`).join('')}</tbody></table>`;
+}
+function hwTable(hw, o) {
+  return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${h.quantity}</td></tr>`).join('')}</tbody></table>` : '';
+}
+
+function sheetSVG(s, o, forPdf) {
+  const m = o.materials.find(m => m.id === s.materialID) || {};
+  const fill = forPdf ? '#e9e3d6' : (m.color || '#ddd');
+  const fs = 40;
+  return `<svg viewBox="0 0 ${s.sheetLength} ${s.sheetWidth}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема раскроя листа">
+    <rect x="0" y="0" width="${s.sheetLength}" height="${s.sheetWidth}" fill="${forPdf ? '#fff' : 'none'}" stroke="#888" stroke-width="6"/>
+    ${s.placements.map(p => {
+      const label = p.name.split(': ').pop();
+      const L = p.rotated ? p.sizeY : p.sizeX, W = p.rotated ? p.sizeX : p.sizeY;
+      const big = p.sizeX > 260 && p.sizeY > 110;
+      const fsz = Math.min(fs, p.sizeY / 3.2, p.sizeX / 7);
+      return `<g><rect x="${p.x}" y="${p.y}" width="${p.sizeX}" height="${p.sizeY}" fill="${E(fill)}" stroke="#333" stroke-width="4"/>
+      ${fsz >= 14 ? `<text x="${p.x + p.sizeX / 2}" y="${p.y + p.sizeY / 2}" font-size="${fsz}" text-anchor="middle" fill="#222" font-family="Inter,sans-serif">${big ? `<tspan x="${p.x + p.sizeX / 2}" dy="-0.2em">${E(label)}</tspan><tspan x="${p.x + p.sizeX / 2}" dy="1.2em">${num(L)}×${num(W)}</tspan>` : `<tspan dy="0.35em">${num(L)}×${num(W)}</tspan>`}</text>` : ''}</g>`;
+    }).join('')}</svg>`;
+}
+
+function vCut(o) {
+  const e = est;
+  if (!e.parts.length) return '<p class="mute">Добавьте изделия, чтобы увидеть раскрой.</p>';
+  const warn = e.warnings.filter(w => !w.startsWith('Не указана')).map(w => `<p class="warn">${E(w)}</p>`).join('');
+  return warn + o.materials.map(m => {
+    const sh = e.cutting.sheets.filter(s => s.materialID === m.id);
+    if (!sh.length) return '';
+    const ml = e.materials.find(x => x.material.id === m.id);
+    return `<h2>${E(m.name)}</h2><p class="mute">${sh.length} ${plural(sh.length, 'лист', 'листа', 'листов')} ${num(m.sheetLength)}×${num(m.sheetWidth)} · отход ${num(ml.wastePercent)} % · пропил ${num(o.cutting.kerf)} мм${m.hasGrain ? ' · с учётом текстуры' : ''}</p>
+      ${sh.map((s, k) => `<div class="sheet"><div class="mute">Лист ${k + 1} · деталей ${s.placements.length}</div>${sheetSVG(s, o)}</div>`).join('')}`;
+  }).join('');
+}
+const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d >= 2 && d <= 4 && (h < 10 || h >= 20) ? b : c; };
+
+function vEst(o) {
+  const e = est;
+  const rows = [
+    ...e.materials.map(m => [m.material.name, `${m.sheets} л. × ${rub(m.material.pricePerSheet)}`, m.cost]),
+    ...e.edges.map(x => [x.edgeBand.name, `${num(x.meters)} м × ${rub(x.edgeBand.pricePerMeter)}`, x.cost]),
+    ...e.hardware.map(h => [h.name, `${h.quantity} × ${rub(h.unitPrice)}`, h.cost])
+  ];
+  return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
+    <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div></div>
+    <div class="grid" style="flex:1;max-width:520px">${inp('laborCost', 'Работа, доставка, монтаж, ' + sym(), o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
+  ${e.warnings.length ? `<div class="card">${e.warnings.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''}
+  <h2>Смета</h2>
+  <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td><td class="n">${rub(r[2])}</td></tr>`).join('')}
+  <tr><td>Работа</td><td></td><td class="n">${rub(e.laborCost)}</td></tr>
+  <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
+  <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
+  <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
+  <h2>Настройки раскроя</h2><div class="grid">${inp('cutting.kerf', 'Пропил, мм', o, 'number')}${inp('cutting.trim', 'Обрезка края листа, мм', o, 'number')}${inp('cutting.edgeAllowance', 'Запас кромки (0,1 = 10 %)', o, 'number')}</div>`;
+}
+
+// ---------- эскиз ----------
+function productBoxes(o, p) {
+  const parts = Core.productParts(p, o);
+  const out = [];
+  parts.forEach(d => (d.geo || []).forEach(g => {
+    const m = o.materials.find(m => m.id === d.materialID) || {};
+    out.push({ ...g, role: d.role, color: m.color || '#ccc' });
+  }));
+  return out;
+}
+function frontSVG(o, p, forPdf) {
+  const bx = productBoxes(o, p); if (!bx.length) return '';
+  const pr = p.source === 'template' ? p.params : (p.fromParams || {});
+  const W = Math.max(...bx.map(b => b.x + b.dx)), H = Math.max(...bx.map(b => b.y + b.dy));
+  const pad = Math.max(W, H) * 0.14, sw = Math.max(W, H) / 260, fs = Math.max(W, H) / 22;
+  const ink = forPdf ? '#111' : 'currentColor';
+  const Y = y => H - y;
+  const body = bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth'].includes(b.role));
+  const shelves = bx.filter(b => b.role === 'shelf');
+  const fac = bx.filter(b => b.role === 'door' || b.role === 'drawerFront');
+  const fc = fac[0] ? fac[0].color : '#ccc';
+  const handle = b => b.role === 'drawerFront'
+    ? `<line x1="${b.x + b.dx / 2 - b.dx * .15}" x2="${b.x + b.dx / 2 + b.dx * .15}" y1="${Y(b.y + b.dy * .75)}" y2="${Y(b.y + b.dy * .75)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`
+    : (() => { const left = fac.filter(f => f.role === 'door').indexOf(b) % 2 === 1 || fac.filter(f => f.role === 'door').length === 1 ? false : true;
+        const hx = left ? b.x + b.dx - b.dx * .1 : b.x + b.dx * .1; const hy = b.dy > 1200 ? b.y + Math.min(b.dy * .55, 1050) : b.y + b.dy * .5;
+        return `<line x1="${hx}" x2="${hx}" y1="${Y(hy - 80)}" y2="${Y(hy + 80)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`; })();
+  return `<svg viewBox="${-pad} ${-pad * .6} ${W + pad * 1.6} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Эскиз ${E(p.name)}" style="color:var(--ink)">
+    ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" stroke="${ink}" stroke-width="${sw}"/>`).join('')}
+    ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
+    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="0.35" stroke="${ink}" stroke-width="${sw * 1.4}"/>${handle(b)}`).join('')}
+    <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
+      <line x1="0" x2="${W}" y1="${H + pad * .45}" y2="${H + pad * .45}"/><line x1="0" x2="0" y1="${H + pad * .3}" y2="${H + pad * .6}"/><line x1="${W}" x2="${W}" y1="${H + pad * .3}" y2="${H + pad * .6}"/>
+      <text x="${W / 2}" y="${H + pad * .45 - fs * .35}" text-anchor="middle" stroke="none">${num(W)}</text>
+      <line x1="${-pad * .45}" x2="${-pad * .45}" y1="0" y2="${H}"/><line x1="${-pad * .6}" x2="${-pad * .3}" y1="0" y2="0"/><line x1="${-pad * .6}" x2="${-pad * .3}" y1="${H}" y2="${H}"/>
+      <text x="${-pad * .45 - fs * .35}" y="${H / 2}" text-anchor="middle" stroke="none" transform="rotate(-90 ${-pad * .45 - fs * .35} ${H / 2})">${num(H)}</text>
+      ${pr.depth ? `<text x="${W}" y="${-pad * .2}" text-anchor="end" stroke="none">глубина ${num(pr.depth)}</text>` : ''}
+    </g></svg>`;
+}
+
+function vSketch(o) {
+  if (!o.products.length) return '<p class="mute">Добавьте изделия, чтобы увидеть эскиз.</p>';
+  return `<div class="bar"><button data-a="facades" aria-pressed="${noFacades}">${noFacades ? 'Показать фасады' : 'Скрыть фасады'}</button><span class="mute">3D поворачивается пальцем или мышью.</span></div>
+  ${o.products.map((p, i) => {
+    const has = productBoxes(o, p).length;
+    return `<section class="card"><h3>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</h3>${has ? `<div class="sk"><div>${frontSVG(o, p)}</div><canvas class="c3" id="c3-${i}" aria-label="3D-модель ${E(p.name)}"></canvas></div>` : '<p class="mute">Эскиз строится для изделий по шаблону. У этого изделия детали введены вручную.</p>'}</section>`;
+  }).join('')}`;
+}
+
+// ---------- 3D: свой рендер без библиотек, грани сортируются по глубине ----------
+const views = {};
+function draw3dAll(o) {
+  o.products.forEach((p, i) => {
+    const c = document.getElementById('c3-' + i); if (!c) return;
+    const v = views[p.id] ||= { yaw: -0.6, pitch: 0.35 };
+    const boxes = productBoxes(o, p).filter(b => !(noFacades && (b.role === 'door' || b.role === 'drawerFront')));
+    const draw = () => draw3d(c, boxes, v);
+    draw(); new ResizeObserver(draw).observe(c);
+    let drag = null;
+    c.onpointerdown = e => { drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+    c.onpointermove = e => { if (!drag) return; v.yaw += (e.clientX - drag[0]) * 0.01; v.pitch = Math.max(-1.2, Math.min(1.2, v.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
+    c.onpointerup = c.onpointercancel = () => { drag = null; };
+  });
+}
+// Порядок отрисовки коробок: дальняя раньше. Коробки не пересекаются, поэтому их разделяет одна из осей.
+function depthOrder(boxes, v) {
+  const n = boxes.length, eps = 0.5, before = boxes.map(() => []), indeg = new Array(n).fill(0);
+  const lo = b => [b.x, b.y, b.z], hi = b => [b.x + b.dx, b.y + b.dy, b.z + b.dz];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = boxes[i], b = boxes[j];
+    for (let k = 0; k < 3; k++) {
+      let back = -1;
+      if (hi(a)[k] <= lo(b)[k] + eps) back = v[k] > 0 ? i : j;
+      else if (hi(b)[k] <= lo(a)[k] + eps) back = v[k] > 0 ? j : i;
+      if (back < 0 || Math.abs(v[k]) < 1e-9) continue;
+      const front = back === i ? j : i;
+      before[back].push(front); indeg[front]++; break;
+    }
+  }
+  const q = [], out = [];
+  for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  while (q.length) { const i = q.shift(); out.push(boxes[i]); for (const j of before[i]) if (!--indeg[j]) q.push(j); }
+  // Цикл (редко): остаток дорисовываем как есть.
+  if (out.length < n) boxes.forEach(b => { if (!out.includes(b)) out.push(b); });
+  return out;
+}
+function hexRgb(h) { const n = parseInt((h || '#cccccc').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function draw3d(c, boxes, v) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  if (!boxes.length) return;
+  const minX = Math.min(...boxes.map(b => b.x)), maxX = Math.max(...boxes.map(b => b.x + b.dx));
+  const minY = Math.min(...boxes.map(b => b.y)), maxY = Math.max(...boxes.map(b => b.y + b.dy));
+  const minZ = Math.min(...boxes.map(b => b.z)), maxZ = Math.max(...boxes.map(b => b.z + b.dz));
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+  const R = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) / 2;
+  const s = Math.min(w, h) * 0.46 / R;
+  const cyw = Math.cos(v.yaw), syw = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
+  const tf = (x, y, z) => {
+    x -= cx; y -= cy; z -= cz;
+    const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    return [w / 2 + x1 * s, h / 2 - y2 * s, z2];
+  };
+  const light = [0.4, 0.7, 0.6];
+  const faces = [];
+  for (const b of depthOrder(boxes, [-syw * cp, sp, cyw * cp])) {
+    const X = [b.x, b.x + b.dx], Y = [b.y, b.y + b.dy], Z = [b.z, b.z + b.dz];
+    const P = (i, j, k) => tf(X[i], Y[j], Z[k]);
+    const quads = [
+      [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, -1]],
+      [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 0]],
+      [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]]
+    ];
+    for (const q of quads) {
+      const pts = q.slice(0, 4).map(([i, j, k]) => P(i, j, k));
+      const n = q[4];
+      // нормаль в координатах вида
+      const nx = n[0] * cyw + n[2] * syw, nz1 = -n[0] * syw + n[2] * cyw;
+      const ny = n[1] * cp - nz1 * sp, nz = n[1] * sp + nz1 * cp;
+      if (nz < -1e-6) continue; // грань смотрит от зрителя
+      const lum = 0.55 + 0.45 * Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+      faces.push({ pts, color: b.color, lum });
+    }
+  }
+  for (const f of faces) {
+    const [r, gg, bb] = hexRgb(f.color);
+    g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    g.fillStyle = `rgb(${r * f.lum | 0},${gg * f.lum | 0},${bb * f.lum | 0})`; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.7; g.stroke();
+  }
+}
+
+// ---------- документы ----------
+function vDocs(o) {
+  return `<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
+  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>
+  <h2>Для производства</h2><p class="mute">Детализация по материалам с кромкой, фурнитура и схемы раскроя листов.</p>
+  <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
+  <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
+  <h2>Передать заказ</h2><p class="mute">Файл заказа можно отправить конструктору и открыть на его устройстве.</p>
+  <div class="bar"><button data-a="json">Сохранить файл заказа</button><button data-a="importJson">Открыть файл заказа</button></div>`;
+}
+
+const loadScript = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function makePdf(kind) {
+  const o = cur(); const e = Core.estimate(o);
+  if (!e.parts.length) return toast('Добавьте изделия');
+  toast('Готовлю PDF…');
+  try {
+    for (const src of (window.MEBEL_LIBS || ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'])) await loadScript(src);
+  } catch { return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
+  const blocks = kind === 'client' ? clientBlocks(o, e) : prodBlocks(o, e);
+  const box = $('#pdf'); box.innerHTML = '';
+  const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : `Заказ № ${E(o.number)} — производство`;
+  const pages = [];
+  const newPage = () => {
+    const pg = document.createElement('div'); pg.className = 'pg';
+    pg.innerHTML = `<div class="strip"></div><div class="body"></div><div class="foot"><span>${E((o.company || {}).name || '')} ${E((o.company || {}).phone || '')}</span><span>${title} · стр. ${pages.length + 1}</span></div>`;
+    box.appendChild(pg); pages.push(pg); return pg.querySelector('.body');
+  };
+  let body = newPage();
+  const limit = 1123 - 48 - 70;
+  for (const html of blocks) {
+    const div = document.createElement('div'); div.innerHTML = html; body.appendChild(div);
+    if (body.offsetTop + body.scrollHeight > limit && body.children.length > 1) { body.removeChild(div); body = newPage(); body.appendChild(div); }
+  }
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+  for (let i = 0; i < pages.length; i++) {
+    const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
+    if (i) pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89);
+  }
+  box.innerHTML = '';
+  await save(`${kind === 'client' ? 'КП' : 'Производство'}_${fname()}.pdf`, pdf.output('blob'));
+}
+
+function clientBlocks(o, e) {
+  const c = o.company || {};
+  const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
+  const out = [`<h1>Коммерческое предложение № ${E(o.number)}</h1>
+    <p>${E(c.name || '')}${c.phone ? ' · ' + E(c.phone) : ''}</p>
+    <p><b>Клиент:</b> ${E(o.customer.name || '—')}${o.customer.phone ? ', ' + E(o.customer.phone) : ''}<br><b>Адрес:</b> ${E(o.customer.address || '—')}<br><b>Дата:</b> ${E(o.date)}</p>`];
+  o.products.forEach(p => {
+    const pr = p.source === 'template' ? p.params : p.fromParams;
+    const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г). Корпус: ${E(mat(pr.bodyMaterialID))}. Фасады: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? ' Полок: ' + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? ' Ящиков: ' + pr.drawers + '.' : ''}`
+      : `Изготовление по списку деталей: ${Core.productParts(p, o).reduce((a, d) => a + d.quantity, 0)} шт.`;
+    const svg = frontSVG(o, p, true);
+    out.push(`<h2>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${svg ? `<div style="width:340px">${svg}</div>` : ''}`);
+  });
+  out.push(`<h2>Стоимость</h2><table><tbody>
+    <tr><td>Изделия, материалы и фурнитура</td><td class="n">${rub(e.total - Math.round(e.laborCost * (1 + (+o.markupPercent || 0) / 100)))}</td></tr>
+    ${e.laborCost ? `<tr><td>Работа, доставка, монтаж</td><td class="n">${rub(e.laborCost * (1 + (+o.markupPercent || 0) / 100))}</td></tr>` : ''}
+    <tr><td><b>Итого</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
+    <p style="color:#555">Предложение действительно ${E(c.note || 14)} дней. Цвета на эскизе условные.</p>`);
+  return out;
+}
+
+function prodBlocks(o, e) {
+  const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>`];
+  const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
+  o.materials.forEach(m => {
+    const ps = e.parts.filter(p => p.materialID === m.id); if (!ps.length) return;
+    const ml = e.materials.find(x => x.material.id === m.id);
+    out.push(`<h2>${E(m.name)} — ${ml ? ml.sheets : 0} л., отход ${ml ? num(ml.wastePercent) : 0} %</h2>`);
+    for (let k = 0; k < ps.length; k += 28) {
+      out.push(`<table><thead><tr><th>Деталь</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th><th>Д1</th><th>Д2</th><th>Ш1</th><th>Ш2</th></tr></thead><tbody>
+      ${ps.slice(k, k + 28).map(p => `<tr><td>${E(p.name)}</td><td class="n">${num(p.length)}</td><td class="n">${num(p.width)}</td><td class="n">${p.quantity}</td><td>${E(band(p.edges.l1))}</td><td>${E(band(p.edges.l2))}</td><td>${E(band(p.edges.w1))}</td><td>${E(band(p.edges.w2))}</td></tr>`).join('')}</tbody></table>`);
+    }
+  });
+  if (e.edges.length) out.push(`<h2>Кромка</h2><table><tbody>${e.edges.map(x => `<tr><td>${E(x.edgeBand.name)}</td><td class="n">${num(x.meters)} м</td></tr>`).join('')}</tbody></table>`);
+  if (e.hardware.length) out.push(`<h2>Фурнитура</h2><table><tbody>${e.hardware.map(h => `<tr><td>${E(h.name)}</td><td class="n">${h.quantity} шт.</td></tr>`).join('')}</tbody></table>`);
+  o.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, k) => {
+    out.push(`<h2>Раскрой: ${E(m.name)}, лист ${k + 1}</h2><div style="width:690px">${sheetSVG(s, o, true)}</div>`);
+  }));
+  return out;
+}
+
+// импорт файла заказа
+const imp = document.createElement('input'); imp.type = 'file'; imp.accept = '.json,application/json'; imp.id = 'imp'; imp.className = 'hide';
+document.body.appendChild(imp);
+imp.onchange = async () => {
+  const f = imp.files[0]; imp.value = ''; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text());
+    if (!o || !o.id || !Array.isArray(o.products) || !Array.isArray(o.materials)) throw 0;
+    const i = orders.findIndex(x => x.id === o.id);
+    if (i >= 0) orders[i] = o; else orders.push(o);
+    touch(o); curId = o.id; tab = 'products'; render(); toast('Заказ открыт');
+  } catch { toast('Это не файл заказа'); }
+};
+
+orders = loadLocal();
+render();
+connectCloud();
+}
+</script>
+</body>
+</html>
