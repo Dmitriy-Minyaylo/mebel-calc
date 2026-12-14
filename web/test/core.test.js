@@ -110,7 +110,7 @@ test('сцена: модули в ряд, верхние на высоте', () 
   const s = Core.scene(o);
   assert.strictEqual(s.width, 1200);
   const upSide = s.items.find(i => i.productId === 'u' && i.role === 'side');
-  assert.strictEqual(upSide.y, 1450);
+  assert.strictEqual(upSide.y, 100 + 720 + 38 + 650);
   assert.ok(s.items.some(i => i.productId === 'b' && i.copy === 1 && i.x >= 600));
 });
 
@@ -141,4 +141,40 @@ test('сцена: столешница над рядом тумб, мойка, �
   const door = open.items.find(i => i.role === 'door');
   assert.ok(door.dz > door.dx, 'открытая дверь развёрнута вперёд');
   assert.strictEqual(open.decor.filter(d => d.role === 'handle').length, 0);
+});
+
+test('старт от правой стены: модули идут влево, верх над столешницей', () => {
+  const o = order({ layout: { wallLength: 3000, start: 'right', legs: 100, countertop: 38, upperGap: 650 } });
+  const base = { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, doors: 1, shelves: 1, plinthHeight: 0 };
+  o.products.push({ id: 'a', name: 'A', source: 'template', quantity: 1, hardware: [], params: base });
+  o.products.push({ id: 'b', name: 'B', source: 'template', quantity: 1, hardware: [], params: { ...base, width: 800 } });
+  o.products.push({ id: 'u', name: 'U', source: 'template', quantity: 1, hardware: [], params: { ...base, kind: 'wallCabinet', depth: 300 } });
+  const s = Core.scene(o);
+  const side = id => s.items.filter(i => i.productId === id && i.role === 'side');
+  assert.strictEqual(Math.max(...side('a').map(i => i.x + i.dx)), 3000);
+  assert.strictEqual(Math.max(...side('b').map(i => i.x + i.dx)), 2400);
+  assert.strictEqual(side('u')[0].y, 100 + 720 + 38 + 650);
+});
+
+test('услуги в смете', () => {
+  const o = order({ services: [{ name: 'Порезка', unit: 'sheet', price: 100 }, { name: 'Кромкование', unit: 'edge_m', price: 10 }, { name: 'Сборка', unit: 'module', price: 300 }, { name: 'Доставка', unit: 'order', price: 500 }] });
+  o.products.push({ id: 'w', name: 'Шкаф', source: 'template', params: wardrobe, quantity: 2, hardware: [] });
+  const e = Core.estimate(o);
+  const by = n => e.services.find(s => s.name === n);
+  const sheets = e.materials.reduce((a, m) => a + m.sheets, 0);
+  assert.strictEqual(by('Порезка').cost, sheets * 100);
+  assert.strictEqual(by('Сборка').cost, 600);
+  assert.strictEqual(by('Доставка').cost, 500);
+  assert.ok(by('Кромкование').quantity > 0);
+  assert.strictEqual(e.costPrice, e.materialsCost + e.edgesCost + e.hardwareCost + e.servicesCost + e.laborCost);
+});
+
+test('новый заказ из справочника', () => {
+  const c = Core.defaultCatalog();
+  c.materials[0].pricePerSheet = 1500;
+  const o = Core.newOrder(null, c);
+  assert.strictEqual(o.materials[0].name, 'ДСП 16 белый');
+  assert.strictEqual(o.materials[0].pricePerSheet, 1500);
+  assert.strictEqual(o.services.length, 5);
+  assert.strictEqual(o.layout.start, 'left');
 });

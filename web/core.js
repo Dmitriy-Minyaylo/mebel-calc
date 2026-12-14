@@ -207,7 +207,13 @@ const Core = (() => {
     const sum = (a) => a.reduce((s, x) => s + x.cost, 0);
     const materialsCost = sum(materials), edgesCost = sum(edgesOut), hardwareCost = sum(hardware);
     const laborCost = +order.laborCost || 0;
-    const costPrice = materialsCost + edgesCost + hardwareCost + laborCost;
+    const services = serviceLines(order, {
+      sheets: materials.reduce((a, m) => a + m.sheets, 0), cutM: cutMeters(cut),
+      edgeM: edgesOut.reduce((a, x) => a + x.meters, 0), parts: parts.reduce((a, p) => a + p.quantity, 0),
+      modules: order.products.reduce((a, p) => a + (+p.quantity || 1), 0)
+    });
+    const servicesCost = sum(services);
+    const costPrice = materialsCost + edgesCost + hardwareCost + servicesCost + laborCost;
     const markupAmount = costPrice * (+order.markupPercent || 0) / 100;
     const warnings = [
       ...cut.missingMaterial.map(p => `Нет материала для детали «${p.name}»`),
@@ -215,15 +221,30 @@ const Core = (() => {
       ...hardware.filter(h => !h.unitPrice).map(h => `Не указана цена: ${h.name}`)
     ];
     return { cutting: cut, parts, materials, edges: edgesOut, hardware, materialsCost, edgesCost, hardwareCost,
-      laborCost, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+      services, servicesCost, laborCost, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
   }
 
   /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
    *  items — детали (их можно выбрать), decor — столешница, цоколь, ручки, мойка, пол и стена, dims — размеры. */
+  const DEFAULT_LAYOUT = { wallLength: 3000, start: 'left', legs: 100, countertop: 38, upperGap: 650, wallHeight: 2700, baseHeight: 720, baseDepth: 560, upperHeight: 720, upperDepth: 300 };
+  const layoutOf = order => ({ ...DEFAULT_LAYOUT, ...(order.layout || {}) });
+  const kindOf = pr => pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
+
+  /** Высота низа верхних модулей от пола: цоколь + самая высокая тумба + столешница + зазор. */
+  function upperY(order) {
+    const L = layoutOf(order);
+    const baseH = Math.max(0, ...order.products.filter(p => kindOf(p) === 'baseCabinet' && p.params).map(p => +p.params.height || 0));
+    return +L.legs + (baseH || 720) + +L.countertop + +L.upperGap;
+  }
+
   function scene(order, opts = {}) {
     const items = [], decor = [], copiesInfo = [];
-    const LEGS = opts.legs ?? 100, WALLY = opts.wallY || 1450;
+    const L = layoutOf(order);
+    const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
+    const fromRight = L.start === 'right', WL = +L.wallLength || 3000;
     let floorX = 0, wallX = 0, maxD = 0, maxH = 0;
+    // От стартовой стены модули идут вправо (старт слева) или влево (старт справа).
+    const place = (cursor, W) => fromRight ? WL - cursor - W : cursor;
     for (const pr of order.products) {
       const parts = productParts(pr, order);
       const geo = parts.flatMap(d => (d.geo || []).map((g, k) => ({ d, g, k })));
@@ -237,8 +258,8 @@ const Core = (() => {
       const bodyD = Math.max(...geo.filter(x => x.d.role === 'side').map(x => x.g.dz), 0) || D;
       for (let c = 0; c < copies; c++) {
         let ox, oy;
-        if (kind === 'wallCabinet') { ox = wallX; oy = WALLY; wallX += W; }
-        else { ox = floorX; oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
+        if (kind === 'wallCabinet') { ox = place(wallX, W); oy = WALLY; wallX += W; }
+        else { ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
         const nDoors = geo.filter(x => x.d.role === 'door').length;
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
@@ -269,7 +290,7 @@ const Core = (() => {
           maxH = Math.max(maxH, b.y + b.dy);
         }
         if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: '#d8cfc2', x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
-        copiesInfo.push({ kind, ox, oy, W, H, D: bodyD, sink: /мойк/i.test(pr.name) });
+        copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: /мойк/i.test(pr.name) });
         maxD = Math.max(maxD, D);
       }
     }
@@ -277,7 +298,7 @@ const Core = (() => {
     const bases = copiesInfo.filter(c => c.kind === 'baseCabinet').sort((a, b) => a.ox - b.ox);
     const runs = [];
     bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D }); });
-    const TT = opts.topThickness || 38;
+    const TT = opts.topThickness || +L.countertop || 38;
     runs.forEach(r => decor.push({ role: 'countertop', color: opts.topColor || '#c99d6c', x: r.x0, y: r.top, z: 0, dx: r.x1 - r.x0, dy: TT, dz: r.D + 40 }));
     bases.filter(c => c.sink).forEach(c => {
       const top = c.oy + c.H + TT, cx = c.ox + c.W / 2, bw = Math.min(500, c.W - 140);
@@ -287,16 +308,33 @@ const Core = (() => {
     });
     maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
     const width = Math.max(floorX, wallX);
-    // Пол из досок и стена.
-    const FW = Math.max(width, 1000) + 600, FD = Math.max(maxD, 600) + 1100, plank = 190;
+    const x0 = fromRight ? Math.min(WL - width, 0) : 0, span = Math.max(WL, width);
+    // Пол из досок и стена по длине стены.
+    const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD, 600) + 1100, plank = 190;
     const woods = ['#dcbd95', '#d4b289', '#e0c39e', '#d8b88f'];
-    for (let z = -40, i = 0; z < FD - 40; z += plank, i++) decor.push({ role: 'floor', color: woods[i % woods.length], x: -300, y: -30, z, dx: FW, dy: 30, dz: Math.min(plank, FD - 40 - z) });
-    decor.push({ role: 'wall', color: '#efe6da', x: -300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, 2500), dz: 34 });
+    for (let z = -40, i = 0; z < FD - 40; z += plank, i++) decor.push({ role: 'floor', color: woods[i % woods.length], x: x0 - 300, y: -30, z, dx: FW, dy: 30, dz: Math.min(plank, FD - 40 - z) });
+    decor.push({ role: 'wall', color: '#efe6da', x: x0 - 300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, +L.wallHeight || 2500), dz: 34 });
+    const fx0 = fromRight ? WL - floorX : 0, dimX = fromRight ? WL + 170 : -170;
     const dims = width ? [
-      { a: [0, 0, maxD + 260], b: [width, 0, maxD + 260], label: width },
-      { a: [-170, 0, maxD], b: [-170, maxH, maxD], label: Math.round(maxH) }
-    ] : [];
-    return { items, decor, dims, width, depth: maxD, height: maxH };
+      { a: [fx0, 0, maxD + 260], b: [fx0 + floorX, 0, maxD + 260], label: floorX },
+      { a: [dimX, 0, maxD], b: [dimX, maxH, maxD], label: Math.round(maxH) }
+    ].filter(d => d.label > 0) : [];
+    return { items, decor, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+  }
+
+  /** Длина реза при раскрое, м: по два реза на деталь (приблизительно). */
+  function cutMeters(cut) {
+    return cut.sheets.reduce((a, s) => a + s.placements.reduce((b, p) => b + p.sizeX + p.sizeY, 0), 0) / 1000;
+  }
+
+  /** Услуги по единицам: лист порезки, м реза, м кромкования, деталь, модуль, заказ. */
+  const SERVICE_UNITS = { sheet: 'за лист', cut_m: 'за м реза', edge_m: 'за м кромки', part: 'за деталь', module: 'за модуль', order: 'за заказ' };
+  function serviceLines(order, ctx) {
+    return (order.services || []).filter(s => s && s.name).map(s => {
+      const qty = ({ sheet: ctx.sheets, cut_m: ctx.cutM, edge_m: ctx.edgeM, part: ctx.parts, module: ctx.modules, order: 1 })[s.unit] ?? 0;
+      const q = Math.round(qty * 10) / 10;
+      return { name: s.name, unit: s.unit, quantity: q, unitPrice: +s.price || 0, cost: q * (+s.price || 0) };
+    }).filter(l => l.quantity > 0);
   }
 
   /** Этикетки: по одной на каждую физическую деталь, с номером и листом раскроя. */
@@ -341,8 +379,32 @@ const Core = (() => {
     return lines.join('\r\n') + '\r\n';
   }
 
-  /** Новый заказ с типовыми материалами; цены вводит пользователь. */
-  function newOrder(prev) {
+  /** Справочник по умолчанию: форматы листов как у поставщиков плит (ДСП/МДФ/ХДФ 2800×2070). Цены вводит пользователь. */
+  function defaultCatalog() {
+    const m = (name, kind, thickness, color, hasGrain = false) => ({ id: uid(), name, kind, thickness, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain, color });
+    return {
+      materials: [m('ДСП 16 белый', 'ДСП', 16, '#f1ece4'), m('ДСП 16 дуб сонома', 'ДСП', 16, '#cfae84', true), m('ДСП 18 антрацит', 'ДСП', 18, '#5b5d60'),
+        m('МДФ 18 фасад', 'МДФ', 18, '#d6b994'), m('МДФ 16 фасад крашеный', 'МДФ', 16, '#ebe4d8'), m('ХДФ 3 белый', 'ХДФ', 3, '#f4f2ee')],
+      edgeBands: [{ id: uid(), name: 'ПВХ 0,4 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 0,8 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 2 мм', pricePerMeter: 0 }],
+      hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0 },
+      services: [{ id: uid(), name: 'Порезка', unit: 'cut_m', price: 0 }, { id: uid(), name: 'Кромкование', unit: 'edge_m', price: 0 },
+        { id: uid(), name: 'Присадка', unit: 'part', price: 0 }, { id: uid(), name: 'Сборка', unit: 'module', price: 0 }, { id: uid(), name: 'Доставка', unit: 'order', price: 0 }]
+    };
+  }
+
+  /** Новый заказ: материалы, кромка, фурнитура и услуги берутся из справочника (или прошлого заказа). */
+  function newOrder(prev, catalog) {
+    if (catalog) {
+      const c = JSON.parse(JSON.stringify(catalog));
+      const keep = ['ДСП 16 белый', 'МДФ 18 фасад', 'ХДФ 3 белый'];
+      const pick = c.materials.filter(m => keep.includes(m.name));
+      const mats = pick.length >= 2 ? keep.map(n => pick.find(m => m.name === n)).filter(Boolean) : c.materials.slice(0, 3);
+      const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
+      return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
+        company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
+        hardwarePrices: c.hardwarePrices, services: c.services, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
+        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}) } };
+    }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
       const o = JSON.parse(JSON.stringify(prev));
@@ -379,6 +441,7 @@ const Core = (() => {
   }
 
   return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
-    edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr };
+    edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
+    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, cutMeters, SERVICE_UNITS, defaultCatalog };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
