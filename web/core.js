@@ -6,9 +6,9 @@ const Core = (() => {
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
     hinge: 'Петля', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
-    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', other: 'Другое'
+    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', rodHolder: 'Штангодержатель', slidingSet: 'Комплект купе на дверь', other: 'Другое'
   };
-  const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13 };
+  const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
 
   const hingesPerDoor = h => (h < 900 ? 2 : h < 1600 ? 3 : 4);
   const edges = (l1 = null, l2 = null, w1 = null, w2 = null) => ({ l1, l2, w1, w2 });
@@ -23,6 +23,7 @@ const Core = (() => {
   }
 
   /** Детали и фурнитура изделия из шаблона по габаритам. */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function buildTemplate(p, order, pid = 't') {
     const t = thicknessOf(order, p.bodyMaterialID, 16);
     const ft = thicknessOf(order, p.facadeMaterialID, 18);
@@ -32,6 +33,7 @@ const Core = (() => {
     const plinth = p.kind === 'wardrobe' ? (+p.plinthHeight || 0) : 0;
     const iw = W - 2 * t, body = p.bodyMaterialID, e = p.bodyEdgeID || null;
     const parts = [], hw = [];
+    let fixedShelves = 0;
     // Номер детали постоянный, пока не меняется набор деталей: по нему находится деталь из QR-этикетки.
     const add = (name, role, length, width, qty, materialID, ed, geo) =>
       parts.push({ id: `${pid}-${role}${parts.filter(x => x.role === role).length || ''}`, name, role, length, width, quantity: qty, materialID, edges: ed || edges(), geo: geo || [] });
@@ -51,7 +53,42 @@ const Core = (() => {
       if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, 1, body, edges(e), [box(t, 0, D - t - 20, iw, plinth, t)]);
       innerBottom = by + t; innerTop = H - t;
     }
-    if (shelves > 0) {
+    const inner = p.inner && (p.inner.partitions || p.inner.shelves || p.inner.rods) ? p.inner : null;
+    const extras = [], innerGeo = { partitions: [], shelves: [], rods: [] };
+    if (inner) {
+      // Своё наполнение: стойки (x — левая грань), полки (x — точка внутри секции, y — низ полки), штанги.
+      const parts_ = (inner.partitions || []).map(q => {
+        const x = clamp(+q.x || 0, t, W - 2 * t), y0 = clamp(!+q.y0 ? innerBottom : +q.y0, innerBottom, innerTop - 50), y1 = clamp(!+q.y1 ? innerTop : +q.y1, y0 + 50, innerTop);
+        return { x, y0, y1 };
+      });
+      const span = (x, y, h) => {
+        let l = t, r = W - t;
+        for (const q of parts_) if (q.y0 <= y + 1 && q.y1 >= y + h - 1) { if (q.x + t <= x + 0.5 && q.x + t > l) l = q.x + t; if (q.x >= x - 0.5 && q.x < r) r = q.x; }
+        return [l, r];
+      };
+      if (parts_.length) {
+        const groups = {};
+        parts_.forEach((q, i) => { const k = Math.round(q.y1 - q.y0), g = box(q.x, q.y0, 0, t, q.y1 - q.y0, D); (groups[k] ||= []).push(g); innerGeo.partitions.push({ i, ...g }); });
+        Object.entries(groups).forEach(([h, geo]) => add('Стойка', 'partition', +h, D, geo.length, body, edges(e), geo));
+      }
+      const sg = {}; let fixed = 0, removable = 0;
+      (inner.shelves || []).forEach((q, i) => {
+        const y = clamp(+q.y || 0, innerBottom, innerTop - t);
+        const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, t);
+        const len = Math.round(r - l - 2), k = len + (q.fixed ? 'f' : ''), g = box(l + 1, y, 0, len, t, D - T.shelfBack);
+        (sg[k] ||= { len, fixed: !!q.fixed, geo: [] }).geo.push(g); innerGeo.shelves.push({ i, ...g });
+        if (q.fixed) fixed++; else removable++;
+      });
+      Object.values(sg).forEach(g => add(g.fixed ? 'Полка стационарная' : 'Полка', 'shelf', g.len, D - T.shelfBack, g.geo.length, body, edges(e), g.geo));
+      if (removable) hw.push({ kind: 'shelfSupport', name: HW.shelfSupport, quantity: removable * 4 });
+      const rods = (inner.rods || []).map(q => { const y = clamp(+q.y || 0, innerBottom + 100, innerTop - 20); const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, 20); return { l, r, y }; });
+      rods.forEach((q, i) => innerGeo.rods.push({ i, x: q.l + 2, y: q.y, dx: q.r - q.l - 4, dy: 25 }));
+      rods.forEach(q => extras.push({ role: 'rod', name: `Штанга ${Math.round(q.r - q.l - 4)} мм`, x: q.l + 2, y: q.y, z: D / 2 - 12, dx: q.r - q.l - 4, dy: 25, dz: 25 }));
+      const rodLens = {}; rods.forEach(q => { const L = Math.round(q.r - q.l - 4); rodLens[L] = (rodLens[L] || 0) + 1; });
+      Object.entries(rodLens).forEach(([L, n]) => hw.push({ kind: 'other', name: `Штанга ${L} мм`, quantity: n }));
+      if (rods.length) hw.push({ kind: 'rodHolder', name: HW.rodHolder, quantity: rods.length * 2 });
+      fixedShelves = fixed;
+    } else if (shelves > 0) {
       const geo = [];
       for (let i = 1; i <= shelves; i++) {
         const y = innerBottom + (innerTop - innerBottom) * i / (shelves + 1) - t / 2;
@@ -78,7 +115,16 @@ const Core = (() => {
       if (p.backMaterialID) add('Ящик: дно', 'drawerBox', slide - 4, bw - 4, drawers, p.backMaterialID, edges());
       hw.push({ kind: 'drawerSlides', name: `Направляющие ${slide} мм (пара)`, quantity: drawers });
     }
-    if (doors > 0) {
+    const sliding = p.doorType === 'sliding' && doors > 1;
+    if (doors > 0 && sliding) {
+      // Купе: створки в два ряда с перехлёстом 30 мм, без петель и ручек.
+      const dh = Math.floor(fH - drawersH - T.slidingProfile), lap = 30;
+      const dw = Math.floor((fW + lap * (doors - 1)) / doors);
+      const y0 = plinth + T.outerGap + drawersH, geo = [];
+      for (let i = 0; i < doors; i++) geo.push(box(T.outerGap + i * (dw - lap), y0, D + (i % 2 ? 0 : ft + 6), dw, dh, ft));
+      add('Дверь купе', 'door', dh, dw, doors, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo);
+      hw.push({ kind: 'slidingSet', name: HW.slidingSet, quantity: doors });
+    } else if (doors > 0) {
       const dh = Math.floor(fH - drawersH);
       const dw = Math.floor((fW - T.innerGap * (doors - 1)) / doors);
       const y0 = plinth + T.outerGap + drawersH, geo = [];
@@ -86,10 +132,12 @@ const Core = (() => {
       add('Дверь', 'door', dh, dw, doors, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo);
       hw.push({ kind: 'hinge', name: HW.hinge, quantity: hingesPerDoor(dh) * doors });
     }
-    if (doors + drawers > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: doors + drawers });
-    const joints = parts.filter(x => ['top', 'bottom', 'rail', 'plinth'].includes(x.role)).reduce((s, x) => s + x.quantity, 0);
+    const handles = (sliding ? 0 : doors) + drawers;
+    if (handles > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
+    const joints = parts.filter(x => ['top', 'bottom', 'rail', 'plinth'].includes(x.role)).reduce((s, x) => s + x.quantity, 0)
+      + parts.filter(x => x.role === 'partition').reduce((s, x) => s + x.quantity, 0) + fixedShelves;
     hw.push({ kind: 'confirmat', name: HW.confirmat, quantity: joints * 4 });
-    return { parts, hardware: hw };
+    return { parts, hardware: hw, extras, sliding, innerBottom, innerTop, t, innerGeo, W, H, D };
   }
 
   /** Детали изделия: из шаблона (пересчитываются) или введённые вручную. */
@@ -252,6 +300,8 @@ const Core = (() => {
       const W = Math.max(...geo.map(x => x.g.x + x.g.dx)), D = Math.max(...geo.map(x => x.g.z + x.g.dz));
       const H = Math.max(...geo.map(x => x.g.y + x.g.dy));
       const kind = pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
+      const built = pr.source === 'template' ? buildTemplate(pr.params, order, pr.id) : null;
+      const sliding = !!(built && built.sliding), extras = built ? built.extras : [];
       const copies = Math.max(1, Math.min(+pr.quantity || 1, 12));
       const per = {};
       geo.forEach(x => { per[x.d.id] = (per[x.d.id] || 0) + 1; });
@@ -265,7 +315,8 @@ const Core = (() => {
           const m = order.materials.find(m => m.id === d.materialID) || {};
           let b = { productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name,
             color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz };
-          if (d.role === 'door') {
+          if (d.role === 'door' && sliding) { if (opts.open) continue; }
+          else if (d.role === 'door') {
             const handleRight = nDoors === 1 || k % 2 === 0;
             if (opts.open) {
               // Дверь открыта на 90° вокруг петель.
@@ -290,7 +341,8 @@ const Core = (() => {
           maxH = Math.max(maxH, b.y + b.dy);
         }
         if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: '#d8cfc2', x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
-        copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: /мойк/i.test(pr.name) });
+        extras.forEach(x => decor.push({ ...x, productId: pr.id, color: '#9aa0a6', x: x.x + ox, y: x.y + oy }));
+        copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: !!(pr.params && pr.params.sink) || /мойк/i.test(pr.name) });
         maxD = Math.max(maxD, D);
       }
     }

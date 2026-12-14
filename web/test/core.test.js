@@ -193,3 +193,25 @@ test('график: срок в рабочих днях и события', () =
   assert.strictEqual(Core.orderStage(o).key, 'closed');
   assert.ok(!Core.orderEvents(o).some(e => e.type === 'deadline'));
 });
+
+test('конструктор: стойка делит полки, штанга, купе', () => {
+  const o = order();
+  const p = { ...wardrobe, width: 1200, height: 2200, depth: 600, doors: 2, drawers: 0, shelves: 0, plinthHeight: 70, doorType: 'sliding',
+    inner: { partitions: [{ x: 592 }], shelves: [{ x: 300, y: 1800 }, { x: 900, y: 1800 }, { x: 300, y: 1000, fixed: true }], rods: [{ x: 900, y: 1650 }] } };
+  const b = Core.buildTemplate(p, o, 'w');
+  const part = b.parts.find(x => x.role === 'partition');
+  assert.strictEqual(part.quantity, 1);
+  assert.strictEqual(part.length, 2200 - 16 - 70 - 16);
+  const sh = b.parts.filter(x => x.role === 'shelf');
+  // левая секция 16..592 = 576-2, правая 608..1184 = 576-2
+  assert.deepStrictEqual(sh.map(x => [x.name, x.length, x.quantity]).sort((a, b) => a[0].localeCompare(b[0])), [['Полка', 574, 2], ['Полка стационарная', 574, 1]]);
+  assert.ok(b.hardware.some(h => h.name === 'Штанга 572 мм' && h.quantity === 1));
+  assert.ok(b.hardware.some(h => h.kind === 'slidingSet' && h.quantity === 2));
+  assert.ok(!b.hardware.some(h => h.kind === 'hinge' || h.kind === 'handle'));
+  assert.strictEqual(b.extras.length, 1);
+  o.products.push({ id: 'w', name: 'Купе', source: 'template', quantity: 1, hardware: [], params: p });
+  const s = Core.scene(o);
+  assert.ok(s.decor.some(d => d.role === 'rod' && d.productId === 'w'));
+  assert.ok(!s.decor.some(d => d.role === 'handle'));
+  assert.ok(!Core.scene(o, { open: true }).items.some(i => i.role === 'door'));
+});
