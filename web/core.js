@@ -435,6 +435,49 @@ const Core = (() => {
     };
   }
 
+
+  // ---------- график заказа ----------
+  // Срок считается в рабочих днях (пн–пт). Праздники не исключаются: при военном положении в Украине они рабочие.
+  const STAGES = [['measure', 'Замер'], ['prepay', 'Предоплата'], ['install', 'Монтаж'], ['close', 'Сдача']];
+  const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const fd = d => d.toISOString().slice(0, 10);
+  const isWork = d => d.getUTCDay() !== 0 && d.getUTCDay() !== 6;
+  function addWorkdays(start, n) {
+    const d = pd(start); let left = Math.max(0, Math.round(+n || 0));
+    while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (isWork(d)) left--; }
+    return fd(d);
+  }
+  /** Рабочих дней после a до b включительно; отрицательно, если b раньше a. */
+  function workdaysBetween(a, b) {
+    if (!a || !b) return 0;
+    const A = pd(a), B = pd(b), sign = B < A ? -1 : 1; let n = 0;
+    const d = new Date(sign > 0 ? A : B), end = sign > 0 ? B : A;
+    while (d < end) { d.setUTCDate(d.getUTCDate() + 1); if (isWork(d)) n++; }
+    return n * sign;
+  }
+  function scheduleOf(o) {
+    return { termDays: 52, prepay: '', prepayAmount: 0, install: '', close: '', done: {}, ...(o.schedule || {}) };
+  }
+  /** Срок готовности: от даты предоплаты (если её нет, от замера) плюс срок в рабочих днях. */
+  function deadline(o) {
+    const s = scheduleOf(o), base = s.prepay || o.date;
+    return base && +s.termDays ? addWorkdays(base, s.termDays) : '';
+  }
+  function orderEvents(o) {
+    const s = scheduleOf(o), ev = [];
+    const dates = { measure: o.date, prepay: s.prepay, install: s.install, close: s.close };
+    STAGES.forEach(([k, t]) => { if (dates[k]) ev.push({ type: k, title: t, date: dates[k], done: !!s.done[k], orderId: o.id, number: o.number }); });
+    const dl = deadline(o);
+    if (dl && !s.done.close) ev.push({ type: 'deadline', title: 'Срок готовности', date: dl, done: false, orderId: o.id, number: o.number });
+    return ev;
+  }
+  /** Текущий этап: первый не отмеченный; после сдачи заказ закрыт. */
+  function orderStage(o) {
+    const s = scheduleOf(o);
+    const k = STAGES.find(([k]) => !s.done[k]);
+    return k ? { key: k[0], title: k[1] } : { key: 'closed', title: 'Закрыт' };
+  }
+
   function today() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -442,6 +485,7 @@ const Core = (() => {
 
   return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
-    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, cutMeters, SERVICE_UNITS, defaultCatalog };
+    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, cutMeters, SERVICE_UNITS, defaultCatalog,
+    STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

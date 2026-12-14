@@ -178,3 +178,18 @@ test('новый заказ из справочника', () => {
   assert.strictEqual(o.services.length, 5);
   assert.strictEqual(o.layout.start, 'left');
 });
+
+test('график: срок в рабочих днях и события', () => {
+  assert.strictEqual(Core.addWorkdays('2026-12-11', 1), '2026-12-14'); // пт + 1 = пн
+  assert.strictEqual(Core.addWorkdays('2026-12-14', 52), '2027-02-24');
+  assert.strictEqual(Core.workdaysBetween('2026-12-14', '2027-02-24'), 52);
+  assert.strictEqual(Core.workdaysBetween('2026-12-14', '2026-12-11'), -1);
+  const o = order({ date: '2026-12-10', schedule: { termDays: 52, prepay: '2026-12-14', install: '2027-02-20', done: { measure: true } } });
+  assert.strictEqual(Core.deadline(o), '2027-02-24');
+  const ev = Core.orderEvents(o);
+  assert.deepStrictEqual(ev.map(e => e.type), ['measure', 'prepay', 'install', 'deadline']);
+  assert.strictEqual(Core.orderStage(o).key, 'prepay');
+  o.schedule.done = { measure: true, prepay: true, install: true, close: true };
+  assert.strictEqual(Core.orderStage(o).key, 'closed');
+  assert.ok(!Core.orderEvents(o).some(e => e.type === 'deadline'));
+});

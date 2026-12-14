@@ -115,6 +115,22 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .ml .nm[aria-current=true]{background:var(--zone2)}
 .ml .code{font-weight:600;color:var(--acc);min-width:2.4em}
 .ml .rb{width:38px;height:38px}
+/* Календарь заказов */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mute);text-align:center;padding:2px 0}
+.cal .d{min-height:78px;border:1px solid var(--line);border-radius:12px;background:var(--zone);padding:4px;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.cal .d.we{background:var(--zone2)}.cal .d.out{opacity:.45}.cal .d.today{border:2px solid var(--acc)}.cal .d.sel{box-shadow:0 0 0 2px var(--hl)}
+.cal .d .n{font-size:13px;font-weight:600}
+.ev{display:block;font-size:11px;line-height:1.25;border-radius:6px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.ev.done{opacity:.5;text-decoration:line-through}
+.t-measure{background:#5b7fa6}.t-prepay{background:#4f7a3a}.t-install{background:#b7834f}.t-close{background:#6b4a8a}.t-deadline{background:#b4412f}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:8px 0}.legend .ev{display:inline-block}
+.calhead{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.calhead h2{margin:0;flex:1;text-transform:capitalize}
+.dayev{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--zone);margin-bottom:8px;width:100%;text-align:left;color:var(--ink)}
+.stage-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.stage-row .ev{font-size:13px;padding:4px 8px;text-align:center}
+.stage-row .dn{display:flex;gap:6px;align-items:center;min-height:44px}.stage-row .tgb{width:44px;padding:0}
+@media(max-width:600px){.cal{gap:2px}.cal .d{min-height:62px;padding:2px;border-radius:8px}.ev{font-size:10px;padding:0 2px}.stage-row{grid-template-columns:5.6em minmax(0,1fr) auto auto;gap:6px}.stage-row .dn span{display:none}.stage-row .ev{font-size:12px;padding:4px 2px}}
 @media(min-width:900px){.proj{grid-template-columns:minmax(0,1fr) 400px;align-items:start}.proj .pstage{position:sticky;top:calc(var(--toph,92px) + 8px)}.proj canvas.c3,.planbox{height:min(calc(100dvh - var(--toph,92px) - 200px),680px)}}
 @media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.pick .pv svg{width:110px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -165,7 +181,10 @@ const IC = {
   door: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M15 12h.01"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   book: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
-  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>'
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
 IC.project = IC.scene;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
@@ -180,15 +199,43 @@ const LIBS = Object.assign({
 const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 
 let openDoors = false, showDims = true;
-let panel = 'room', selProd = null, screen = 'list';
+let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
 let curView = 'iso';
 const VIEWS = { front: [0, 0.06], iso: [-0.55, 0.42], top: [0, 1.28] };
 const cur = () => orders.find(o => o.id === curId);
 // Поля справочника и заказа привязываются одним механизмом.
-const target = () => screen === 'catalog' ? catalog : cur();
-const touchT = t => { if (t === catalog) saveCatalog(); else touch(t); };
+const target = () => screen === 'catalog' ? catalog : screen === 'settings' ? settings : cur();
+const touchT = t => { if (t === catalog) saveCatalog(); else if (t === settings) saveSettings(); else touch(t); };
+
+// ---------- настройки (Telegram): только на этом устройстве ----------
+const LSS = 'mebel.settings.v1';
+let settings = (() => { try { return JSON.parse(localStorage.getItem(LSS) || 'null') || {}; } catch { return {}; } })();
+settings.tg = { token: '', chat: '', auto: true, ...(settings.tg || {}) };
+function saveSettings() { try { localStorage.setItem(LSS, JSON.stringify(settings)); } catch {} }
+const tgReady = () => !!(settings.tg.token && settings.tg.chat);
+async function tgSend(text, quiet) {
+  if (!tgReady()) { if (!quiet) toast('Подключите Telegram в настройках (шестерёнка на главном экране)'); return false; }
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${encodeURIComponent(settings.tg.token).replace('%3A', ':')}/sendMessage`, { method: 'POST', body: new URLSearchParams({ chat_id: settings.tg.chat, text }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) throw new Error(j.description || r.status);
+    toast('Отправлено в Telegram'); return true;
+  } catch (e) { toast('Telegram не принял сообщение: ' + (e.message || 'нет связи')); return false; }
+}
+const fdate = s => s ? s.split('-').reverse().join('.') : '—';
+const DAY = () => Core.today();
+function stageText(o, key) {
+  const sc = o.schedule, st = Core.STAGES.find(x => x[0] === key), dl = Core.deadline(o);
+  const date = key === 'measure' ? o.date : sc[key];
+  const left = dl ? Core.workdaysBetween(DAY(), dl) : null;
+  return [`Заказ № ${o.number}${o.customer.name ? ' · ' + o.customer.name : ''}`,
+    `${st[1]}${sc.done[key] ? ' ✅ выполнено' : ''}: ${fdate(date)}${key === 'prepay' && +sc.prepayAmount ? ' · ' + rub(sc.prepayAmount, o) : ''}`,
+    o.customer.address ? 'Адрес: ' + o.customer.address : '',
+    sc.install && key !== 'install' ? 'Монтаж: ' + fdate(sc.install) : '',
+    dl && !sc.done.close ? `Срок готовности: ${fdate(dl)}${left != null ? ` (${left >= 0 ? 'осталось ' + left : 'просрочено на ' + -left} раб. дн.)` : ''}` : ''].filter(Boolean).join('\n');
+}
 
 // ---------- справочник: вбили один раз, выбираете в заказах ----------
 const LSC = 'mebel.catalog.v1';
@@ -214,6 +261,7 @@ function initCatalog(prev) {
 }
 function ensureOrder(o) {
   o.layout = Core.layoutOf(o);
+  o.schedule = Core.scheduleOf(o);
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
   return o;
 }
@@ -296,6 +344,14 @@ document.addEventListener('change', e => {
   setP(o, el.dataset.b, readVal(el)); touchT(o);
   setTimeout(render, 0);
 });
+// Отметка этапа или дата монтажа уходят в группу Telegram, если включено.
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-b]'); const o = cur(); if (!el || !o || screen !== 'list') return;
+  const m = el.dataset.b.match(/^schedule\.done\.(\w+)$/);
+  if (!settings.tg.auto || !tgReady()) return;
+  if (m && el.checked) tgSend(stageText(o, m[1]), true);
+  else if ((el.dataset.b === 'schedule.install' || el.dataset.b === 'schedule.close') && el.value) tgSend('📅 Назначена дата\n' + stageText(o, el.dataset.b.split('.')[1]), true);
+});
 // Материал из справочника в заказ.
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-catadd]'); const o = cur(); if (!el || !o || !el.value) return;
@@ -310,6 +366,27 @@ const actions = {
   open: id => { curId = id; tab = 'project'; picked = null; selProd = null; const o = cur(); panel = o && o.products.length ? 'list' : 'room'; render(); scrollTo(0, 0); },
   back: () => { curId = null; screen = 'list'; render(); },
   catalog: () => { screen = 'catalog'; curId = null; render(); scrollTo(0, 0); },
+  settings: () => { screen = 'settings'; curId = null; render(); scrollTo(0, 0); },
+  listView: k => { listView = k; render(); },
+  calMove: d => { const [y, m] = calMonth.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + (+d), 1)); calMonth = t.toISOString().slice(0, 7); render(); },
+  calToday: () => { calMonth = DAY().slice(0, 7); calDay = DAY(); render(); },
+  calDay: d => { calDay = d; render(); },
+  tg: k => { const o = cur(); tgSend(stageText(o, k)); },
+  tgTest: () => tgSend('Проверка: уведомления о заказах подключены.'),
+  tgFind: async () => {
+    if (!settings.tg.token) return toast('Сначала вставьте токен бота');
+    try {
+      const j = await (await fetch(`https://api.telegram.org/bot${settings.tg.token}/getUpdates`)).json();
+      if (!j.ok) throw new Error(j.description);
+      const chats = new Map();
+      (j.result || []).forEach(u => { const c = (u.message || u.my_chat_member || u.channel_post || u.edited_message || {}).chat; if (c && c.type !== 'private') chats.set(String(c.id), c.title || String(c.id)); });
+      tgChats = [...chats];
+      if (!tgChats.length) toast('Групп не найдено. Добавьте бота в группу и напишите там любое сообщение, затем повторите');
+      render();
+    } catch (e) { toast('Не удалось связаться с Telegram: ' + (e.message || 'нет связи')); }
+  },
+  tgPick: i => { settings.tg.chat = tgChats[i][0]; saveSettings(); render(); toast('Группа выбрана: ' + tgChats[i][1]); },
+  toDeadline: () => { const o = cur(); o.schedule.install = Core.deadline(o); touch(o); render(); },
   new: () => {
     const prev = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
     const o = Core.newOrder(prev, catalog);
@@ -458,7 +535,7 @@ function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); 
 function render() {
   const fa = document.activeElement && document.activeElement.id;
   const o = cur();
-  if (screen === 'catalog') { renderCatalog(); } else if (!o) { renderList(); } else {
+  if (screen === 'catalog') { renderCatalog(); } else if (screen === 'settings') { renderSettings(); } else if (!o) { renderList(); } else {
     ensureOrder(o);
     est = Core.estimate(o);
     const nParts = est.parts.reduce((a, p) => a + p.quantity, 0), nSheets = est.materials.reduce((a, m) => a + m.sheets, 0);
@@ -478,18 +555,78 @@ function render() {
 
 function renderList() {
   $('#dock').classList.add('hide');
-  $('#top').innerHTML = `<div class="row1"><h1>Просчёт мебели</h1><button class="rb" data-a="catalog" aria-label="Справочник цен">${ic('book')}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button><button class="pri" data-a="new">+ Заказ</button></div>`;
+  $('#top').innerHTML = `<div class="row1"><h1>Просчёт мебели</h1><button class="rb" data-a="settings" aria-label="Настройки и Telegram">${ic('gear')}</button><button class="rb" data-a="catalog" aria-label="Справочник цен">${ic('book')}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button><button class="pri" data-a="new">+ Заказ</button></div>`;
   const m = $('#main'); m.className = 'list-v';
   const list = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  m.innerHTML = list.length ? `<div class="list">${list.map(o => {
-    const e = Core.estimate(o);
-    return `<button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${E(o.date)} · ${o.products.length} изд. ${o.customer.address ? '· ' + E(o.customer.address) : ''}</span></span><span class="sum">${rub(e.total, o)}</span></button>`;
-  }).join('')}</div><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
+  const seg = `<div class="seg" style="margin-bottom:8px"><button aria-pressed="${listView === 'cal'}" data-a="listView:cal">Календарь</button><button aria-pressed="${listView === 'list'}" data-a="listView:list">Заказы</button></div>`;
+  m.innerHTML = list.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.map(o => {
+    const e = Core.estimate(o); ensureOrder(o);
+    const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
+    return `<button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${rub(e.total, o)}</span></button>`;
+  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
     : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><button class="pri" data-a="new">+ Новый заказ</button></div>`;
 }
 
+// ---------- календарь заказов ----------
+const EVS = { measure: 'Замер', prepay: 'Предоплата', install: 'Монтаж', close: 'Сдача', deadline: 'Срок' };
+const EVSH = { measure: 'З', prepay: 'П', install: 'М', close: 'С', deadline: 'Срок' };
+function allEvents() { return orders.flatMap(o => { ensureOrder(o); return Core.orderEvents(o).map(e => ({ ...e, o })); }); }
+function vCalendar() {
+  const ev = allEvents(), by = {};
+  ev.forEach(e => (by[e.date] ||= []).push(e));
+  const [y, mo] = calMonth.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo - 1, 1)), shift = (first.getUTCDay() + 6) % 7;
+  const start = new Date(first); start.setUTCDate(1 - shift);
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setUTCDate(start.getUTCDate() + i); const k = d.toISOString().slice(0, 10);
+    if (i >= 35 && d.getUTCMonth() !== mo - 1) break;
+    const list = (by[k] || []);
+    cells.push(`<button class="d ${d.getUTCMonth() !== mo - 1 ? 'out' : ''} ${[0, 6].includes(d.getUTCDay()) ? 'we' : ''} ${k === DAY() ? 'today' : ''} ${k === calDay ? 'sel' : ''}" data-a="calDay:${k}" aria-label="${fdate(k)}, событий: ${list.length}"><span class="n">${d.getUTCDate()}</span>${list.slice(0, 3).map(e => `<span class="ev t-${e.type} ${e.done ? 'done' : ''}">${EVSH[e.type]} №${E(e.number)}</span>`).join('')}${list.length > 3 ? `<span class="mute" style="font-size:11px">+${list.length - 3}</span>` : ''}</button>`);
+  }
+  const title = first.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const dayList = (by[calDay] || []);
+  const soon = ev.filter(e => !e.done && e.date >= DAY()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
+  const row = e => `<button class="dayev" data-a="open:${E(e.orderId)}"><span class="ev t-${e.type} ${e.done ? 'done' : ''}" style="font-size:13px;padding:3px 8px">${EVS[e.type]}</span><span style="flex:1"><b>Заказ № ${E(e.number)}</b>${e.o.customer.name ? ' · ' + E(e.o.customer.name) : ''}<br><span class="mute">${fdate(e.date)}${e.o.customer.address ? ' · ' + E(e.o.customer.address) : ''}</span></span></button>`;
+  return `<div class="calhead"><button class="rb" data-a="calMove:-1" aria-label="Прошлый месяц">${ic('left')}</button><h2>${title}</h2><button class="ghost" data-a="calToday">Сегодня</button><button class="rb" data-a="calMove:1" aria-label="Следующий месяц">${ic('right')}</button></div>
+    <div class="cal">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(d => `<div class="wd">${d}</div>`).join('')}${cells.join('')}</div>
+    <div class="legend">${Object.keys(EVS).map(k => `<span><span class="ev t-${k}">${EVSH[k]}</span> ${EVS[k]}</span>`).join('')}</div>
+    <h2>${fdate(calDay)}</h2>${dayList.length ? dayList.map(row).join('') : '<p class="mute">В этот день ничего нет.</p>'}
+    <h2>Ближайшие события</h2>${soon.length ? soon.map(row).join('') : '<p class="mute">Нет запланированных событий. Даты ставятся во вкладке «Клиент» заказа.</p>'}`;
+}
+
+function vSchedule(o) {
+  const sc = o.schedule, dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
+  const row = (k, t) => {
+    const path = k === 'measure' ? 'date' : 'schedule.' + k;
+    return `<div class="stage-row"><span class="ev t-${k} ${sc.done[k] ? 'done' : ''}">${t}</span>${inp(path, '', o, 'date').replace('<label>', '<label aria-label="' + t + ', дата">')}
+      <label class="dn"><input type="checkbox" id="f-schedule.done.${k}" data-b="schedule.done.${k}" data-t="b" ${sc.done[k] ? 'checked' : ''} aria-label="${t}: готово"><span>готово</span></label><button class="ghost tgb" data-a="tg:${k}" aria-label="Отправить в Telegram: ${t}">${ic('send')}</button></div>`;
+  };
+  return `<h2>График заказа</h2>
+    <div class="grid" style="margin-bottom:8px">${stp('schedule.termDays', 'Срок изготовления, рабочих дней', o, 1)}${inp('schedule.prepayAmount', 'Сумма предоплаты, ' + sym(), o, 'number')}</div>
+    ${Core.STAGES.map(([k, t]) => row(k, t)).join('')}
+    <div class="info">${dl ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>Срок готовности (${sc.prepay ? 'от предоплаты' : 'от замера'})</span><b>${fdate(dl)}</b></div>
+      ${sc.done.close ? '<div>Заказ закрыт</div>' : `<div style="display:flex;justify-content:space-between"><span>${left >= 0 ? 'Осталось' : 'Просрочено'}</span><b class="${left < 0 ? 'warn' : ''}">${Math.abs(left)} раб. дн.</b></div>`}
+      ${sc.install && sc.install > dl ? '<div class="warn">Монтаж позже срока готовности</div>' : ''}` : 'Поставьте дату предоплаты или замера, чтобы посчитать срок.'}</div>
+    <div class="bar">${dl && !sc.install ? '<button class="ghost" data-a="toDeadline">Поставить монтаж на срок готовности</button>' : ''}<span class="mute">${tgReady() ? (settings.tg.auto ? 'Отметки «готово» и дата монтажа сами уходят в группу Telegram.' : 'Кнопка-самолётик отправляет этап в группу Telegram.') : 'Telegram не подключён: шестерёнка на главном экране.'}</span></div>`;
+}
+
+function renderSettings() {
+  $('#dock').classList.add('hide');
+  $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Все заказы">${ic('back')}</button><h1>Настройки</h1></div>`;
+  const m = $('#main'); m.className = 'list-v';
+  m.innerHTML = `<h2>Группа в Telegram</h2>
+  <ol class="mute" style="padding-left:20px"><li>В Telegram откройте @BotFather, отправьте /newbot и получите токен бота.</li><li>Добавьте бота в рабочую группу и напишите там любое сообщение.</li><li>Вставьте токен ниже и нажмите «Найти группу».</li></ol>
+  <div class="grid w">${inp('tg.token', 'Токен бота', settings, 'password', 'autocomplete="off"')}${inp('tg.chat', 'ID группы', settings)}</div>
+  <div class="bar"><button data-a="tgFind">Найти группу</button><button class="pri" data-a="tgTest">Отправить проверку</button></div>
+  ${tgChats.length ? `<div class="bar">${tgChats.map(([id, t], i) => `<button data-a="tgPick:${i}" aria-pressed="${settings.tg.chat === id}">${E(t)}</button>`).join('')}</div>` : ''}
+  ${chk('tg.auto', 'Сообщать автоматически: отметка этапа «готово» и назначенная дата монтажа или сдачи', settings)}
+  <p class="mute">Токен хранится только на этом устройстве и в облако не отправляется. Не пересылайте его в чаты.</p>`;
+}
+
 function vClient(o) {
-  return `<h2>Клиент</h2><div class="grid w">${inp('number', 'Номер заказа', o)}${inp('date', 'Дата замера', o, 'date')}${inp('customer.name', 'Клиент', o)}${inp('customer.phone', 'Телефон', o, 'tel')}${inp('customer.address', 'Адрес', o)}</div>
+  return `<h2>Клиент</h2><div class="grid w">${inp('number', 'Номер заказа', o)}${inp('customer.name', 'Клиент', o)}${inp('customer.phone', 'Телефон', o, 'tel')}${inp('customer.address', 'Адрес', o)}</div>
+  ${vSchedule(o)}
   <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
   <div class="grid w">${inp('company.name', 'Название', ensureCompany(o))}${inp('company.phone', 'Телефон', o, 'tel')}${inp('company.note', 'Срок действия предложения, дней', o, 'number')}</div>
   <div class="bar" style="margin-top:24px"><button data-a="dupOrder">Копировать заказ</button><button class="del" data-a="delOrder">Удалить заказ</button></div>`;
