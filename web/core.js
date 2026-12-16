@@ -318,14 +318,15 @@ const Core = (() => {
         else if (kind === 'wallCabinet') { ox = place(wallX, W); oy = WALLY; wallX += W; }
         else { ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
         const nDoors = geo.filter(x => x.d.role === 'door').length;
+        const isOpen = opts.open || !!(opts.openIds && opts.openIds.has(pr.id));
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
           let b = { productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name,
             color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz };
-          if (d.role === 'door' && sliding) { if (opts.open) continue; }
+          if (d.role === 'door' && sliding) { if (isOpen) continue; }
           else if (d.role === 'door') {
             const handleRight = nDoors === 1 || k % 2 === 0;
-            if (opts.open) {
+            if (isOpen) {
               // Дверь открыта на 90° вокруг петель.
               b = { ...b, x: handleRight ? b.x : b.x + b.dx - b.dz, dx: b.dz, z: bodyD, dz: g.dx };
             } else {
@@ -335,7 +336,7 @@ const Core = (() => {
             }
           }
           if (d.role === 'drawerFront') {
-            if (opts.open) {
+            if (isOpen) {
               const out = Math.min(bodyD * 0.7, 400);
               b = { ...b, z: b.z + out };
               decor.push({ role: 'drawerBox', color: '#efe8dc', x: b.x + 34, y: b.y + 24, z: b.z - (bodyD - 80), dx: b.dx - 68, dy: Math.min(b.dy - 48, 150), dz: bodyD - 80 });

@@ -116,6 +116,15 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .ml .code{font-weight:600;color:var(--acc);min-width:2.4em}
 .ml .rb{width:38px;height:38px}
 @media(max-width:600px){.stage .views{left:8px;right:8px;top:8px;gap:4px;overflow-x:auto;scrollbar-width:none}.stage .views button{padding:4px 9px;font-size:13px;min-height:36px;flex:none}.stage .tools{top:52px}.stage .tools .rb{width:40px;height:40px}.planbox{padding-top:48px}}
+/* Окно модуля */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(42,35,29,.38);display:grid;place-items:center;padding:12px}
+.mbox{width:min(96vw,max(62vw,640px),1100px);height:min(88dvh,max(62vh,520px));background:var(--zone);border-radius:24px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(40,25,10,.35);display:flex;flex-direction:column;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 18px;border-bottom:1px solid var(--line)}.mhead b{font-size:17px}.mhead #mclose{margin-left:auto}.mhead .mute{flex:1;font-size:13px}
+.mstage{position:relative;flex:1;min-height:0;background:linear-gradient(180deg,#f6efe4,#ece1d1)}
+.mstage canvas.c3{height:100%}
+.mstage .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}.mstage .rb{background:rgba(255,252,246,.9)}.mstage .rb.on{background:var(--acc);color:#fffaf3}
+.minfo{padding:10px 14px;max-height:34%;overflow:auto}.minfo .pick{margin-top:0}
+@media(max-width:600px){.mbox{width:100%;height:92dvh}.mhead .mute{display:none}}
 /* Чертёж модуля */
 .planbox svg [data-inner]{cursor:grab}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end;padding:6px 8px;border-radius:12px}
@@ -207,7 +216,7 @@ const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 
 let openDoors = false, showDims = true;
 let bzMode = 'new';
-let explode = false, selInner = null, insPoint = null;
+let selInner = null, insPoint = null;
 let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
@@ -411,7 +420,6 @@ const actions = {
     const m = path.match(/\.inner\.(\w+)\.(\d+)\./); if (m) selInner = { type: m[1], i: +m[2] };
   },
   start: k => { const o = cur(); o.layout.start = k; touch(o); render(); },
-  explode: () => { explode = !explode; if (explode && !selProd) { explode = false; return toast('Сначала коснитесь модуля'); } animExplode(explode); renderStageTools(); },
   innerOn: i => {
     const o = cur(), p = o.products[i], b = Core.buildTemplate(p.params, o, p.id);
     const sh = b.parts.filter(x => x.role === 'shelf').flatMap(x => x.geo).map(g => ({ x: Math.round(g.x + g.dx / 2), y: Math.round(g.y) }));
@@ -757,7 +765,7 @@ function vProject(o) {
 function vStage(o) {
   const plan = curView === 'plan' || curView === 'mod';
   return `<div class="stage">${plan ? `<div class="planbox" id="plan">${curView === 'mod' ? modSVG(o) : planSVG(o)}</div>` : `<canvas class="c3" id="c3" aria-label="3D-модель заказа. Касание выбирает деталь и модуль, движение пальцем вращает."></canvas>`}
-    ${plan ? '' : `<div class="tools"><button class="rb ${openDoors ? 'on' : ''}" data-a="openDoors" aria-pressed="${openDoors}" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb ${noFacades ? 'on' : ''}" data-a="facades" aria-pressed="${noFacades}" aria-label="Скрыть фасады">${ic('door')}</button><button class="rb ${showDims ? 'on' : ''}" data-a="dims" aria-pressed="${showDims}" aria-label="Размеры">${ic('ruler')}</button><button class="rb ${explode ? 'on' : ''}" id="bexp" data-a="explode" aria-pressed="${explode}" aria-label="Разлёт модуля на детали">${ic('explode')}</button></div>`}
+    ${plan ? '' : `<div class="tools"><button class="rb ${openDoors ? 'on' : ''}" data-a="openDoors" aria-pressed="${openDoors}" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb ${noFacades ? 'on' : ''}" data-a="facades" aria-pressed="${noFacades}" aria-label="Скрыть фасады">${ic('door')}</button><button class="rb ${showDims ? 'on' : ''}" data-a="dims" aria-pressed="${showDims}" aria-label="Размеры">${ic('ruler')}</button></div>`}
     <div class="views">${[['plan', 'Стена'], ['mod', 'Модуль'], ['front', 'Спереди'], ['iso', '3D'], ['top', 'Сверху']].map(([k, t]) => `<button data-a="view:${k}" aria-pressed="${curView === k}">${t}</button>`).join('')}</div>
     ${plan ? '' : `<div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div>`}</div>`;
 }
@@ -818,7 +826,6 @@ function vMod(o) {
   if (i < 0) return `<p class="mute" style="margin-top:0">Коснитесь модуля на чертеже или в 3D, либо выберите его в «Списке».</p>${o.products.length ? vList(o) : ''}`;
   return `${pickCard(o)}${vProduct(o, o.products[i], i)}`;
 }
-function renderStageTools() { const b = $('#bexp'); if (b) { b.classList.toggle('on', explode); b.setAttribute('aria-pressed', explode); } }
 function liveScene() {
   const o = cur(); if (!o || tab !== 'project') return;
   const pl = $('#plan'); if (pl) { pl.innerHTML = curView === 'mod' ? modSVG(o) : planSVG(o); return; }
@@ -965,7 +972,7 @@ function vProduct(o, p, i) {
     </div>
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
-    <p class="mute" style="margin:0 0 6px">Кнопка разлёта в 3D раздвигает модуль на детали. Коснитесь детали, чтобы увидеть её размер и кромку.</p>
+    <p class="mute" style="margin:0 0 6px">В 3D одно касание модуля открывает его двери, двойное открывает окно модуля, где можно раздвинуть детали.</p>
     ${partsTable(o, built.parts)}${hwTable(built.hardware, o)}
     ${extraHw(o, p, i)}`;
   } else {
@@ -1154,70 +1161,152 @@ function pickCard(o) {
 }
 
 let scn = null;
-let expF = 0;
+const openMods = new Set();
 function sceneData(o) {
-  const sc = Core.scene(o, { open: openDoors });
-  let items = sc.items.filter(b => !(noFacades && FACADE.has(b.role)));
-  let decor = sc.decor.filter(b => !(noFacades && b.role === 'handle'));
-  if (expF > 0 && selProd) {
-    // Разлёт: каждая деталь уходит от центра модуля, сильнее вдоль своей тонкой стороны.
-    const mine = items.filter(b => b.productId === selProd && b.copy === (scn.copy || 0));
-    if (mine.length) {
-      const lo = k => Math.min(...mine.map(b => b[k])), hi = (k, d) => Math.max(...mine.map(b => b[k] + b[d]));
-      const c = { x: (lo('x') + hi('x', 'dx')) / 2, y: (lo('y') + hi('y', 'dy')) / 2, z: (lo('z') + hi('z', 'dz')) / 2 };
-      const S = { x: hi('x', 'dx') - lo('x'), y: hi('y', 'dy') - lo('y'), z: hi('z', 'dz') - lo('z') };
-      const move = b => {
-        const ax = [['x', 'dx'], ['y', 'dy'], ['z', 'dz']].sort((a, q) => b[a[1]] - b[q[1]])[0];
-        const off = { x: 0, y: 0, z: 0 };
-        ['x', 'y', 'z'].forEach(k => { off[k] = (b[k] + b['d' + k] / 2 - c[k]) * 0.3; });
-        const sgn = Math.sign(b[ax[0]] + b[ax[1]] / 2 - c[ax[0]]) || 1;
-        off[ax[0]] += sgn * S[ax[0]] * 0.25;
-        if (b.role === 'shelf' || b.role === 'drawerBox') off.z += S.z * 0.55;
-        if (b.role === 'door' || b.role === 'drawerFront') off.z += S.z * 0.6;
-        return { ...b, x: b.x + off.x * expF, y: b.y + off.y * expF, z: b.z + off.z * expF };
-      };
-      items = items.map(b => b.productId === selProd && b.copy === (scn.copy || 0) ? move(b) : b);
-      decor = decor.filter(b => b.role !== 'wall').filter(b => b.role === 'floor' || (b.role === 'rod' && b.productId === selProd) || (b.role !== 'handle' && b.role !== 'rod')).map(b => b.role === 'rod' && b.productId === selProd ? move(b) : b);
-    }
-  }
-  scn.items = items.concat(decor); scn.dims = showDims && !expF ? sc.dims : [];
+  const sc = Core.scene(o, { open: openDoors, openIds: openMods });
+  const items = sc.items.filter(b => !(noFacades && FACADE.has(b.role)));
+  const decor = sc.decor.filter(b => !(noFacades && b.role === 'handle'));
+  scn.items = items.concat(decor); scn.dims = showDims ? sc.dims : [];
 }
-function animExplode(on) {
-  const o = cur(); if (!o || !scn || !scn.draw) return;
-  const from = expF, to = on ? 1 : 0, t0 = performance.now();
-  const stepA = now => { const k = Math.min(1, (now - t0) / 380); expF = from + (to - from) * (1 - Math.pow(1 - k, 3)); sceneData(o); scn.draw(); if (k < 1) requestAnimationFrame(stepA); };
-  requestAnimationFrame(stepA);
-}
-function initScene(o) {
-  const c = document.getElementById('c3'); if (!c) return;
-  scn = { c, items: [], faces: [], dims: [], copy: scn && scn.copy || 0 }; expF = explode ? 1 : 0; sceneData(o);
-  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims, selProd, explode ? selProd : null); };
-  draw(); new ResizeObserver(draw).observe(c);
-  const pts = new Map(); let moved = 0, pinch = 0;
+// Вращение, щипок, колесо и касания для холста 3D. Одиночное касание ждёт чуть-чуть, чтобы отличить двойное.
+function attachViewer(c, v, draw, onTap, onDouble) {
+  const pts = new Map(); let moved = 0, pinch = 0, last = null, timer = null;
   c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
   c.onpointermove = e => {
     if (!pts.has(e.pointerId)) return;
     const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.zoom = Math.max(0.5, Math.min(5, view.zoom * d / pinch)); pinch = d; moved += 10; draw(); return; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.zoom = Math.max(0.5, Math.min(5, v.zoom * d / pinch)); pinch = d; moved += 10; draw(); return; }
     const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
-    curView = ''; view.yaw += dx * 0.01; view.pitch = Math.max(-0.2, Math.min(1.35, view.pitch + dy * 0.01)); draw();
+    if (moved < 6) return;
+    if (v === view) curView = '';
+    v.yaw += dx * 0.01; v.pitch = Math.max(-0.2, Math.min(1.35, v.pitch + dy * 0.01)); draw();
   };
   c.onpointerup = c.onpointercancel = e => {
     const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
-    if (e.type === 'pointerup' && was === 1 && moved < 6) {
-      const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      const hit = [...scn.faces].reverse().find(f => f.b.partId && inPoly(x, y, f.pts));
-      // Первое касание модуля раздвигает его на детали, следующее выбирает деталь.
-      if (!hit) { picked = null; if (explode) { explode = false; animExplode(false); renderStageTools(); } }
-      else if (hit.b.productId !== selProd || !explode) {
-        if (hit.b.productId !== selProd) selInner = null;
-        selProd = hit.b.productId; scn.copy = hit.b.copy || 0; picked = null; panel = 'mod'; explode = true; animExplode(true); renderStageTools();
-      } else picked = { partId: hit.b.partId, k: hit.b.n };
-      draw(); renderPanel();
-    }
+    if (e.type !== 'pointerup' || was !== 1 || moved >= 6) return;
+    const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+    if (last && now - last.t < 320 && Math.hypot(x - last.x, y - last.y) < 30) { clearTimeout(timer); const p0 = last; last = null; onDouble(p0.x, p0.y); return; }
+    last = { t: now, x, y };
+    clearTimeout(timer); timer = setTimeout(() => { last = null; onTap(x, y); }, 280);
   };
-  c.onwheel = e => { e.preventDefault(); view.zoom = Math.max(0.5, Math.min(5, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+  c.onwheel = e => { e.preventDefault(); v.zoom = Math.max(0.5, Math.min(5, v.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+}
+const hitAt = (faces, x, y) => [...faces].reverse().find(f => f.b.partId && inPoly(x, y, f.pts));
+function initScene(o) {
+  const c = document.getElementById('c3'); if (!c) return;
+  scn = { c, items: [], faces: [], dims: [] }; sceneData(o);
+  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims, selProd); };
+  draw(); new ResizeObserver(draw).observe(c);
+  attachViewer(c, view, draw,
+    // Одно касание: открыть или закрыть двери и ящики этого модуля.
+    (x, y) => {
+      const hit = hitAt(scn.faces, x, y);
+      if (!hit) { if (picked) { picked = null; draw(); renderPanel(); } return; }
+      const id = hit.b.productId; if (openMods.has(id)) openMods.delete(id); else openMods.add(id);
+      if (selProd !== id) selInner = null;
+      selProd = id; picked = null; panel = 'mod'; sceneData(o); draw(); renderPanel();
+    },
+    // Двойное касание: окно модуля поверх сцены.
+    (x, y) => { const hit = hitAt(scn.faces, x, y); if (hit) { selProd = hit.b.productId; panel = 'mod'; renderPanel(); openModal(o, hit.b.productId); } });
   scn.draw = draw;
+}
+
+// ---------- окно модуля: модуль отдельно, двойное касание раздвигает детали ----------
+let mdl = null;
+function openModal(o, pid) {
+  const p = o.products.find(x => x.id === pid); if (!p) return;
+  closeModal(true); picked = null;
+  const codes = modCodes(o);
+  const w = document.createElement('div'); w.className = 'modal'; w.id = 'mdl';
+  w.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Модуль ${E(p.name)}">
+    <div class="mhead"><b>${codes[pid] || ''} · ${E(p.name)}</b><span class="mute" id="mhint">Двойное касание — разлёт деталей</span><button class="rb" id="mclose" aria-label="Закрыть окно модуля">${ic('x')}</button></div>
+    <div class="mstage"><canvas class="c3" id="mc3" aria-label="Модуль в 3D. Касание выбирает деталь, двойное касание раздвигает детали."></canvas>
+      <div class="zoom"><button class="rb" id="mexp" aria-label="Разлёт деталей">${ic('explode')}</button><button class="rb" id="mdoor" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb" id="mreset" aria-label="Исходный вид">${ic('reset')}</button></div></div>
+    <div class="minfo" id="minfo"></div></div>`;
+  document.body.appendChild(w);
+  mdl = { o, pid, v: { yaw: -0.55, pitch: 0.35, zoom: 1 }, f: 0, exploded: false, open: false, faces: [], items: [], links: [], c: w.querySelector('#mc3') };
+  const draw = () => { if (mdl) mdl.faces = draw3d(mdl.c, mdl.items, mdl.v, picked, [], null, null, mdl.links); };
+  mdl.draw = draw; mdlData(); draw(); mdlInfo();
+  mdl.ro = new ResizeObserver(draw); mdl.ro.observe(mdl.c);
+  attachViewer(mdl.c, mdl.v, draw,
+    (x, y) => { const hit = hitAt(mdl.faces, x, y); picked = hit ? { partId: hit.b.partId, k: hit.b.n } : null; draw(); mdlInfo(); },
+    () => mdlExplode(!mdl.exploded));
+  w.querySelector('#mclose').onclick = () => closeModal();
+  w.querySelector('#mexp').onclick = () => mdlExplode(!mdl.exploded);
+  w.querySelector('#mdoor').onclick = () => { mdl.open = !mdl.open; mdlData(); draw(); w.querySelector('#mdoor').classList.toggle('on', mdl.open); };
+  w.querySelector('#mreset').onclick = () => { Object.assign(mdl.v, { yaw: -0.55, pitch: 0.35, zoom: 1 }); draw(); };
+  w.onclick = e => { if (e.target === w) closeModal(); };
+  w.addEventListener('click', e => { const b = e.target.closest('[data-a="unpick"]'); if (b) { e.stopPropagation(); picked = null; draw(); mdlInfo(); } }, true);
+  mdl.key = e => { if (e.key === 'Escape') closeModal(); }; addEventListener('keydown', mdl.key);
+  w.querySelector('#mclose').focus();
+}
+function closeModal(silent) {
+  if (!mdl) return;
+  mdl.ro && mdl.ro.disconnect(); removeEventListener('keydown', mdl.key);
+  const el = $('#mdl'); if (el) el.remove(); mdl = null;
+  if (!silent) { picked = null; if (scn && scn.draw) scn.draw(); renderPanel(); }
+}
+function mdlData() {
+  const { o, pid } = mdl, p = o.products.find(x => x.id === pid); if (!p) return closeModal();
+  const one = { ...o, products: [{ ...p, quantity: 1 }], layout: { ...o.layout, start: 'left' } };
+  const sc = Core.scene(one, { open: mdl.open && !mdl.f });
+  const base = sc.items.filter(b => b.copy === 0), rods = sc.decor.filter(b => b.role === 'rod');
+  const rest = mdl.f > 0 ? [] : sc.decor.filter(b => b.role !== 'floor' && b.role !== 'wall' && b.role !== 'rod');
+  const ex = explodeOffsets(base.concat(rods));
+  const mv = b => { const off = ex.get(b) || { x: 0, y: 0, z: 0 }; return { ...b, x: b.x + off.x * mdl.f, y: b.y + off.y * mdl.f, z: b.z + off.z * mdl.f }; };
+  mdl.items = base.concat(rods).map(mv).concat(rest);
+  // Места крепления: стыки деталей до разлёта; концы линии уходят вместе с деталями.
+  mdl.links = mdl.f > 0.05 ? contacts(base).map(([a, b, pt]) => {
+    const oa = ex.get(a), ob = ex.get(b);
+    return { a: [pt[0] + oa.x * mdl.f, pt[1] + oa.y * mdl.f, pt[2] + oa.z * mdl.f], b: [pt[0] + ob.x * mdl.f, pt[1] + ob.y * mdl.f, pt[2] + ob.z * mdl.f] };
+  }) : [];
+}
+function explodeOffsets(boxes) {
+  const m = new Map(); if (!boxes.length) return m;
+  const lo = k => Math.min(...boxes.map(b => b[k])), hi = (k, d) => Math.max(...boxes.map(b => b[k] + b[d]));
+  const c = { x: (lo('x') + hi('x', 'dx')) / 2, y: (lo('y') + hi('y', 'dy')) / 2, z: (lo('z') + hi('z', 'dz')) / 2 };
+  const S = { x: hi('x', 'dx') - lo('x'), y: hi('y', 'dy') - lo('y'), z: hi('z', 'dz') - lo('z') };
+  for (const b of boxes) {
+    const ax = [['x', 'dx'], ['y', 'dy'], ['z', 'dz']].sort((a, q) => b[a[1]] - b[q[1]])[0];
+    const off = { x: 0, y: 0, z: 0 };
+    ['x', 'y', 'z'].forEach(k => { off[k] = (b[k] + b['d' + k] / 2 - c[k]) * 0.3; });
+    const sgn = Math.sign(b[ax[0]] + b[ax[1]] / 2 - c[ax[0]]) || 1;
+    off[ax[0]] += sgn * S[ax[0]] * 0.25;
+    if (b.role === 'shelf' || b.role === 'drawerBox' || b.role === 'rod') off.z += S.z * 0.55;
+    if (b.role === 'door' || b.role === 'drawerFront') off.z += S.z * 0.6;
+    m.set(b, off);
+  }
+  return m;
+}
+/** Пары деталей, которые касаются гранями, и центр площадки касания. */
+function contacts(bs) {
+  const out = [], K = ['x', 'y', 'z'], eps = 2.5;
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+    const a = bs[i], b = bs[j];
+    for (let k = 0; k < 3; k++) {
+      const ka = K[k], ahi = a[ka] + a['d' + ka], bhi = b[ka] + b['d' + ka];
+      let plane = null;
+      if (Math.abs(ahi - b[ka]) <= eps) plane = (ahi + b[ka]) / 2; else if (Math.abs(bhi - a[ka]) <= eps) plane = (bhi + a[ka]) / 2;
+      if (plane == null) continue;
+      const pt = []; let ok = true;
+      K.forEach((q, n) => { if (n === k) { pt[n] = plane; return; } const l = Math.max(a[q], b[q]), h = Math.min(a[q] + a['d' + q], b[q] + b['d' + q]); if (h - l < 5) ok = false; pt[n] = (l + h) / 2; });
+      if (ok) { out.push([a, b, pt]); break; }
+    }
+  }
+  return out;
+}
+function mdlExplode(on) {
+  if (!mdl) return; mdl.exploded = on;
+  const from = mdl.f, to = on ? 1 : 0, t0 = performance.now();
+  const step = now => { if (!mdl) return; const k = Math.min(1, (now - t0) / 420); mdl.f = from + (to - from) * (1 - Math.pow(1 - k, 3)); mdlData(); mdl.draw(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  const b = $('#mexp'); if (b) b.classList.toggle('on', on);
+  const h = $('#mhint'); if (h) h.textContent = on ? 'Двойное касание — собрать модуль' : 'Двойное касание — разлёт деталей';
+}
+function mdlInfo() {
+  const el = $('#minfo'); if (!el || !mdl) return;
+  const p = mdl.o.products.find(x => x.id === mdl.pid), parts = Core.productParts(p, mdl.o);
+  el.innerHTML = picked ? pickCard(mdl.o) : `<p class="mute" style="margin:0">${parts.reduce((a, d) => a + d.quantity, 0)} деталей. Касание выбирает деталь: размер, материал, кромка. Двойное касание раздвигает детали, штрих-пунктир показывает места крепления.</p>`;
 }
 function inPoly(x, y, p) {
   let ins = false;
@@ -1250,7 +1339,7 @@ function depthOrder(boxes, v) {
   return out;
 }
 function hexRgb(h) { const n = parseInt((h || '#cccccc').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null) {
+function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links = []) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   if (!w) return [];
   c.width = w * dpr; c.height = h * dpr;
@@ -1302,6 +1391,12 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null) {
     for (const f of faces) if (isSel(f.b)) { g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(255,138,42,.55)'; g.fill(); g.strokeStyle = '#ffd2a8'; g.lineWidth = 1.5; g.stroke(); }
   }
   g.globalAlpha = 1;
+  // Места крепления: штрих-пунктир между деталями при разлёте.
+  if (links.length) {
+    g.save(); g.strokeStyle = 'rgba(180,90,30,.85)'; g.fillStyle = 'rgba(180,90,30,.9)'; g.lineWidth = 1.2;
+    for (const l of links) { const A = tf(...l.a), B = tf(...l.b); g.setLineDash([9, 4, 2, 4]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); g.setLineDash([]); [A, B].forEach(P => { g.beginPath(); g.arc(P[0], P[1], 2.2, 0, 7); g.fill(); }); }
+    g.restore();
+  }
   // Размерные линии поверх модели.
   g.strokeStyle = '#5a3d22'; g.fillStyle = '#5a3d22'; g.lineWidth = 1.2; g.font = '600 13px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const d of dims) {
