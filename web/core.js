@@ -290,12 +290,18 @@ const Core = (() => {
     const L = layoutOf(order);
     const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
     const fromRight = L.start === 'right', WL = +L.wallLength || 3000;
-    let floorX = 0, wallX = 0, maxD = 0, maxH = 0;
+    let floorX = 0, wallX = 0, topX = 0, maxD = 0, maxH = 0;
+    // Антресоли из Базиса ставим на высокие шкафы.
+    const tallH = Math.max(0, ...order.products.filter(p => p.fromBazis && !p.fromBazis.onTop).map(p => +p.fromBazis.height || 0));
     // От стартовой стены модули идут вправо (старт слева) или влево (старт справа).
     const place = (cursor, W) => fromRight ? WL - cursor - W : cursor;
     for (const pr of order.products) {
       const parts = productParts(pr, order);
-      const geo = parts.flatMap(d => (d.geo || []).map((g, k) => ({ d, g, k })));
+      let geo = parts.flatMap(d => (d.geo || []).map((g, k) => ({ d, g, k })));
+      // Блок из Базиса без координат деталей показываем условным корпусом по габаритам.
+      if (!geo.length && pr.fromBazis && parts.length && pr.fromBazis.width && !/цокол/i.test(pr.name)) {
+        const fb = pr.fromBazis; geo = [{ d: { ...parts[0], role: 'side' }, g: box(0, 0, 0, fb.width, fb.height, fb.depth), k: 0 }];
+      }
       if (!geo.length) continue;
       const W = Math.max(...geo.map(x => x.g.x + x.g.dx)), D = Math.max(...geo.map(x => x.g.z + x.g.dz));
       const H = Math.max(...geo.map(x => x.g.y + x.g.dy));
@@ -308,7 +314,8 @@ const Core = (() => {
       const bodyD = Math.max(...geo.filter(x => x.d.role === 'side').map(x => x.g.dz), 0) || D;
       for (let c = 0; c < copies; c++) {
         let ox, oy;
-        if (kind === 'wallCabinet') { ox = place(wallX, W); oy = WALLY; wallX += W; }
+        if (pr.fromBazis && pr.fromBazis.onTop) { ox = place(topX, W); oy = tallH; topX += W; }
+        else if (kind === 'wallCabinet') { ox = place(wallX, W); oy = WALLY; wallX += W; }
         else { ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
         const nDoors = geo.filter(x => x.d.role === 'door').length;
         for (const { d, g, k } of geo) {
@@ -374,16 +381,16 @@ const Core = (() => {
     return { items, decor, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
   }
 
-  /** Длина реза при раскрое, м: по два реза на деталь (приблизительно). */
+  /** Длина реза, м: периметр каждой детали, как считает Базис (резка прямолинейная). */
   function cutMeters(cut) {
-    return cut.sheets.reduce((a, s) => a + s.placements.reduce((b, p) => b + p.sizeX + p.sizeY, 0), 0) / 1000;
+    return cut.sheets.reduce((a, s) => a + s.placements.reduce((b, p) => b + 2 * (p.sizeX + p.sizeY), 0), 0) / 1000;
   }
 
   /** Услуги по единицам: лист порезки, м реза, м кромкования, деталь, модуль, заказ. */
-  const SERVICE_UNITS = { sheet: 'за лист', cut_m: 'за м реза', edge_m: 'за м кромки', part: 'за деталь', module: 'за модуль', order: 'за заказ' };
+  const SERVICE_UNITS = { sheet: 'за лист', cut_m: 'за м реза', edge_m: 'за м кромки', part: 'за деталь', module: 'за модуль', order: 'за заказ', qty: 'по количеству' };
   function serviceLines(order, ctx) {
     return (order.services || []).filter(s => s && s.name).map(s => {
-      const qty = ({ sheet: ctx.sheets, cut_m: ctx.cutM, edge_m: ctx.edgeM, part: ctx.parts, module: ctx.modules, order: 1 })[s.unit] ?? 0;
+      const qty = ({ sheet: ctx.sheets, cut_m: ctx.cutM, edge_m: ctx.edgeM, part: ctx.parts, module: ctx.modules, order: 1, qty: +s.qty || 0 })[s.unit] ?? 0;
       const q = Math.round(qty * 10) / 10;
       return { name: s.name, unit: s.unit, quantity: q, unitPrice: +s.price || 0, cost: q * (+s.price || 0) };
     }).filter(l => l.quantity > 0);

@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: Тесты расчёта
-        run: node --test web/test/core.test.js
+        run: node --test web/test/*.test.js
       - name: Сборка сайта
         run: sh web/build.sh
       - uses: actions/configure-pages@v5

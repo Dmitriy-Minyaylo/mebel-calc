@@ -206,6 +206,7 @@ const LIBS = Object.assign({
 const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 
 let openDoors = false, showDims = true;
+let bzMode = 'new';
 let explode = false, selInner = null, insPoint = null;
 let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
@@ -447,6 +448,8 @@ const actions = {
     o.materials.forEach(m => { const c = catalog.materials.find(x => x.name === m.name); if (c) { Object.assign(m, c, { id: m.id }); n++; } });
     o.edgeBands.forEach(b => { const c = catalog.edgeBands.find(x => x.name === b.name); if (c) { b.pricePerMeter = c.pricePerMeter; n++; } });
     o.hardwarePrices = { ...o.hardwarePrices, ...catalog.hardwarePrices };
+    const hl = new Map((catalog.hardwareList || []).map(h => [h.name.trim().toLowerCase(), h.price]));
+    o.products.forEach(p => (p.hardware || []).forEach(h => { const v = hl.get(String(h.name).trim().toLowerCase()); if (v != null) { h.unitPrice = v; n++; } }));
     o.services = (o.services || []).filter(s => !catalog.services.some(c => c.name === s.name)).concat(JSON.parse(JSON.stringify(catalog.services)));
     touch(o); render(); toast('Цены взяты из справочника');
   },
@@ -458,6 +461,8 @@ const actions = {
     (o.services || []).forEach(s => { const c = catalog.services.find(x => x.name === s.name); if (c) Object.assign(c, { unit: s.unit, price: s.price }); else catalog.services.push({ ...s, id: Core.uid() }); });
     saveCatalog(); toast('Цены заказа сохранены в справочник');
   },
+  addHwl: () => { (catalog.hardwareList ||= []).push({ id: Core.uid(), name: 'Фурнитура', price: 0 }); saveCatalog(); render(); },
+  delHwl: i => { catalog.hardwareList.splice(i, 1); saveCatalog(); render(); },
   addSvc: () => { const t = target(); (t.services ||= []).push({ id: Core.uid(), name: 'Услуга', unit: 'order', price: 0 }); touchT(t); render(); },
   delSvc: i => { const t = target(); t.services.splice(i, 1); touchT(t); render(); },
   currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
@@ -516,7 +521,9 @@ const actions = {
   csv: () => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur())),
   csvCopy: () => copy(Core.partsCSV(cur())),
   json: () => save(`Заказ_${fname()}.json`, JSON.stringify(cur(), null, 1)),
-  importJson: () => $('#imp').click()
+  importJson: () => $('#imp').click(),
+  bazis: mode => { bzMode = mode; $('#bzf').click(); },
+  bazisDrop: () => { const o = cur(); delete o.bazis; touch(o); render(); },
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
@@ -595,8 +602,8 @@ function renderList() {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
     return `<button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${rub(e.total, o)}</span></button>`;
-  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
-    : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><button class="pri" data-a="new">+ Новый заказ</button></div>`;
+  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div><p class="mute">${db ? 'Заказы сохраняются в вашем аккаунте Claude.' : 'Заказы сохраняются на этом устройстве.'}</p>`
+    : `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>`;
 }
 
 // ---------- календарь заказов ----------
@@ -696,7 +703,7 @@ function priceEditor(o) {
   <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
   <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, Core.HW[k] + ', ' + sym(), o, 'number')).join('')}</div>
   <h2>Услуги</h2><p class="mute">Порезка, кромкование, присадка, сборка, доставка. Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
-  ${(o.services || []).map((v, i) => `<div class="grid" style="margin-bottom:8px">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delSvc:${i}">Удалить</button></div></div>`).join('')}
+  ${(o.services || []).map((v, i) => `<div class="grid" style="margin-bottom:8px">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${v.unit === 'qty' ? inp(`services.${i}.qty`, 'Количество', o, 'number') : ''}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delSvc:${i}">Удалить</button></div></div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
 }
 
@@ -705,7 +712,12 @@ function renderCatalog() {
   $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Все заказы">${ic('back')}</button><h1>Справочник цен</h1></div>`;
   const m = $('#main'); m.className = 'list-v';
   m.innerHTML = `<p class="mute">Вбейте материалы, кромку, фурнитуру и услуги один раз. Новые заказы берут их отсюда, в заказе их можно выбрать из списка или обновить кнопкой «Взять цены из справочника». Листы по умолчанию 2800 × 2070 мм; проверьте формат и цены у своего поставщика.</p>
-  ${priceEditor(catalog)}`;
+  <div class="bar"><button class="pri" data-a="bazis:prices">Загрузить цены из файла Базиса</button></div>
+  <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка).</p>
+  ${priceEditor(catalog)}
+  <h2>Фурнитура по названию</h2><p class="mute">Цены конкретных позиций. Кнопка «Взять цены из справочника» в заказе подставляет их по совпадению названия.</p>
+  ${(catalog.hardwareList || []).map((h, i) => `<div class="grid" style="margin-bottom:8px"><div style="grid-column:span 2">${inp(`hardwareList.${i}.name`, 'Название', catalog)}</div>${inp(`hardwareList.${i}.price`, 'Цена', catalog, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delHwl:${i}">Удалить</button></div></div>`).join('')}
+  <button data-a="addHwl">+ Позиция</button>`;
 }
 
 
@@ -797,7 +809,7 @@ function vList(o) {
   if (!o.products.length) return '<p class="mute">Пока пусто. Откройте «Добавить».</p>';
   const codes = modCodes(o);
   return `${o.products.map((p, i) => { const pr = p.source === 'template' ? p.params : p.fromParams;
-    return `<div class="ml"><span class="code">${codes[p.id]}</span><button class="nm" data-a="selMod:${E(p.id)}" aria-current="${p.id === selProd}"><b>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</b><small>${pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)}` : 'по деталям'}</small></button>
+    return `<div class="ml"><span class="code">${codes[p.id]}</span><button class="nm" data-a="selMod:${E(p.id)}" aria-current="${p.id === selProd}"><b>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</b><small>${pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)}` : p.fromBazis ? `${num(p.fromBazis.width)} × ${num(p.fromBazis.height)} × ${num(p.fromBazis.depth)} · из Базиса` : 'по деталям'}</small></button>
       <button class="rb" data-a="moveProd:${i}:-1" aria-label="Раньше">${ic('up')}</button><button class="rb" data-a="moveProd:${i}:1" aria-label="Позже">${ic('down')}</button></div>`; }).join('')}
     <p class="mute">Н — нижние и шкафы на полу, В — верхние. Порядок в списке = порядок от стартовой стены.</p>`;
 }
@@ -1005,7 +1017,7 @@ function partsTable(o, parts) {
   ${parts.map(d => `<tr><td>${E(d.name)}</td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td><td>${E(mat(d.materialID))}</td><td>${eg(d)}</td></tr>`).join('')}</tbody></table>`;
 }
 function hwTable(hw, o) {
-  return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${h.quantity}</td></tr>`).join('')}</tbody></table>` : '';
+  return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
 }
 
 function sheetSVG(s, o, forPdf) {
@@ -1043,8 +1055,8 @@ function vEst(o) {
   const rows = [
     ...e.materials.map(m => [m.material.name, `${m.sheets} л. × ${rub(m.material.pricePerSheet)}`, m.cost]),
     ...e.edges.map(x => [x.edgeBand.name, `${num(x.meters)} м × ${rub(x.edgeBand.pricePerMeter)}`, x.cost]),
-    ...e.hardware.map(h => [h.name, `${h.quantity} × ${rub(h.unitPrice)}`, h.cost]),
-    ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost])
+    ...e.hardware.map(h => [h.name, `${num(h.quantity)} × ${rub(h.unitPrice)}`, h.cost]),
+    ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost])
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div></div>
@@ -1057,7 +1069,27 @@ function vEst(o) {
   <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
   <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
+  ${o.bazis ? bazisCompare(o) : ''}
   <h2>Настройки раскроя</h2><div class="grid">${inp('cutting.kerf', 'Пропил, мм', o, 'number')}${inp('cutting.trim', 'Обрезка края листа, мм', o, 'number')}${inp('cutting.edgeAllowance', 'Запас кромки (0,1 = 10 %)', o, 'number')}</div>`;
+}
+
+function bazisCompare(o) {
+  const c = Bazis.compare(o, Core), s = o.bazis;
+  const diff = (a, b) => a == null || b == null ? '—' : Math.abs(a - b) < 0.05 ? '0' : `<span class="${Math.abs(a - b) > Math.max(0.5, Math.abs(b) * 0.03) ? 'warn' : ''}">${a - b > 0 ? '+' : ''}${num(a - b)}</span>`;
+  const hwBad = c.hw.filter(h => h.app == null || Math.abs(h.app - h.bazis) > 0.01);
+  const ops = s.ops.reduce((a, x) => a + x.cost, 0);
+  return `<h2>Сверка с Базисом</h2><p class="mute">${E(s.project)} · ${E(s.name)} · Базис ${E(s.version)}. Цвет — расхождение больше 3 %.</p>
+  <table class="stack"><thead><tr><th>Что</th><th class="n">Базис</th><th class="n">Приложение</th><th class="n">Разница</th></tr></thead><tbody>
+  <tr><td>Деталей, шт</td><td class="n">${c.parts.bazis}</td><td class="n">${c.parts.app}</td><td class="n">${diff(c.parts.app, c.parts.bazis)}</td></tr>
+  ${c.mats.map(m => `<tr><td>${E(m.name)}, м²</td><td class="n">${num(m.bazis)}</td><td class="n">${m.app == null ? 'нет в заказе' : num(m.app) + ` <span class="mute">(${m.sheets} л.)</span>`}</td><td class="n">${diff(m.app, m.bazis)}</td></tr>`).join('')}
+  <tr><td>Кромка, м</td><td class="n">${num(c.edges.bazis)}</td><td class="n">${num(c.edges.app)}</td><td class="n">${diff(c.edges.app, c.edges.bazis)}</td></tr>
+  <tr><td>Фурнитура, позиций</td><td class="n">${c.hw.length}</td><td class="n">${c.hw.length - hwBad.length} совпадает</td><td class="n">${hwBad.length ? `<span class="warn">${hwBad.length} расходится</span>` : '0'}</td></tr>
+  <tr><td>Материалы, ${sym()}</td><td class="n">${rub(c.costs.bazisMaterials)} <span class="mute">за м²</span></td><td class="n">${rub(est.materialsCost)} <span class="mute">за листы</span></td><td class="n">${diff(Math.round(est.materialsCost), c.costs.bazisMaterials)}</td></tr>
+  <tr><td>Операции, ${sym()}</td><td class="n">${rub(ops)}</td><td class="n">${rub(est.servicesCost)}</td><td class="n">${diff(Math.round(est.servicesCost), ops)}</td></tr>
+  <tr><td><b>Цена изделия в Базисе / себестоимость</b></td><td class="n"><b>${rub(c.costs.bazisTotal)}</b></td><td class="n"><b>${rub(c.costs.appCost)}</b></td><td class="n">${diff(c.costs.appCost, Math.round(c.costs.bazisTotal))}</td></tr>
+  </tbody></table>
+  ${hwBad.length ? `<details style="margin-top:8px"><summary>Фурнитура с расхождением (${hwBad.length})</summary><table class="stack"><thead><tr><th>Позиция</th><th class="n">Базис</th><th class="n">Приложение</th></tr></thead><tbody>${hwBad.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.bazis)}</td><td class="n">${h.app == null ? 'нет' : num(h.app)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+  <p class="mute">Базис считает плиту по м² детали, приложение — целыми листами после раскроя, поэтому материалы в приложении дороже на величину отхода.</p>`;
 }
 
 // ---------- эскиз ----------
@@ -1331,6 +1363,8 @@ function vDocs(o) {
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
   <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
   <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
+  <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
+  <div class="bar"><button class="pri" data-a="bazis:compare">Сверить с файлом Базиса</button>${o.bazis ? '<button class="del" data-a="bazisDrop">Убрать сверку</button>' : ''}</div>
   <h2>Передать заказ</h2><p class="mute">Файл заказа можно отправить конструктору и открыть на его устройстве.</p>
   <div class="bar"><button data-a="json">Сохранить файл заказа</button><button data-a="importJson">Открыть файл заказа</button></div>`;
 }
@@ -1441,6 +1475,20 @@ imp.onchange = async () => {
     if (i >= 0) orders[i] = o; else orders.push(o);
     touch(o); curId = o.id; tab = 'project'; panel = 'list'; render(); toast('Заказ открыт');
   } catch { toast('Это не файл заказа'); }
+};
+
+// Файл спецификации Базиса (XML): новый заказ, сверка или цены в справочник.
+const bzf = document.createElement('input'); bzf.type = 'file'; bzf.accept = '.xml,text/xml,application/xml'; bzf.id = 'bzf'; bzf.className = 'hide';
+document.body.appendChild(bzf);
+bzf.onchange = async () => {
+  const f = bzf.files[0]; bzf.value = ''; if (!f) return;
+  let b;
+  try { b = Bazis.readBazis(await f.text()); } catch (e) { return toast('Не получилось прочитать файл: ' + (e.message || 'это не спецификация Базиса')); }
+  if (bzMode === 'prices') { const n = Bazis.pricesToCatalog(b, catalog, Core.uid); saveCatalog(); render(); return toast('Цен из Базиса перенесено: ' + n); }
+  if (bzMode === 'compare') { const o = cur(); o.bazis = Bazis.summary(b); touch(o); tab = 'est'; render(); scrollTo(0, 0); return toast('Файл Базиса загружен для сверки'); }
+  const o = Bazis.orderFromBazis(b, Core, { catalog, number: String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1) });
+  orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'est'; panel = 'list'; selProd = null; picked = null; render(); scrollTo(0, 0);
+  toast(`Импорт: ${o.products.length} блоков, ${Core.allParts(o).reduce((a, p) => a + p.quantity, 0)} деталей`);
 };
 
 orders = loadLocal();
