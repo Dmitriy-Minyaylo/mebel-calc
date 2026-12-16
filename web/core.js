@@ -99,14 +99,19 @@ const Core = (() => {
     }
     if (p.backMaterialID) add('Задняя стенка', 'back', H - 4, W - 4, 1, p.backMaterialID, edges(), [box(2, 2, -bt, W - 4, H - 4, bt)]);
 
-    const fH = H - plinth - 2 * T.outerGap, fW = W - 2 * T.outerGap;
+    const fH = H - plinth - 2 * T.outerGap;
+    // Глухой угол: часть фасада закрыта фальш-панелью, двери и ящики занимают остальное.
+    const blind = Math.max(0, Math.min(+p.blind || 0, W - 200)), blindRight = p.blindSide === 'right';
+    const fW = W - 2 * T.outerGap - (blind ? blind + T.innerGap : 0), fx = T.outerGap + (blind && !blindRight ? blind + T.innerGap : 0);
+    if (blind) add('Фальш-панель', 'blind', H - plinth - 2 * T.outerGap, blind, 1, p.facadeMaterialID, allEdges(p.facadeEdgeID || null),
+      [box(blindRight ? W - T.outerGap - blind : T.outerGap, plinth + T.outerGap, D, blind, H - plinth - 2 * T.outerGap, ft)]);
     let drawersH = 0;
     if (drawers > 0) {
       const fh = doors === 0 ? (fH - T.innerGap * (drawers - 1)) / drawers : T.drawerFront;
       const fhr = Math.floor(fh);
       drawersH = fh * drawers + T.innerGap * drawers;
       const geo = [];
-      for (let i = 0; i < drawers; i++) geo.push(box(T.outerGap, plinth + T.outerGap + i * (fh + T.innerGap), D, fW, fhr, ft));
+      for (let i = 0; i < drawers; i++) geo.push(box(fx, plinth + T.outerGap + i * (fh + T.innerGap), D, fW, fhr, ft));
       add('Фасад ящика', 'drawerFront', fhr, fW, drawers, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo);
       const slide = Math.max(250, Math.floor((D - 30) / 50) * 50);
       const bw = iw - 2 * T.slide;
@@ -121,14 +126,14 @@ const Core = (() => {
       const dh = Math.floor(fH - drawersH - T.slidingProfile), lap = 30;
       const dw = Math.floor((fW + lap * (doors - 1)) / doors);
       const y0 = plinth + T.outerGap + drawersH, geo = [];
-      for (let i = 0; i < doors; i++) geo.push(box(T.outerGap + i * (dw - lap), y0, D + (i % 2 ? 0 : ft + 6), dw, dh, ft));
+      for (let i = 0; i < doors; i++) geo.push(box(fx + i * (dw - lap), y0, D + (i % 2 ? 0 : ft + 6), dw, dh, ft));
       add('Дверь купе', 'door', dh, dw, doors, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo);
       hw.push({ kind: 'slidingSet', name: HW.slidingSet, quantity: doors });
     } else if (doors > 0) {
       const dh = Math.floor(fH - drawersH);
       const dw = Math.floor((fW - T.innerGap * (doors - 1)) / doors);
       const y0 = plinth + T.outerGap + drawersH, geo = [];
-      for (let i = 0; i < doors; i++) geo.push(box(T.outerGap + i * (dw + T.innerGap), y0, D, dw, dh, ft));
+      for (let i = 0; i < doors; i++) geo.push(box(fx + i * (dw + T.innerGap), y0, D, dw, dh, ft));
       add('Дверь', 'door', dh, dw, doors, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo);
       hw.push({ kind: 'hinge', name: HW.hinge, quantity: hingesPerDoor(dh) * doors });
     }
@@ -274,7 +279,7 @@ const Core = (() => {
 
   /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
    *  items — детали (их можно выбрать), decor — столешница, цоколь, ручки, мойка, пол и стена, dims — размеры. */
-  const DEFAULT_LAYOUT = { wallLength: 3000, start: 'left', legs: 100, countertop: 38, upperGap: 650, wallHeight: 2700, baseHeight: 720, baseDepth: 560, upperHeight: 720, upperDepth: 300 };
+  const DEFAULT_LAYOUT = { wallLength: 3000, start: 'left', legs: 100, countertop: 38, upperGap: 650, wallHeight: 2700, baseHeight: 720, baseDepth: 560, upperHeight: 720, upperDepth: 300, corner: false, wall2Length: 2000 };
   const layoutOf = order => ({ ...DEFAULT_LAYOUT, ...(order.layout || {}) });
   const kindOf = pr => pr.source === 'template' ? pr.params.kind : (pr.fromParams || {}).kind;
 
@@ -285,12 +290,12 @@ const Core = (() => {
     return +L.legs + (baseH || 720) + +L.countertop + +L.upperGap;
   }
 
-  function scene(order, opts = {}) {
+  function sceneRow(order, opts = {}) {
     const items = [], decor = [], copiesInfo = [];
     const L = layoutOf(order);
     const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
     const fromRight = L.start === 'right', WL = +L.wallLength || 3000;
-    let floorX = 0, wallX = 0, topX = 0, maxD = 0, maxH = 0;
+    let floorX = +L.offsetFloor || 0, wallX = +L.offsetUpper || 0, topX = 0, maxD = 0, maxH = 0;
     // Антресоли из Базиса ставим на высокие шкафы.
     const tallH = Math.max(0, ...order.products.filter(p => p.fromBazis && !p.fromBazis.onTop).map(p => +p.fromBazis.height || 0));
     // От стартовой стены модули идут вправо (старт слева) или влево (старт справа).
@@ -366,20 +371,57 @@ const Core = (() => {
       decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top, z: 30, dx: 30, dy: 240, dz: 30 });
       decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top + 210, z: 60, dx: 30, dy: 30, dz: 150 });
     });
+    // Фартук над столешницей: до верхних модулей или 600 мм.
+    const uppers = copiesInfo.filter(c => c.kind === 'wallCabinet');
+    runs.forEach(r => { const y0 = r.top + TT, y1 = uppers.length ? WALLY : y0 + 600; if (y1 - y0 > 50) decor.push({ role: 'apron', color: L.apronColor || '#e9d6b9', x: r.x0, y: y0, z: -16, dx: r.x1 - r.x0, dy: y1 - y0, dz: 12 }); });
+    // Мягкие тени: на полу перед модулями и на стене за ними.
+    copiesInfo.forEach(c => {
+      if (c.kind !== 'wallCabinet') decor.push({ role: 'shadow', x: c.ox - 20, y: 0.5, z: c.D - 40, dx: c.W + 70, dy: 1, dz: 140 });
+      decor.push({ role: 'shadow', x: c.ox + 25, y: Math.max(0, c.oy - 40), z: -40, dx: c.W + 30, dy: c.H + (c.kind === 'wallCabinet' ? 30 : 0), dz: 1 });
+    });
     maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
+    floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
+    if (opts.noRoom) return { items, decor, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
     const x0 = fromRight ? Math.min(WL - width, 0) : 0, span = Math.max(WL, width);
     // Пол из досок и стена по длине стены.
-    const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD, 600) + 1100, plank = 190;
-    const woods = ['#dcbd95', '#d4b289', '#e0c39e', '#d8b88f'];
+    const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD + 1100, opts.minDepth || 0, 1700), plank = 190;
+    const woods = ['#e2c8a2', '#dcc09a', '#e6cda8', '#d9bd95'];
     for (let z = -40, i = 0; z < FD - 40; z += plank, i++) decor.push({ role: 'floor', color: woods[i % woods.length], x: x0 - 300, y: -30, z, dx: FW, dy: 30, dz: Math.min(plank, FD - 40 - z) });
-    decor.push({ role: 'wall', color: '#efe6da', x: x0 - 300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, +L.wallHeight || 2500), dz: 34 });
+    decor.push({ role: 'wall', color: '#ece6de', x: x0 - 300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, +L.wallHeight || 2500), dz: 34 });
     const fx0 = fromRight ? WL - floorX : 0, dimX = fromRight ? WL + 170 : -170;
     const dims = width ? [
       { a: [fx0, 0, maxD + 260], b: [fx0 + floorX, 0, maxD + 260], label: floorX },
       { a: [dimX, 0, maxD], b: [dimX, maxH, maxD], label: Math.round(maxH) }
     ].filter(d => d.label > 0) : [];
     return { items, decor, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+  }
+
+  /** Заказ одной стены угловой кухни (1 — стартовая, 2 — боковая) для чертежа и подсчёта места. */
+  function wallOrder(order, n) {
+    const L = layoutOf(order);
+    if (!L.corner) return order;
+    if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2), layout: { ...L, corner: false } };
+    const left = L.start !== 'right';
+    const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth };
+    return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
+  }
+  /** Сцена заказа. С углом модули второй стены строятся как отдельная стена и поворачиваются на 90°. */
+  function scene(order, opts = {}) {
+    const L = layoutOf(order);
+    if (!L.corner) return sceneRow(order, opts);
+    const left = L.start !== 'right', WL = +L.wallLength || 3000, WL2 = +L.wall2Length || 2000, wy = upperY(order);
+    const s1 = sceneRow(wallOrder(order, 1), { ...opts, wallY: wy, minDepth: WL2 + 200 });
+    const s2 = sceneRow(wallOrder(order, 2), { ...opts, wallY: wy, noRoom: true });
+    // Вид стены 2 изнутри комнаты → мировые координаты.
+    const tr = b => left
+      ? { ...b, x: b.z, dx: b.dz, z: WL2 - b.x - b.dx, dz: b.dx, wall: 2 }
+      : { ...b, x: WL - b.z - b.dz, dx: b.dz, z: b.x, dz: b.dx, wall: 2 };
+    const H = Math.max(s1.height + 350, +L.wallHeight || 2500);
+    const wall2 = left ? { role: 'wall', color: '#e4ddd4', x: -34, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 }
+      : { role: 'wall', color: '#e4ddd4', x: WL, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 };
+    return { ...s1, items: s1.items.concat(s2.items.map(tr)), decor: s1.decor.concat(s2.decor.map(tr), [wall2]),
+      modules2: s2.modules, wall2Length: WL2, floor2Width: s2.floorWidth, upper2Width: s2.upperWidth, height: Math.max(s1.height, s2.height) };
   }
 
   /** Длина реза, м: периметр каждой детали, как считает Базис (резка прямолинейная). */
@@ -545,7 +587,7 @@ const Core = (() => {
 
   return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
-    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, cutMeters, SERVICE_UNITS, defaultCatalog,
+    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, cutMeters, SERVICE_UNITS, defaultCatalog,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

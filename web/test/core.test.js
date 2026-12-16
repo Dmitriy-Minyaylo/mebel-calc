@@ -215,3 +215,21 @@ test('конструктор: стойка делит полки, штанга, 
   assert.ok(!s.decor.some(d => d.role === 'handle'));
   assert.ok(!Core.scene(o, { open: true }).items.some(i => i.role === 'door'));
 });
+
+test('угол кухни: модули второй стены повёрнуты и не пересекают первую', () => {
+  const o = order({ layout: { wallLength: 3000, start: 'left', corner: true, wall2Length: 2000, baseDepth: 560, upperDepth: 300 } });
+  const base = { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, doors: 1, shelves: 1, plinthHeight: 0 };
+  o.products.push({ id: 'a', name: 'A', source: 'template', quantity: 1, hardware: [], params: { ...base, width: 1000, blind: 550 } });
+  o.products.push({ id: 'b', name: 'B', source: 'template', quantity: 1, hardware: [], wall: 2, params: base });
+  const s = Core.scene(o);
+  const a = s.items.filter(i => i.productId === 'a'), b = s.items.filter(i => i.productId === 'b');
+  const bb = l => ({ x0: Math.min(...l.map(i => i.x)), x1: Math.max(...l.map(i => i.x + i.dx)), z0: Math.min(...l.map(i => i.z)), z1: Math.max(...l.map(i => i.z + i.dz)) });
+  const A = bb(a), B = bb(b);
+  assert.ok(B.x0 >= -5 && B.x1 <= 620, 'вторая стена слева, глубина вдоль x');
+  assert.ok(B.z0 >= A.z1 - 1, 'модуль второй стены начинается за первым рядом');
+  assert.ok(a.some(i => i.role === 'blind'));
+  const door = Core.buildTemplate(o.products[0].params, o).parts.find(p => p.role === 'door');
+  assert.strictEqual(door.width, 1000 - 4 - 550 - 3);
+  assert.ok(s.decor.filter(d => d.role === 'wall').length === 2);
+  assert.ok(s.decor.some(d => d.role === 'apron') && s.decor.some(d => d.role === 'shadow'));
+});
