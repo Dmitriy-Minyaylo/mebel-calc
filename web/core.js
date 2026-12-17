@@ -99,7 +99,16 @@ const Core = (() => {
       add('Полка', 'shelf', iw - 2, D - T.shelfBack, shelves, body, be(), geo);
       hw.push({ kind: 'shelfSupport', name: HW.shelfSupport, quantity: shelves * 4 });
     }
-    if (p.backMaterialID) add('Задняя стенка', 'back', H - 4, W - 4, 1, p.backMaterialID, edges(), [box(2, 2, -bt, W - 4, H - 4, bt)]);
+    if (p.backMaterialID) {
+      // Задняя стенка больше листа (широкие купе) делится по ширине на равные части.
+      const bm = (order && order.materials.find(m => m.id === p.backMaterialID)) || {}, SL = +bm.sheetLength || 2800, SW = +bm.sheetWidth || 2070;
+      const bl = H - 4, bw = W - 4, big = Math.max(SL, SW) - 10, small = Math.min(SL, SW) - 10;
+      const fits = (a, b) => (a <= big && b <= small) || (a <= small && b <= big);
+      let n = 1; while (n < 8 && !fits(bl, bw / n)) n++;
+      const pw = Math.floor(bw / n);
+      add(n > 1 ? `Задняя стенка (1/${n} ширины)` : 'Задняя стенка', 'back', bl, pw, n, p.backMaterialID, edges(),
+        Array.from({ length: n }, (_, k) => box(2 + k * pw, 2, -bt, k === n - 1 ? bw - k * pw : pw, bl, bt)));
+    }
 
     const fH = H - plinth - 2 * T.outerGap;
     // Глухой угол: часть фасада закрыта фальш-панелью, двери и ящики занимают остальное.
@@ -419,6 +428,28 @@ const Core = (() => {
     const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth };
     return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
   }
+  /** Проверка расстановки: модули длиннее стены, верхние над пеналами, выше потолка. */
+  function layoutWarnings(order) {
+    const L = layoutOf(order), out = [];
+    const walls = L.corner ? [[1, wallOrder(order, 1)], [2, wallOrder(order, 2)]] : [[0, order]];
+    for (const [n, o] of walls) {
+      if (!o.products.length) continue;
+      const sc = sceneRow(o, { noRoom: true, wallY: upperY(order) }), Lw = layoutOf(o), WL = +Lw.wallLength || 0, off = +Lw.offsetFloor || 0, offU = +Lw.offsetUpper || 0;
+      const nm = n ? `стены ${n}` : 'стены';
+      if (sc.floorWidth + off > WL + 1) out.push(`Нижние модули ${nm} длиннее стены на ${Math.round(sc.floorWidth + off - WL)} мм`);
+      if (sc.upperWidth + offU > WL + 1) out.push(`Верхние модули ${nm} длиннее стены на ${Math.round(sc.upperWidth + offU - WL)} мм`);
+      const tall = sc.modules.filter(c => c.kind !== 'wallCabinet' && c.kind !== 'baseCabinet');
+      const up = sc.modules.filter(c => c.kind === 'wallCabinet');
+      for (const u of up) for (const t of tall) {
+        const ov = Math.min(u.ox + u.W, t.ox + t.W) - Math.max(u.ox, t.ox);
+        if (ov > 1 && t.oy + t.H > u.oy + 1) { const pu = order.products.find(p => p.id === u.productId), pt = order.products.find(p => p.id === t.productId);
+          out.push(`«${pu ? pu.name : 'Верхний'}» залезает на «${pt ? pt.name : 'шкаф'}» на ${Math.round(ov)} мм по ширине`); }
+      }
+      const topU = Math.max(0, ...up.map(u => u.oy + u.H)), topT = Math.max(0, ...tall.map(t => t.oy + t.H));
+      if (Math.max(topU, topT) > +L.wallHeight + 1) out.push(`Модули ${nm} выше потолка на ${Math.round(Math.max(topU, topT) - L.wallHeight)} мм`);
+    }
+    return [...new Set(out)];
+  }
   /** Сцена заказа. С углом модули второй стены строятся как отдельная стена и поворачиваются на 90°. */
   function scene(order, opts = {}) {
     const L = layoutOf(order);
@@ -600,7 +631,7 @@ const Core = (() => {
 
   return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
-    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
+    DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

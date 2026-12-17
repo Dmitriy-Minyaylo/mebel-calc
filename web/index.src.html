@@ -298,6 +298,7 @@ let selInner = null, insPoint = null;
 let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
+let orderQuery = '';
 let curView = 'iso', planWall = 1, addWall = 1, libG = null, draft = null, showEdges = false;
 const VIEWS = { front: [0, 0.06], iso: [-0.55, 0.42], top: [0, 1.28] };
 const cur = () => orders.find(o => o.id === curId);
@@ -706,6 +707,7 @@ document.addEventListener('change', e => {
   touch(o); setTimeout(render, 0);
 });
 
+document.addEventListener('input', e => { if (e.target.id === 'oq') { orderQuery = e.target.value; render(); const q = $('#oq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 $('#impf').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) backupImport(f); });
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
 async function checkUpdate() {
@@ -761,7 +763,7 @@ function render() {
     $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Кабинет: все заказы">${ic('home')}</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1>
       <button class="rb" id="undo" data-a="undo" aria-label="Отменить шаг (Ctrl+Z)" title="Отменить (Ctrl+Z)">${ic('undo')}</button><button class="rb" id="redo" data-a="redo" aria-label="Вернуть шаг (Ctrl+Shift+Z)" title="Вернуть (Ctrl+Shift+Z)">${ic('redo')}</button>
       <button class="sumchip" data-a="tab:est" aria-label="Итого, открыть смету"><span id="sum">${rub(est.total)}</span></button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
-      <div class="st">Модулей: ${o.products.reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}${est.warnings.length ? ` <span class="warn">· проверьте: ${est.warnings.length}</span>` : ''}</div>`;
+      <div class="st">Модулей: ${o.products.reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}${(() => { const n = est.warnings.filter(w => !/^Не указана цена/.test(w)).length + Core.layoutWarnings(o).length; return n ? ` <span class="warn">· проверьте расстановку и детали: ${n}</span>` : ''; })()}</div>`;
     histButtons(); setTimeout(sumChip, 0);
     const keep = ['lpop', 'rpop'].map(id => { const el = document.getElementById(id), pb = el && el.querySelector('.pb'); return [el && el.dataset.k, pb ? pb.scrollTop : 0]; });
     const m = $('#main'); m.className = 'ws-v';
@@ -814,9 +816,11 @@ function renderList() {
   $('#dock').classList.add('hide');
   const nav = cabTop('Кабинет мебельщика');
   const m = $('#main'); m.className = 'list-v';
-  const list = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  const seg = nav;
-  m.innerHTML = list.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.map(o => {
+  const q = orderQuery.trim().toLowerCase();
+  const all = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const list = q && listView === 'list' ? all.filter(o => [o.number, o.customer.name, o.customer.phone, o.customer.address].join(' ').toLowerCase().includes(q)) : all;
+  const seg = nav + (listView === 'list' && all.length > 3 ? `<input id="oq" type="search" placeholder="Поиск: номер, клиент, телефон, адрес" value="${E(orderQuery)}" style="margin-bottom:10px" aria-label="Поиск заказа">` : '');
+  m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
     return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><button class="rb" data-a="edit:${E(o.id)}" aria-label="Редактировать данные заказа ${E(o.number)}">${ic('edit')}</button><button class="rb del" data-a="delOrderId:${E(o.id)}" aria-label="Удалить заказ ${E(o.number)}">${ic('trash')}</button></div>`;
@@ -963,7 +967,7 @@ const SETS = [
     { n: 'Купе 2000 с обувью', d: 'обувные полки внизу', L: { wallLength: 2000, noTop: true }, m: [['k', 2000, { doors: 2, inner: KU(2000, 2400, [992], [[500, 220], [500, 420], [500, 2000], [1500, 450], [1500, 800], [1500, 1150], [1500, 1500], [1500, 2000]], [[500, 1850]]) }]] },
     { n: 'Купе 1200 в прихожую', d: 'штанга и полка для обуви', L: { wallLength: 1200, noTop: true }, m: [['k', 1200, { doors: 2, inner: KU(1200, 2400, [], [[600, 300], [600, 2000]], [[600, 1850]]) }]] },
     { n: 'Купе 2700, 3 двери', d: 'двойная штанга для рубашек', L: { wallLength: 2700, noTop: true }, m: [['k', 2700, { doors: 3, inner: KU(2700, 2400, [892, 1792], [[1350, 450], [1350, 800], [1350, 1150], [1350, 1500], [450, 2000], [1350, 2000], [2250, 2000]], [[450, 1850], [2250, 1850], [2250, 950]]) }]] },
-    { n: 'Купе 3000, 3 двери', d: 'большая гардеробная', L: { wallLength: 3000, noTop: true }, m: [['k', 3000, { doors: 3, inner: KU(3000, 2400, [992, 1992], [[1500, 300], [1500, 650], [1500, 1000], [1500, 1350], [1500, 1700], [500, 2000], [1500, 2000], [2500, 2000], [2500, 300]], [[500, 1850], [2500, 1850]]) }]] },
+    { n: 'Купе 3000 из двух корпусов', d: 'большая гардеробная, 4 двери', L: { wallLength: 3000, noTop: true }, m: [['k', 1500, { doors: 2, inner: KU(1500, 2400, [734], [[300, 2000], [1100, 400], [1100, 750], [1100, 1100], [1100, 1450], [1100, 2000]], [[300, 1850]]) }], ['k', 1500, { doors: 2, inner: KU(1500, 2400, [734], [[300, 2000], [300, 300], [1100, 2000]], [[300, 1850], [1100, 1850], [1100, 950]]) }]] },
     { n: 'Купе 1600 под потолок', d: 'высота 2600, антресоль', L: { wallLength: 1600, wallHeight: 2650, noTop: true }, m: [['k', 1600, { doors: 2, height: 2600, inner: KU(1600, 2600, [792], [[400, 2150], [1200, 400], [1200, 750], [1200, 1100], [1200, 1450], [1200, 1800], [1200, 2150]], [[400, 1950]]) }]] }
   ] },
   { k: 'shkaf', t: 'Распашные шкафы и пеналы', items: [
@@ -1133,24 +1137,29 @@ function roomInfo(o) {
   let w2 = '';
   if (L.corner) { const s2 = Core.scene(Core.wallOrder(o, 2)), W2 = +L.wall2Length || 0, off = +L.baseDepth + 40;
     w2 = `<div class="mute" style="margin-top:6px">Стена 2 (от угла занято ${num(off)} мм тумбами стены 1)</div>` + line('Свободно внизу', W2 - off - s2.floorWidth) + line('Свободно вверху', W2 - (+L.upperDepth) - s2.upperWidth) + `<div class="mute" style="margin-top:6px">Стена 1</div>`; }
-  return w2 + line('Свободно внизу', fl) + line('Свободно вверху', up) +
+  const lw = Core.layoutWarnings(o);
+  return (lw.length ? `<div class="warn" style="margin-bottom:6px">${lw.map(E).join('<br>')}</div>` : '') + w2 + line('Свободно внизу', fl) + line('Свободно вверху', up) +
     `<div style="display:flex;justify-content:space-between"><span>Низ верхних от пола</span><b>${num(uy)} мм</b></div>` +
     (top > +L.wallHeight ? `<div class="warn">Верхние выше потолка на ${num(top - L.wallHeight)} мм</div>` : `<div style="display:flex;justify-content:space-between"><span>До потолка над верхними</span><b>${num(L.wallHeight - top)} мм</b></div>`);
 }
 function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); }
 // Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
 const thumbCache = new Map(); let thumbCv = null;
+// Снимок 3D в картинку: каталог (без комнаты) и КП клиенту (с полом и стенами).
+function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type = 'image/png') {
+  if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(thumbCv); }
+  thumbCv.style.cssText = `position:fixed;left:-4000px;top:0;width:${w}px;height:${h}px`;
+  try {
+    const sc = Core.scene(ord, room ? {} : { noRoom: true });
+    const boxes = sc.items.concat(sc.decor).filter(b => room || (b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && !(b.role === 'shadow' && b.dy > 2)));
+    const was = showEdges; showEdges = false; draw3d(thumbCv, boxes, v); showEdges = was;
+    if (type === 'image/jpeg') { const c2 = document.createElement('canvas'); c2.width = thumbCv.width; c2.height = thumbCv.height; const g = c2.getContext('2d'); g.fillStyle = '#f6efe4'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(thumbCv, 0, 0); return c2.toDataURL(type, 0.9); }
+    return thumbCv.toDataURL(type);
+  } catch (e) { return ''; }
+}
 function thumbOf(key, ord) {
   if (thumbCache.has(key)) return thumbCache.get(key);
-  if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); thumbCv.style.cssText = 'position:fixed;left:-3000px;top:0;width:360px;height:250px'; document.body.appendChild(thumbCv); }
-  let url = '';
-  try {
-    const sc = Core.scene(ord, { noRoom: true });
-    const boxes = sc.items.concat(sc.decor).filter(b => b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && !(b.role === 'shadow' && b.dy > 2));
-    const was = showEdges; showEdges = false; draw3d(thumbCv, boxes, { yaw: -0.5, pitch: 0.3, zoom: 1.28 }); showEdges = was;
-    url = thumbCv.toDataURL('image/png');
-  } catch (e) { url = ''; }
-  thumbCache.set(key, url); return url;
+  const url = shot(ord, 360, 250, false); thumbCache.set(key, url); return url;
 }
 function presetOrder(o, i) {
   const [t, k, pr] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
@@ -1457,7 +1466,7 @@ function vEst(o) {
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div></div>
     <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
   ${priceGaps(e).length ? `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><div class="mute">${E(priceGaps(e).join(', '))}</div><div class="bar"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="tab:materials">Ввести цены в заказе</button></div></div>` : ''}
-  ${e.warnings.filter(w => !/^Не указана цена/.test(w)).length ? `<div class="card">${e.warnings.filter(w => !/^Не указана цена/.test(w)).map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''}
+  ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
   <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td><td class="n">${rub(r[2])}</td></tr>`).join('')}
@@ -1558,8 +1567,10 @@ function sceneData(o) {
   scn.items = items.concat(decor); scn.dims = showDims ? sc.dims : [];
 }
 // Вращение, щипок, колесо и касания для холста 3D. Одиночное касание ждёт чуть-чуть, чтобы отличить двойное.
-function attachViewer(c, v, draw, onTap, onDouble) {
-  const pts = new Map(); let moved = 0, pinch = 0, last = null, timer = null;
+function attachViewer(c, v, draw0, onTap, onDouble) {
+  const pts = new Map(); let moved = 0, pinch = 0, last = null, timer = null, pend = false;
+  // Перерисовка не чаще кадра экрана: на старых iPhone вращение не дёргается.
+  const draw = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; draw0(); }); };
   c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
   c.onpointermove = e => {
     if (!pts.has(e.pointerId)) return;
@@ -1977,6 +1988,11 @@ function clientBlocks(o, e) {
   const out = [`<h1>Коммерческое предложение № ${E(o.number)}</h1>
     <p>${E(c.name || '')}${c.phone ? ' · ' + E(c.phone) : ''}</p>
     <p><b>Клиент:</b> ${E(o.customer.name || '—')}${o.customer.phone ? ', ' + E(o.customer.phone) : ''}<br><b>Адрес:</b> ${E(o.customer.address || '—')}<br><b>Дата:</b> ${E(o.date)}</p>`];
+  // Общий вид в 3D и чертёж стены с размерами — то, что клиент понимает сразу.
+  const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  if (img) out.push(`<h2>Общий вид</h2><img src="${img}" alt="" style="width:694px;height:430px;display:block;border-radius:8px">`);
+  (o.layout.corner ? [1, 2] : [0]).forEach(n => { const wo = n ? Core.wallOrder(o, n) : o; if (!wo.products.length) return;
+    out.push(`<h2>Чертёж ${n ? 'стены ' + n : 'стены'}</h2><div style="width:694px;height:380px">${planSVG(wo).replace('<svg ', '<svg width="694" height="380" ')}</div>`); });
   o.products.forEach(p => {
     const pr = p.source === 'template' ? p.params : p.fromParams;
     const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г). Корпус: ${E(mat(pr.bodyMaterialID))}. Фасады: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? ' Полок: ' + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? ' Ящиков: ' + pr.drawers + '.' : ''}`

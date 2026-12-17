@@ -233,3 +233,17 @@ test('угол кухни: модули второй стены повёрнут
   assert.ok(s.decor.filter(d => d.role === 'wall').length === 2);
   assert.ok(s.decor.some(d => d.role === 'apron') && s.decor.some(d => d.role === 'shadow'));
 });
+
+test('проверка расстановки: верхний над пеналом и длина стены', () => {
+  const o = Core.newOrder(null, Core.defaultCatalog());
+  o.layout = { ...Core.layoutOf(o), wallLength: 1500 };
+  const pen = Core.templateProduct(o, 'wardrobe'); Object.assign(pen.params, { width: 600, height: 2100 }); pen.name = 'Пенал';
+  const base = Core.templateProduct(o, 'baseCabinet'); Object.assign(base.params, { width: 1000 });
+  const up = Core.templateProduct(o, 'wallCabinet'); Object.assign(up.params, { width: 800 }); up.name = 'Верхний';
+  o.products = [pen, base, up];
+  const w = Core.layoutWarnings(o);
+  assert.ok(w.some(x => /длиннее стены на 100/.test(x)), w.join('; '));
+  assert.ok(w.some(x => /«Верхний» залезает на «Пенал» на 600/.test(x)), w.join('; '));
+  up.gapBefore = 600; o.layout.wallLength = 1600;
+  assert.deepStrictEqual(Core.layoutWarnings(o), []);
+});
