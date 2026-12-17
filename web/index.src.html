@@ -744,6 +744,11 @@ async function copy(text) {
 
 // ---------- отрисовка ----------
 let est = null;
+// Погонные метры: длина нижнего ряда по всем стенам (как считают кухни и шкафы в цене за п. м).
+function runMeters(o) {
+  const walls = o.layout.corner ? [Core.wallOrder(o, 1), Core.wallOrder(o, 2)] : [o];
+  return walls.reduce((a, w) => { const sc = Core.scene(w, { noRoom: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
+}
 // Позиции без цены: итог по ним занижен.
 function priceGaps(e) {
   return [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
@@ -1463,7 +1468,7 @@ function vEst(o) {
     ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost])
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
-    <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div></div>
+    <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
     <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
   ${priceGaps(e).length ? `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><div class="mute">${E(priceGaps(e).join(', '))}</div><div class="bar"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="tab:materials">Ввести цены в заказе</button></div></div>` : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
