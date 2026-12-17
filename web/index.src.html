@@ -154,6 +154,20 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
   .pop.l,.pop.r{left:0;right:0;width:auto;top:auto;bottom:136px;max-height:calc(100% - 136px);border-radius:22px;z-index:6}
   .top .st{display:none}.top h1{font-size:17px}.sumchip{font-size:14px;padding:4px 10px}
 }
+/* Каталог «Мебель» */
+.lib2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 14px}
+.lib2.one{grid-template-columns:1fr}
+.lc{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:6px 6px 10px;border-radius:18px;border:1.5px solid var(--line);background:var(--zone);color:var(--ink);min-height:0}
+.lc img,.lc .noimg{display:block;width:100%;aspect-ratio:36/25;object-fit:contain;border-radius:13px;background:radial-gradient(120% 90% at 50% 100%,#e9dccb,#f8f2e9 70%);margin-bottom:6px}
+.lc .noimg{display:grid;place-items:center;color:var(--acc)}.lc .noimg svg{width:40px;height:40px}
+.lib2.one .lc{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap}.lib2.one .lc .noimg{width:72px;flex:none;margin:0}.lib2.one .lc b{flex:1}.lib2.one .lc small{flex-basis:100%}
+.lc b{font-size:14.5px;line-height:1.2;padding:0 4px}.lc small{color:var(--mute);font-size:12.5px;padding:0 4px;font-weight:400}
+.lc:hover{border-color:var(--acc)}
+.crumb{display:flex;align-items:center;gap:6px;margin:8px 0 6px}.crumb .ghost{display:flex;align-items:center;gap:2px;padding:4px 10px 4px 4px;min-height:36px}.crumb .ghost svg{width:18px;height:18px}.crumb b{font-size:16px}
+.draftbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 8px;padding:8px 14px;background:#fdf0e2;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--acc2)}
+.draftbar span{flex:1}.draftbar .rb{width:46px;height:46px}.draftbar .ok{background:#4f7a3a;border-color:#4f7a3a;color:#fff}.draftbar .no{background:var(--zone);color:var(--warn)}
+.e label.all{font-weight:600;color:var(--acc)}.e .esvg{margin-left:auto}
+td.eg{white-space:nowrap}td.eg .esvg{vertical-align:middle;margin-right:6px}
 /* Окно модуля */
 .modal{position:fixed;inset:0;z-index:20;background:rgba(42,35,29,.38);display:grid;place-items:center;padding:12px}
 .mbox{width:min(96vw,max(62vw,640px),1100px);height:min(88dvh,max(62vh,520px));background:var(--zone);border-radius:24px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(40,25,10,.35);display:flex;flex-direction:column;overflow:hidden}
@@ -247,9 +261,12 @@ const IC = {
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   home: '<path d="M3 11 12 3l9 8M5 9.5V21h14V9.5"/>',
   corner: '<path d="M4 4v16h16"/><path d="M8 4v12h12"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  edge: '<rect x="4" y="7" width="16" height="11" rx="1"/><path d="M3 6.5h18" stroke-width="3.2"/>',
+  sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
-IC.project = IC.scene; IC.add = IC.products; IC.mod = IC.scene; IC.room = IC.wall; IC.orders = IC.list; IC.catalog = IC.book; IC.settings = IC.gear;
+IC.project = IC.scene; IC.add = IC.sofa; IC.mod = IC.scene; IC.room = IC.wall; IC.orders = IC.list; IC.catalog = IC.book; IC.settings = IC.gear;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const TABS = [['client', 'Клиент'], ['materials', 'Цены'], ['project', 'Проект'], ['cut', 'Раскрой'], ['est', 'Смета'], ['docs', 'КП']];
 const SITE = 'https://dmitriy-minyaylo.github.io/mebel-calc/';
@@ -267,7 +284,7 @@ let selInner = null, insPoint = null;
 let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
-let curView = 'iso', planWall = 1, addWall = 1;
+let curView = 'iso', planWall = 1, addWall = 1, libG = null, draft = null, showEdges = false;
 const VIEWS = { front: [0, 0.06], iso: [-0.55, 0.42], top: [0, 1.28] };
 const cur = () => orders.find(o => o.id === curId);
 // Поля справочника и заказа привязываются одним механизмом.
@@ -497,7 +514,7 @@ const actions = {
     orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'room'; selProd = null; picked = null; curView = 'plan'; planWall = 1; render();
   },
   panel: k => { panel = panel === k ? null : k; if (panel && narrow()) { tab = 'project'; renderLPop(); } renderPanel(); },
-  selMod: id => { if (selProd !== id) selInner = null; selProd = id; picked = null; panel = 'mod'; renderPanel(); liveScene(); },
+  selMod: id => { if (draft && draft.id !== id) draft = null; if (selProd !== id) selInner = null; selProd = id; picked = null; panel = 'mod'; renderPanel(); liveScene(); },
   step: (path, d) => {
     const o = cur(); const el = document.getElementById('f-' + path);
     const v = Math.max(0, Math.round(((+getP(o, path) || 0) + (+d)) * 10) / 10);
@@ -575,18 +592,25 @@ const actions = {
     if (k === 'wallCabinet') Object.assign(p.params, { height: L.upperHeight, depth: L.upperDepth });
     if (k === 'baseCabinet') Object.assign(p.params, { height: L.baseHeight, depth: L.baseDepth });
     if (L.corner && addWall === 2) p.wall = 2;
-    o.products.push(p); selProd = p.id; picked = null; panel = 'mod'; if (L.corner) planWall = addWall; touch(o); render(); toast('Добавлено: ' + t + '. Задайте свои размеры');
+    o.products.push(p); selProd = p.id; picked = null; panel = 'mod'; draft = { id: p.id, snap: null }; if (L.corner) planWall = addWall; touch(o); render(); toast('Добавлено: ' + t + '. Задайте свои размеры');
   },
   addTpl: k => { const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал'); const p = Core.templateProduct(o, k); o.products.push(p); selProd = p.id; panel = 'mod'; touch(o); render(); },
   addManual: () => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
-    o.products.push({ id: Core.uid(), name: 'Изделие', source: 'manual', quantity: 1, hardware: [],
-      parts: [{ id: Core.uid(), name: 'Деталь', role: 'other', length: 600, width: 400, quantity: 1, materialID: o.materials[0].id, edges: Core.edges() }] });
-    selProd = o.products[o.products.length - 1].id; panel = 'mod'; touch(o); render();
+    // Стартовый корпус из деталей с положением: его видно в 3D, дальше правите как угодно.
+    const m = o.materials[0], t = +m.thickness || 16, W = 600, H = 720, D = 560, id = () => Core.uid();
+    const part = (name, L, Wd, pos) => ({ id: id(), name, role: 'other', length: L, width: Wd, quantity: 1, materialID: m.id, edges: Core.edges(), pos });
+    const p = { id: id(), name: 'Своё изделие (детали)', source: 'manual', quantity: 1, hardware: [], parts: [
+      part('Бок левый', H, D, { o: 'v', x: 0, y: 0, z: 0 }), part('Бок правый', H, D, { o: 'v', x: W - t, y: 0, z: 0 }),
+      part('Дно', W - 2 * t, D, { o: 'h', x: t, y: 0, z: 0 }), part('Крышка', W - 2 * t, D, { o: 'h', x: t, y: H - t, z: 0 }),
+      part('Полка', W - 2 * t, D - 20, { o: 'h', x: t, y: Math.round(H / 2), z: 0 })] };
+    if (o.layout.corner && addWall === 2) p.wall = 2;
+    o.products.push(p); selProd = p.id; picked = null; draft = { id: p.id, snap: null }; panel = 'mod'; libG = null; if (curView === 'plan' || curView === 'mod') curView = 'iso'; touch(o); render();
+    toast('Детали можно менять, добавлять и двигать: положение X, Y, Z в мм');
   },
-  delProd: i => { const o = cur(), p = o.products[i]; if (!p) return; o.products.splice(i, 1); if (selProd === p.id) selProd = null; picked = null; if (panel === 'mod') panel = 'list'; touch(o); render(); toast('Удалено: ' + p.name + '. Вернуть: кнопка ↶ или Ctrl+Z'); },
-  editProd: id => { selProd = id; selInner = null; picked = null; panel = 'mod'; if (narrow()) { tab = 'project'; renderLPop(); } renderPanel(); liveScene(); },
-  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); selProd = p.id; touch(o); render(); },
+  delProd: i => { const o = cur(), p = o.products[i]; if (!p) return; o.products.splice(i, 1); if (selProd === p.id) selProd = null; if (draft && draft.id === p.id) draft = null; picked = null; if (panel === 'mod') panel = 'list'; touch(o); render(); toast('Удалено: ' + p.name + '. Вернуть: кнопка ↶ или Ctrl+Z'); },
+  editProd: id => { const o0 = cur(), p0 = o0.products.find(x => x.id === id); draft = p0 ? { id, snap: JSON.stringify(p0) } : null; selProd = id; selInner = null; picked = null; panel = 'mod'; if (narrow()) { tab = 'project'; renderLPop(); } renderPanel(); liveScene(); },
+  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); selProd = p.id; if (draft) draft = null; touch(o); render(); },
   toManual: i => {
     const o = cur(), p = o.products[i];
     const b = Core.buildTemplate(p.params, o);
@@ -598,7 +622,7 @@ const actions = {
     p.source = 'template'; p.params = p.params || p.fromParams || Core.templateProduct(o).params; p.parts = []; p.hardware = [];
     touch(o); render();
   }),
-  addPart: i => { const o = cur(), p = o.products[i]; const last = p.parts[p.parts.length - 1]; p.parts.push({ id: Core.uid(), name: 'Деталь', role: 'other', length: 600, width: 400, quantity: 1, materialID: last ? last.materialID : o.materials[0].id, edges: Core.edges() }); touch(o); render(); },
+  addPart: i => { const o = cur(), p = o.products[i]; const last = p.parts[p.parts.length - 1]; const top = Math.max(0, ...p.parts.flatMap(d => Core.partGeo(d, o)).map(g => g.y + g.dy)); p.parts.push({ id: Core.uid(), name: 'Деталь', role: 'other', length: 600, width: 400, quantity: 1, materialID: last ? last.materialID : o.materials[0].id, edges: Core.edges(), pos: { o: 'h', x: 0, y: Math.round(top), z: 0 } }); touch(o); render(); },
   delPart: (i, j) => { const o = cur(); o.products[i].parts.splice(j, 1); touch(o); render(); },
   addHw: i => { const o = cur(); (o.products[i].hardware ||= []).push({ kind: 'other', name: 'Фурнитура', quantity: 1, unitPrice: 0 }); touch(o); render(); },
   delHw: (i, j) => { const o = cur(); o.products[i].hardware.splice(j, 1); touch(o); render(); },
@@ -606,6 +630,30 @@ const actions = {
   facades: () => { noFacades = !noFacades; render(); },
   openDoors: () => { openDoors = !openDoors; render(); },
   dims: () => { showDims = !showDims; render(); },
+  edges: () => { showEdges = !showEdges; if (showEdges && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showEdges) toast('Оранжевым отмечены кромленые стороны деталей'); },
+  libG: k => { libG = k || null; renderPanel(); const pb = document.querySelector('#rpop .pb'); if (pb) pb.scrollTop = 0; },
+  useSet: (gi, i) => {
+    const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
+    const set = SETS[gi].items[i];
+    const go = () => { const t = setOrder(o, set); o.layout = t.layout; o.products = t.products; selProd = null; picked = null; draft = null; panel = null; planWall = 1; curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; touch(o); render(); toast(`«${set.n}» в заказе. Править модули: «Список» → ✎. Вернуть как было: ↶`); };
+    o.products.length ? ask(`Заменить модули заказа набором «${set.n}»? Вернуть как было можно кнопкой ↶.`, 'Заменить', go) : go();
+  },
+  addCustom: () => {
+    const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
+    const p = Core.templateProduct(o, 'wardrobe');
+    Object.assign(p.params, { width: 800, height: 2000, depth: 500, shelves: 0, doors: 0, drawers: 0, plinthHeight: 70, inner: { partitions: [], shelves: [], rods: [] } });
+    p.name = 'Своё изделие'; if (o.layout.corner && addWall === 2) p.wall = 2;
+    o.products.push(p); selProd = p.id; selInner = null; insPoint = null; picked = null; draft = { id: p.id, snap: null }; panel = 'mod'; curView = 'mod'; libG = null;
+    touch(o); render(); toast('Задайте размеры. Касание чертежа ставит точку, затем «+ Стойка», «+ Полка», «+ Штанга»');
+  },
+  draftOk: () => { draft = null; panel = null; insPoint = null; if (curView === 'plan' || curView === 'mod') { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; } render(); toast('Применено'); },
+  draftNo: () => {
+    const o = cur(); if (!draft) return; const i = o.products.findIndex(x => x.id === draft.id);
+    if (i >= 0) { if (draft.snap) o.products[i] = JSON.parse(draft.snap); else { o.products.splice(i, 1); selProd = null; } }
+    draft = null; panel = null; insPoint = null; selInner = null; touch(o); render(); toast(i >= 0 && !o.products.some(x => x.id === selProd) ? 'Изделие не добавлено' : 'Изменения отменены');
+  },
+  noTop: v => { const o = cur(); o.layout.noTop = +v === 1; touch(o); render(); },
+  manKind: (i, k) => { const o = cur(), p = o.products[i]; if (k === 'wall') p.kind = 'wallCabinet'; else delete p.kind; touch(o); render(); },
   view: k => { if (k !== 'plan') { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; } curView = k; render(); },
   zoom: d => { if (d === 'reset') { view.yaw = -0.55; view.pitch = 0.42; view.zoom = 1; } else view.zoom = Math.max(0.5, Math.min(5, view.zoom * (d === 'in' ? 1.25 : 0.8))); if (scn && scn.draw) scn.draw(); },
   unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); renderPanel(); },
@@ -631,6 +679,7 @@ document.addEventListener('change', e => {
   const el = e.target.closest('[data-edge]'); if (!el) return;
   const [i, j, side] = el.dataset.edge.split(':'); const o = cur(); const p = o.products[+i].parts[+j];
   if (side === 'band') { p.edgeBand = el.value || null; ['l1', 'l2', 'w1', 'w2'].forEach(s => { if (p.edges[s]) p.edges[s] = p.edgeBand; }); }
+  else if (side === 'all') p.edges = Core.allEdges(el.checked ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null);
   else p.edges[side] = el.checked ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null;
   touch(o); setTimeout(render, 0);
 });
@@ -831,6 +880,99 @@ function renderCatalog() {
 const matOpts = (o, none) => (none ? [['', 'нет']] : []).concat(o.materials.map(m => [m.id, m.name]));
 const edgeOpts = (o) => [['', 'без кромки']].concat(o.edgeBands.map(b => [b.id, b.name]));
 
+// ---------- каталог «Мебель»: группы готовых наборов ----------
+// Модуль набора: [тип, ширина, параметры]. b — тумба, w — верхний/навесной, p — пенал или шкаф, k — шкаф-купе.
+const KU = (W, H, parts, shelves = [], rods = []) => ({ partitions: parts.map(x => ({ x, y0: null, y1: null })), shelves: shelves.map(([x, y]) => ({ x, y })), rods: rods.map(([x, y]) => ({ x, y })) });
+const SETS = [
+  { k: 'kitchen', t: 'Кухни', items: [
+    { n: 'Прямая 2,4 м', d: 'мойка, ящики, 3 верхних', L: { wallLength: 2400 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['w', 800], ['w', 800], ['w', 800]] },
+    { n: 'Прямая 3 м с пеналом', d: 'пенал под технику в конце ряда', L: { wallLength: 3000 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
+    { n: 'Угловая 2,8 × 1,8 м', d: 'угловая тумба с глухой частью', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 600], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['b', 600, { wall: 2 }], ['w', 800, { wall: 2 }], ['w', 700, { wall: 2 }]] },
+    { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 600], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['p', 600, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2 }]] },
+    { n: 'Мини-кухня 1,8 м', d: 'для студии или дачи', L: { wallLength: 1800 }, m: [['b', 600, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600], ['w', 600], ['w', 600], ['w', 600]] },
+    { n: 'Без верхних, 3 м', d: 'только тумбы и фартук', L: { wallLength: 3000 }, m: [['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600, { drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }]] },
+    { n: 'С двумя пеналами, 3,6 м', d: 'встроенная техника в пеналах', L: { wallLength: 3600 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
+    { n: 'Угловая 3,2 × 2,4 м', d: 'большая Г-образная', L: { corner: true, wallLength: 3200, wall2Length: 2400 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 800], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['b', 600, { wall: 2 }], ['b', 600, { doors: 1, wall: 2 }], ['w', 800, { wall: 2 }], ['w', 800, { wall: 2 }], ['w', 500, { doors: 1, wall: 2 }]] }
+  ] },
+  { k: 'kupe', t: 'Шкафы-купе', items: [
+    { n: 'Купе 1500, 2 двери', d: 'штанга и полки', L: { wallLength: 1500, noTop: true }, m: [['k', 1500, { doors: 2, inner: KU(1500, 2400, [734], [[1100, 400], [1100, 750], [1100, 1100], [1100, 1450], [300, 2000], [1100, 2000]], [[300, 1850]]) }]] },
+    { n: 'Купе 1800, 2 двери', d: 'узкая секция полок', L: { wallLength: 1800, noTop: true }, m: [['k', 1800, { doors: 2, inner: KU(1800, 2400, [600], [[300, 400], [300, 750], [300, 1100], [300, 1450], [300, 2000], [1200, 2000]], [[1200, 1850]]) }]] },
+    { n: 'Купе 2400, 3 двери', d: 'две штанги, полки в центре', L: { wallLength: 2400, noTop: true }, m: [['k', 2400, { doors: 3, inner: KU(2400, 2400, [792, 1592], [[1200, 400], [1200, 750], [1200, 1100], [1200, 1450], [400, 2000], [1200, 2000], [2000, 2000]], [[400, 1850], [2000, 1850]]) }]] },
+    { n: 'Купе 2000 с обувью', d: 'обувные полки внизу', L: { wallLength: 2000, noTop: true }, m: [['k', 2000, { doors: 2, inner: KU(2000, 2400, [992], [[500, 220], [500, 420], [500, 2000], [1500, 450], [1500, 800], [1500, 1150], [1500, 1500], [1500, 2000]], [[500, 1850]]) }]] },
+    { n: 'Купе 1200 в прихожую', d: 'штанга и полка для обуви', L: { wallLength: 1200, noTop: true }, m: [['k', 1200, { doors: 2, inner: KU(1200, 2400, [], [[600, 300], [600, 2000]], [[600, 1850]]) }]] },
+    { n: 'Купе 2700, 3 двери', d: 'двойная штанга для рубашек', L: { wallLength: 2700, noTop: true }, m: [['k', 2700, { doors: 3, inner: KU(2700, 2400, [892, 1792], [[1350, 450], [1350, 800], [1350, 1150], [1350, 1500], [450, 2000], [1350, 2000], [2250, 2000]], [[450, 1850], [2250, 1850], [2250, 950]]) }]] },
+    { n: 'Купе 3000, 3 двери', d: 'большая гардеробная', L: { wallLength: 3000, noTop: true }, m: [['k', 3000, { doors: 3, inner: KU(3000, 2400, [992, 1992], [[1500, 300], [1500, 650], [1500, 1000], [1500, 1350], [1500, 1700], [500, 2000], [1500, 2000], [2500, 2000], [2500, 300]], [[500, 1850], [2500, 1850]]) }]] },
+    { n: 'Купе 1600 под потолок', d: 'высота 2600, антресоль', L: { wallLength: 1600, wallHeight: 2650, noTop: true }, m: [['k', 1600, { doors: 2, height: 2600, inner: KU(1600, 2600, [792], [[400, 2150], [1200, 400], [1200, 750], [1200, 1100], [1200, 1450], [1200, 1800], [1200, 2150]], [[400, 1950]]) }]] }
+  ] },
+  { k: 'shkaf', t: 'Распашные шкафы и пеналы', items: [
+    { n: 'Шкаф 2 двери', d: '1000 мм, полки', L: { wallLength: 1000, noTop: true }, m: [['p', 1000, { doors: 2 }]] },
+    { n: 'Шкаф 3 двери', d: '1500 мм, полки', L: { wallLength: 1500, noTop: true }, m: [['p', 1500, { doors: 3 }]] },
+    { n: 'Шкаф 4 двери', d: '2000 мм, штанга и полки', L: { wallLength: 2000, noTop: true }, m: [['p', 2000, { doors: 4, inner: KU(2000, 2200, [992], [[500, 1850], [1500, 400], [1500, 750], [1500, 1100], [1500, 1450], [1500, 1850]], [[500, 1700]]) }]] },
+    { n: 'Шкаф с ящиками', d: '2 двери и 2 ящика', L: { wallLength: 1000, noTop: true }, m: [['p', 1000, { doors: 2, drawers: 2, shelves: 3 }]] },
+    { n: 'Пенал 400', d: 'узкий, 1 дверь', L: { wallLength: 400, noTop: true }, m: [['p', 400, { doors: 1, depth: 450, height: 2100 }]] },
+    { n: 'Шкаф и два пенала', d: '450 + 1000 + 450', L: { wallLength: 1900, noTop: true }, m: [['p', 450, { doors: 1 }], ['p', 1000, { doors: 2 }], ['p', 450, { doors: 1 }]] },
+    { n: 'Шкаф с антресолью', d: 'антресоль 500 мм сверху', L: { wallLength: 1000, noTop: true }, top: 2000, m: [['p', 1000, { doors: 2, height: 2000 }], ['w', 1000, { height: 500, depth: 580, doors: 2, shelves: 0 }]] },
+    { n: 'Гардероб из трёх шкафов', d: '3 × 800, штанги и полки', L: { wallLength: 2400, noTop: true }, m: [['p', 800, { doors: 2, inner: KU(800, 2200, [], [[400, 1850]], [[400, 1700]]) }], ['p', 800, { doors: 2 }], ['p', 800, { doors: 2, inner: KU(800, 2200, [], [[400, 1850]], [[400, 1700]]) }]] }
+  ] },
+  { k: 'hall', t: 'Прихожие', items: [
+    { n: 'Шкаф и обувница', d: 'с навесной полкой', L: { wallLength: 1800, noTop: true }, top: 1750, m: [['p', 1000, { doors: 2, depth: 450, inner: KU(1000, 2200, [], [[500, 1850]], [[500, 1700]]) }], ['b', 800, { height: 500, depth: 350, doors: 2 }], ['w', 800, { height: 350, doors: 2, shelves: 0, gapBefore: 1000 }]] },
+    { n: 'Узкая прихожая', d: 'шкаф 600 и тумба', L: { wallLength: 1200, noTop: true }, m: [['p', 600, { doors: 1, depth: 400 }], ['b', 600, { height: 450, depth: 350, drawers: 2, doors: 0, shelves: 0 }]] },
+    { n: 'Купе и тумба', d: 'купе 1500 + обувница', L: { wallLength: 2100, noTop: true }, m: [['k', 1500, { doors: 2, depth: 450, inner: KU(1500, 2400, [734], [[1100, 400], [1100, 800], [1100, 1200], [300, 2000], [1100, 2000]], [[300, 1850]]) }], ['b', 600, { height: 500, depth: 350, doors: 2 }]] },
+    { n: 'Две колонны и ниша', d: 'открытая секция для одежды', L: { wallLength: 2000, noTop: true }, m: [['p', 500, { doors: 1, depth: 400 }], ['p', 1000, { doors: 0, depth: 400, shelves: 0, inner: KU(1000, 2200, [], [[500, 1800], [500, 400]], [[500, 1650]]) }], ['p', 500, { doors: 1, depth: 400 }]] },
+    { n: 'Обувница и антресоль', d: 'для маленькой прихожей', L: { wallLength: 1000, noTop: true }, top: 1900, m: [['b', 1000, { height: 800, depth: 300, doors: 2, shelves: 2 }], ['w', 1000, { height: 400, depth: 350, doors: 2, shelves: 0 }]] },
+    { n: 'Шкаф, пенал, обувница', d: '800 + 400 + 800', L: { wallLength: 2000, noTop: true }, m: [['p', 800, { doors: 2, depth: 450 }], ['p', 400, { doors: 1, depth: 450 }], ['b', 800, { height: 500, depth: 350, doors: 2 }]] },
+    { n: 'Мини-прихожая', d: 'обувница и навесной шкафчик', L: { wallLength: 600, noTop: true }, top: 1600, m: [['b', 600, { height: 500, depth: 350, doors: 2 }], ['w', 600, { height: 400, depth: 250, doors: 1, shelves: 1 }]] },
+    { n: 'Прихожая 2,4 м', d: 'шкаф, тумба и пенал', L: { wallLength: 2400, noTop: true }, m: [['p', 1200, { doors: 2, depth: 500, inner: KU(1200, 2200, [], [[600, 1850]], [[600, 1700]]) }], ['b', 800, { height: 500, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['p', 400, { doors: 1, depth: 400 }]] }
+  ] },
+  { k: 'tv', t: 'ТВ-зоны', items: [
+    { n: 'ТВ-тумба и полки', d: 'тумба 1800 и 2 навесных', L: { wallLength: 1800, noTop: true }, top: 1500, m: [['b', 600, { height: 450, depth: 400 }], ['b', 600, { height: 450, depth: 400, drawers: 1, doors: 0, shelves: 0 }], ['b', 600, { height: 450, depth: 400 }], ['w', 600, { height: 350, doors: 1, shelves: 0 }], ['w', 600, { height: 350, doors: 1, shelves: 0, gapBefore: 600 }]] },
+    { n: 'Стенка с пеналами', d: 'пенал + тумба + пенал', L: { wallLength: 2700, noTop: true }, m: [['p', 450, { doors: 1, depth: 400, height: 2000 }], ['b', 900, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['b', 900, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['p', 450, { doors: 1, depth: 400, height: 2000 }]] },
+    { n: 'Длинная низкая тумба', d: '2400 мм, 4 дверцы', L: { wallLength: 2400, noTop: true }, top: 1450, m: [['b', 600, { height: 400, depth: 400, doors: 1 }], ['b', 600, { height: 400, depth: 400, doors: 1 }], ['b', 600, { height: 400, depth: 400, doors: 1 }], ['b', 600, { height: 400, depth: 400, doors: 1 }], ['w', 800, { height: 300, depth: 250, doors: 0, shelves: 0 }], ['w', 800, { height: 300, depth: 250, doors: 0, shelves: 0, gapBefore: 800 }]] },
+    { n: 'Шкафы по бокам', d: 'шкаф + тумба + шкаф', L: { wallLength: 2400, noTop: true }, m: [['p', 600, { doors: 1, depth: 450 }], ['b', 600, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['p', 600, { doors: 1, depth: 450 }]] },
+    { n: 'Минимализм', d: 'тумба 1600 с ящиками', L: { wallLength: 1600, noTop: true }, m: [['b', 800, { height: 400, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 800, { height: 400, depth: 400, drawers: 2, doors: 0, shelves: 0 }]] },
+    { n: 'Тумба и два пенала', d: '400 + 1200 + 400', L: { wallLength: 2000, noTop: true }, m: [['p', 400, { doors: 1, depth: 400, height: 1800 }], ['b', 600, { height: 450, depth: 400 }], ['b', 600, { height: 450, depth: 400 }], ['p', 400, { doors: 1, depth: 400, height: 1800 }]] },
+    { n: 'Угловая ТВ-зона', d: 'тумбы на двух стенах', L: { corner: true, wallLength: 1800, wall2Length: 1400, noTop: true, baseDepth: 400 }, m: [['b', 600, { height: 450, depth: 400 }], ['b', 600, { height: 450, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { height: 450, depth: 400 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2 }]] }
+  ] },
+  { k: 'komod', t: 'Комоды и тумбы', items: [
+    { n: 'Комод 800, 4 ящика', d: 'высота 900', L: { wallLength: 800, noTop: true }, m: [['b', 800, { height: 900, depth: 450, drawers: 4, doors: 0, shelves: 0 }]] },
+    { n: 'Комод 1200', d: '2 × 3 ящика', L: { wallLength: 1200, noTop: true }, m: [['b', 600, { height: 850, depth: 450, drawers: 3, doors: 0, shelves: 0 }], ['b', 600, { height: 850, depth: 450, drawers: 3, doors: 0, shelves: 0 }]] },
+    { n: 'Пара прикроватных', d: '2 × 450, по 2 ящика', L: { wallLength: 900, noTop: true }, m: [['b', 450, { height: 500, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 450, { height: 500, depth: 400, drawers: 2, doors: 0, shelves: 0 }]] },
+    { n: 'Тумба с дверями', d: '1000 мм, 2 двери', L: { wallLength: 1000, noTop: true }, m: [['b', 1000, { height: 800, depth: 450, doors: 2 }]] },
+    { n: 'Комод и пенал', d: '900 + 400', L: { wallLength: 1300, noTop: true }, m: [['b', 900, { height: 900, depth: 450, drawers: 4, doors: 0, shelves: 0 }], ['p', 400, { doors: 1, depth: 450, height: 1800 }]] },
+    { n: 'Широкий комод 1600', d: '2 × 4 ящика', L: { wallLength: 1600, noTop: true }, m: [['b', 800, { height: 800, depth: 450, drawers: 4, doors: 0, shelves: 0 }], ['b', 800, { height: 800, depth: 450, drawers: 4, doors: 0, shelves: 0 }]] },
+    { n: 'Тумба с ящиком и дверями', d: '900 мм', L: { wallLength: 900, noTop: true }, m: [['b', 900, { height: 900, depth: 450, doors: 2, drawers: 1 }]] },
+    { n: 'Пеленальный комод', d: '1000 мм, 3 ящика', L: { wallLength: 1000, noTop: true }, m: [['b', 1000, { height: 950, depth: 500, drawers: 3, doors: 0, shelves: 0 }]] }
+  ] }
+];
+// Набор → модули заказа. Высоты и глубины по умолчанию — из стены заказа.
+function setProducts(o, set, L) {
+  return set.m.map(([c, w, x = {}]) => {
+    const kind = c === 'b' ? 'baseCabinet' : c === 'w' ? 'wallCabinet' : 'wardrobe';
+    const p = Core.templateProduct(o, kind), q = p.params;
+    if (kind === 'baseCabinet') Object.assign(q, { height: L.baseHeight, depth: L.baseDepth, doors: 2, shelves: 1, drawers: 0 });
+    if (kind === 'wallCabinet') Object.assign(q, { height: L.upperHeight, depth: L.upperDepth, doors: 2, shelves: 1, drawers: 0 });
+    if (c === 'p') Object.assign(q, { height: 2200, depth: 580, shelves: 4, doors: 2, plinthHeight: 70 });
+    if (c === 'k') Object.assign(q, { height: 2400, depth: 600, shelves: 0, doors: 2, doorType: 'sliding', plinthHeight: 80 });
+    const { wall, gapBefore, ...rest } = x;
+    Object.assign(q, { width: w }, JSON.parse(JSON.stringify(rest)));
+    if (q.sink) q.sink = true;
+    p.name = c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
+    if (gapBefore) p.gapBefore = gapBefore;
+    if (wall === 2) p.wall = 2;
+    return p;
+  });
+}
+function setLayout(o, set) {
+  const L = { ...Core.layoutOf(o), corner: false, noTop: false, wallHeight: 2700, upperGap: 650, start: o.layout.start || 'left', ...set.L };
+  return L;
+}
+function setOrder(o, set) {
+  const L = setLayout(o, set), t = { ...o, layout: L, products: [] };
+  t.products = setProducts(t, set, L);
+  if (set.top) { const y0 = Core.upperY({ ...t, layout: { ...L, upperGap: 0 } }); L.upperGap = set.top - y0; }
+  return t;
+}
+
 const PRESETS = [
   ['Шкаф, 2 двери', 'wardrobe', { width: 1000, height: 2200, depth: 580, shelves: 4, doors: 2, drawers: 0, plinthHeight: 70 }],
   ['Шкаф, 3 двери', 'wardrobe', { width: 1500, height: 2200, depth: 580, shelves: 4, doors: 3, drawers: 0, plinthHeight: 70 }],
@@ -856,14 +998,14 @@ function presetIcon(kind, pr) {
 // ---------- экран «Проект»: визуализация + боковая панель ----------
 // Слева — организационное (клиент, цены, раскрой, смета, КП), справа — построение и всё про модули.
 const LPOPS = [['client', 'Клиент', 'Клиент и сроки'], ['materials', 'Цены', 'Материалы и цены'], ['cut', 'Раскрой', 'Раскрой листов'], ['est', 'Смета', 'Смета и цена'], ['docs', 'КП', 'КП, PDF и Базис']];
-const RPOPS = [['room', 'Стена', 'Стена и угол'], ['add', 'Модули', 'Добавить модуль'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
+const RPOPS = [['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
 const narrow = () => innerWidth < 760;
 const planOrder = o => o.layout.corner ? Core.wallOrder(o, planWall) : o;
 const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}" data-k="${k}" aria-pressed="${on}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.scene}</svg>${t}</button>`;
 function railL() { return LPOPS.map(([k, t]) => railBtn('tab:' + k, k, t, tab === k)).join(''); }
 function railR() {
   return RPOPS.map(([k, t]) => railBtn('panel:' + k, k, t, panel === k)).join('') + '<span class="sep"></span>' +
-    railBtn('openDoors', 'open', 'Открыть', openDoors, 'tg') + railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg');
+    railBtn('openDoors', 'open', 'Открыть', openDoors, 'tg') + railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg') + railBtn('edges', 'edge', 'Кромка', showEdges, 'tg');
 }
 function popHtml(side, k, title, body) {
   return `<section class="pop ${side}" aria-label="${E(title)}"><div class="ph"><b>${E(title)}</b><button class="rb" data-a="${side === 'l' ? 'tab' : 'panel'}:${k}" aria-label="Закрыть окно">${ic('x')}</button></div><div class="pb">${body}</div></section>`;
@@ -908,6 +1050,7 @@ function vRoom(o) {
     ${L.corner ? `<p class="mute" style="margin:0 0 8px">Стена 2 примыкает к стене 1 ${L.start === 'right' ? 'справа' : 'слева'} под 90°. Модули стены 2 встают от угла; в углу ставьте угловую тумбу с глухой частью.</p>
     <div class="grid">${stp(q + 'wall2Length', 'Стена 2, мм', o, 50)}</div>` : ''}
     <h3>Нижние тумбы</h3>
+    <div class="chips"><button aria-pressed="${!L.noTop}" data-a="noTop:0">Со столешницей (кухня)</button><button aria-pressed="${!!L.noTop}" data-a="noTop:1">Без столешницы</button></div>
     <div class="grid">${stp(q + 'legs', 'Цоколь, мм', o, 10)}${stp(q + 'countertop', 'Столешница, мм', o, 2)}${stp(q + 'baseHeight', 'Высота корпуса, мм', o, 10)}${stp(q + 'baseDepth', 'Глубина, мм', o, 10)}</div>
     <div class="bar"><button class="ghost" data-a="applyRow:baseCabinet">Применить ко всем тумбам</button></div>
     <h3>Верхние модули</h3>
@@ -933,11 +1076,48 @@ function roomInfo(o) {
     (top > +L.wallHeight ? `<div class="warn">Верхние выше потолка на ${num(top - L.wallHeight)} мм</div>` : `<div style="display:flex;justify-content:space-between"><span>До потолка над верхними</span><b>${num(L.wallHeight - top)} мм</b></div>`);
 }
 function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); }
+// Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
+const thumbCache = new Map(); let thumbCv = null;
+function thumbOf(key, ord) {
+  if (thumbCache.has(key)) return thumbCache.get(key);
+  if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); thumbCv.style.cssText = 'position:fixed;left:-3000px;top:0;width:360px;height:250px'; document.body.appendChild(thumbCv); }
+  let url = '';
+  try {
+    const sc = Core.scene(ord, { noRoom: true });
+    const boxes = sc.items.concat(sc.decor).filter(b => b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && !(b.role === 'shadow' && b.dy > 2));
+    const was = showEdges; showEdges = false; draw3d(thumbCv, boxes, { yaw: -0.5, pitch: 0.3, zoom: 1.28 }); showEdges = was;
+    url = thumbCv.toDataURL('image/png');
+  } catch (e) { url = ''; }
+  thumbCache.set(key, url); return url;
+}
+function presetOrder(o, i) {
+  const [t, k, pr] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
+  Object.assign(p.params, pr); p.name = t;
+  if (k === 'wallCabinet') Object.assign(p.params, { height: L.upperHeight, depth: L.upperDepth });
+  if (k === 'baseCabinet') Object.assign(p.params, { height: L.baseHeight, depth: L.baseDepth });
+  return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet', wallLength: pr.width }, products: [p] };
+}
+const libImg = (url, alt) => url ? `<img src="${url}" alt="${E(alt)}">` : `<span class="noimg">${ic('scene')}</span>`;
 function vAdd(o) {
-  return `${o.layout.corner ? `<span class="fl" style="margin-top:10px">На какую стену</span><div class="chips">${[1, 2].map(n => `<button data-a="addWall:${n}" aria-pressed="${addWall === n}">Стена ${n}</button>`).join('')}</div>` : ''}
-  <p class="mute" style="margin-top:${o.layout.corner ? 0 : 12}px">Модуль встаёт следующим за предыдущим на этой стене. Высота и глубина берутся из окна «Стена», ширину задаёте свою.</p>
-  <div class="lib">${PRESETS.map(([t, k, pr], i) => `<button data-a="addPreset:${i}">${presetIcon(k, pr)}<span><b>${E(t)}</b><small>${pr.width} мм</small></span></button>`).join('')}
-    <button data-a="addManual"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 10h24M8 18h24M8 26h16M8 34h12" stroke="currentColor" stroke-width="1.8" fill="none"/></svg><span><b>Деталями вручную</b><small>свой список</small></span></button></div>`;
+  const ck = o.materials.map(m => m.color).join(), L = o.layout;
+  const wallChips = L.corner ? `<span class="fl" style="margin-top:10px">На какую стену</span><div class="chips">${[1, 2].map(n => `<button data-a="addWall:${n}" aria-pressed="${addWall === n}">Стена ${n}</button>`).join('')}</div>` : '';
+  if (!libG) {
+    const cards = [['mods', 'Отдельные модули', PRESETS.length + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1))]]
+      .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', thumbOf(`set:${gi}:0:${ck}`, setOrder(o, g.items[0]))]));
+    return `<p class="mute" style="margin:12px 0 10px">Выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
+      <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${libImg(img, t)}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
+      <button class="lc" data-a="libG:own"><span class="noimg own">${ic('edit')}</span><b>Своё изделие</b><small>нестандарт: по размерам или деталями</small></button></div>`;
+  }
+  const g = SETS.findIndex(x => x.k === libG);
+  const title = libG === 'mods' ? 'Отдельные модули' : libG === 'own' ? 'Своё изделие' : SETS[g].t;
+  const crumb = `<div class="crumb"><button class="ghost" data-a="libG:">${ic('left')} Мебель</button><b>${E(title)}</b></div>`;
+  if (libG === 'own') return crumb + wallChips + `<div class="lib2 one">
+    <button class="lc" data-a="addCustom"><span class="noimg own">${ic('products')}</span><b>По размерам</b><small>Корпус любой ширины, высоты и глубины. Стойки, полки и штанги ставите на чертеже, двери и ящики числом.</small></button>
+    <button class="lc" data-a="addManual"><span class="noimg own">${ic('list')}</span><b>Деталями</b><small>Любая конструкция: каждая деталь со своим размером, материалом, кромкой и положением.</small></button></div>
+    <p class="mute">Пока рисуете, изделие видно на чертеже и в 3D. Вверху окна «Модуль» кнопки ✓ применить и ✕ отменить.</p>`;
+  if (libG === 'mods') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">Модуль встаёт следующим за предыдущим на этой стене. Высота и глубина берутся из окна «Стена».</p>
+    <div class="lib2">${PRESETS.map(([t, k, pr], i) => `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}`, presetOrder(o, i)), t)}<b>${E(t)}</b><small>${pr.width} мм</small></button>`).join('')}</div>`;
+  return crumb + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg(thumbOf(`set:${g}:${i}:${ck}`, setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small></button>`).join('')}</div>`;
 }
 function modCodes(o) {
   const codes = {}; let nb = 0, nu = 0;
@@ -955,7 +1135,8 @@ function vList(o) {
 function vMod(o) {
   const i = o.products.findIndex(p => p.id === selProd);
   if (i < 0) return `<p class="mute" style="margin-top:0">Коснитесь модуля на чертеже или в 3D, либо выберите его в «Списке».</p>${o.products.length ? vList(o) : ''}`;
-  return `${pickCard(o)}${vProduct(o, o.products[i], i)}`;
+  const bar = draft && draft.id === o.products[i].id ? `<div class="draftbar"><span>Изменения сразу видны на чертеже и в 3D</span><button class="rb no" data-a="draftNo" aria-label="Отменить изменения" title="Отменить">${ic('x')}</button><button class="rb ok" data-a="draftOk" aria-label="Применить" title="Применить">${ic('ok')}</button></div>` : '';
+  return `${bar}${pickCard(o)}${vProduct(o, o.products[i], i)}`;
 }
 function liveScene() {
   const o = cur(); if (!o) return;
@@ -1102,6 +1283,8 @@ function vProduct(o, p, i) {
       ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
       ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
       ${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
+      <div style="grid-column:1/-1">${chk(q + 'bodyEdgeAll', 'Кромка корпуса со всех сторон (иначе только передний торец)', o)}</div>
+      ${stp(`products.${i}.gapBefore`, 'Отступ перед модулем, мм', o, 10)}
     </div>
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
@@ -1109,15 +1292,19 @@ function vProduct(o, p, i) {
     ${partsTable(o, built.parts)}${hwTable(built.hardware, o)}
     ${extraHw(o, p, i)}`;
   } else {
-    body = `${p.parts.map((d, j) => {
+    body = `<span class="fl">Где стоит</span><div class="chips"><button aria-pressed="${p.kind !== 'wallCabinet'}" data-a="manKind:${i}:floor">На полу</button><button aria-pressed="${p.kind === 'wallCabinet'}" data-a="manKind:${i}:wall">Навесное</button></div>
+      <p class="mute" style="margin:0 0 6px">Положение детали — от левого нижнего заднего угла изделия. Включите «Кромка» справа, чтобы видеть кромку в 3D.</p>${p.parts.map((d, j) => {
         const q = `products.${i}.parts.${j}.`;
         const band = d.edgeBand || ['l1', 'l2', 'w1', 'w2'].map(s => d.edges[s]).find(Boolean) || '';
+        if (!d.pos) d.pos = { o: 'h', x: 0, y: j * 100, z: 0 };
         return `<div class="pc"><div class="grid">
           <div style="grid-column:span 2">${inp(q + 'name', 'Деталь', o)}</div>
           ${inp(q + 'length', 'Длина, мм', o, 'number')}${inp(q + 'width', 'Ширина, мм', o, 'number')}${inp(q + 'quantity', 'Кол-во', o, 'number')}
           ${sel(q + 'materialID', 'Материал', o, matOpts(o))}
           <label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>
-          <div class="e">${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}</div>
+          <div class="e"><label class="all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}>Все</label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}${edgeSvg(d, 70)}</div>
+          ${sel(q + 'pos.o', 'Положение', o, [['v', 'Вертикально: бок, стойка'], ['h', 'Горизонтально: дно, полка'], ['f', 'Фронтально: фасад, задняя']])}
+          ${stp(q + 'pos.x', 'X слева, мм', o, 10)}${stp(q + 'pos.y', 'Y от пола, мм', o, 10)}${stp(q + 'pos.z', 'Z от стены, мм', o, 10)}
           <div style="display:flex;align-items:end;justify-content:end"><button class="del" data-a="delPart:${i}:${j}">Удалить</button></div>
         </div></div>`;
       }).join('')}
@@ -1150,11 +1337,17 @@ function extraHw(o, p, i, manual) {
   }).join('')}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
 }
 
+// Деталь сверху: кромленые стороны оранжевым и толще.
+function edgeSvg(d, w = 60) {
+  const L = +d.length || 1, W = +d.width || 1, r = Math.min(1.8, Math.max(0.35, W / L)), h = Math.round(w * r * 0.62) + 8, x0 = 6, y0 = 6, ww = w - 12, hh = h - 12;
+  const ln = (on, x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? '#e0782a' : '#b9a58c'}" stroke-width="${on ? 4 : 1.2}" stroke-linecap="round"/>`;
+  return `<svg class="esvg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Кромка: ${['l1', 'l2', 'w1', 'w2'].filter(s => d.edges && d.edges[s]).length} из 4 сторон"><rect x="${x0}" y="${y0}" width="${ww}" height="${hh}" fill="#f3e8d8"/>${ln(d.edges && d.edges.l1, x0, y0, x0 + ww, y0)}${ln(d.edges && d.edges.l2, x0, y0 + hh, x0 + ww, y0 + hh)}${ln(d.edges && d.edges.w1, x0, y0, x0, y0 + hh)}${ln(d.edges && d.edges.w2, x0 + ww, y0, x0 + ww, y0 + hh)}</svg>`;
+}
 function partsTable(o, parts) {
   const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
   const eg = d => ['l1', 'l2', 'w1', 'w2'].filter(s => d.edges[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(' ') || '—';
   return `<table class="stack"><thead><tr><th>Деталь</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th><th>Материал</th><th>Кромка</th></tr></thead><tbody>
-  ${parts.map(d => `<tr><td>${E(d.name)}</td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td><td>${E(mat(d.materialID))}</td><td>${eg(d)}</td></tr>`).join('')}</tbody></table>`;
+  ${parts.map(d => `<tr><td>${E(d.name)}</td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td><td>${E(mat(d.materialID))}</td><td class="eg">${edgeSvg(d, 40)}${eg(d)}</td></tr>`).join('')}</tbody></table>`;
 }
 function hwTable(hw, o) {
   return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
@@ -1335,7 +1528,7 @@ function initScene(o) {
     (x, y) => {
       const hit = hitAt(scn.faces, x, y);
       if (!hit) { if (picked) { picked = null; draw(); renderPanel(); } return; }
-      const id = hit.b.productId; if (openMods.has(id)) openMods.delete(id); else openMods.add(id);
+      const id = hit.b.productId; if (draft && draft.id !== id) draft = null; if (openMods.has(id)) openMods.delete(id); else openMods.add(id);
       if (selProd !== id) selInner = null;
       selProd = id; picked = null; if (panel) panel = 'mod'; sceneData(o); draw(); renderPanel();
     },
@@ -1569,6 +1762,18 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
         g.strokeStyle = 'rgba(60,40,20,.2)'; g.lineWidth = 0.8; g.stroke();
       }
       faces.push({ pts, b });
+    }
+    // Кромка: оранжевые линии по кромленым торцам детали.
+    if (showEdges && b.edges && b.partId && !(hasSel && !selB)) {
+      const ax = [0, 1, 2].filter(a => a !== thin), la = Math.abs(D[ax[0]] - b.pl) <= Math.abs(D[ax[1]] - b.pl) ? ax[0] : ax[1], wa = la === ax[0] ? ax[1] : ax[0];
+      const lo3 = [b.x, b.y, b.z], hi3 = [b.x + b.dx, b.y + b.dy, b.z + b.dz];
+      g.save(); g.globalAlpha = 1; g.strokeStyle = '#e0782a'; g.lineWidth = 2.6; g.lineCap = 'round';
+      [['l1', la, wa, 0], ['l2', la, wa, 1], ['w1', wa, la, 0], ['w2', wa, la, 1]].forEach(([k, along, at, hiSide]) => {
+        if (!b.edges[k]) return; const A = lo3.slice(), B = lo3.slice();
+        A[thin] = B[thin] = (lo3[thin] + hi3[thin]) / 2; A[at] = B[at] = hiSide ? hi3[at] : lo3[at]; A[along] = lo3[along]; B[along] = hi3[along];
+        const P = tf(...A), Q = tf(...B); g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(Q[0], Q[1]); g.stroke();
+      });
+      g.restore();
     }
   }
   // Выбранную деталь дорисовываем поверх, чтобы она была видна сквозь корпус.
