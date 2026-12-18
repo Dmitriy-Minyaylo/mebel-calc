@@ -801,6 +801,18 @@ function runMeters(o) {
   return walls.reduce((a, w) => { const sc = Core.scene(w, { noRoom: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
 }
 // Позиции без цены: итог по ним занижен.
+// Карточка «итог занижен»: пустые цены вводятся прямо здесь, затем их можно сохранить в справочник.
+function gapCard(o, e) {
+  const rows = [];
+  e.materials.forEach(m => { if (!+m.material.pricePerSheet) { const i = o.materials.indexOf(m.material); if (i >= 0) rows.push(inp(`materials.${i}.pricePerSheet`, `${m.material.name}, за лист`, o, 'number')); } });
+  e.edges.forEach(x => { if (!+x.edgeBand.pricePerMeter) { const i = o.edgeBands.indexOf(x.edgeBand); if (i >= 0) rows.push(inp(`edgeBands.${i}.pricePerMeter`, `${x.edgeBand.name}, за м`, o, 'number')); } });
+  const kinds = new Set(e.hardware.filter(h => !+h.unitPrice && h.kind && h.kind !== 'other').map(h => h.kind));
+  kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, `${Core.HW[k] || k}, за шт`, o, 'number')));
+  const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
+  return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${rows.join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
+    <div class="bar"><button class="pri" data-a="toCat">Сохранить эти цены в справочник</button><button data-a="fromCat">Взять из справочника</button></div></div>`;
+}
 function priceGaps(e) {
   return [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
     ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name)];
@@ -1527,7 +1539,7 @@ function vEst(o) {
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
     <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('discountPercent', 'Моя скидка у поставщика, %', o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
-  ${priceGaps(e).length ? `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><div class="mute">${E(priceGaps(e).join(', '))}</div><div class="bar"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="tab:materials">Ввести цены в заказе</button></div></div>` : ''}
+  ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
   <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
