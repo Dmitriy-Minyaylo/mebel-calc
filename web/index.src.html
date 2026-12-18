@@ -151,7 +151,9 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
   .rail button{width:auto;min-width:58px;min-height:52px;padding:4px 6px}
   .rail .sep{width:1px;height:34px;margin:0 4px}.rail .cap{display:none}
   .rail{height:62px;flex:none}
-  .pop.l,.pop.r{left:0;right:0;width:auto;top:auto;bottom:136px;max-height:calc(100% - 136px);border-radius:22px;z-index:6}
+  .pop.l,.pop.r{left:0;right:0;width:auto;top:auto;bottom:136px;max-height:calc(64% - 60px);border-radius:22px;z-index:6;box-shadow:0 -10px 30px -10px rgba(60,40,20,.35)}
+  .rail{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .toast{top:auto;bottom:calc(150px + env(safe-area-inset-bottom))}
   .top .st{display:none}.top h1{font-size:17px}.sumchip{font-size:14px;padding:4px 10px}
 }
 .sumchip.warnc{background:#b4412f}
@@ -295,7 +297,7 @@ const MKINDS = ['ДСП', 'МДФ', 'ХДФ', 'Другое'];
 let openDoors = false, showDims = true;
 let bzMode = 'new';
 let selInner = null, insPoint = null;
-let panel = 'room', selProd = null, screen = 'list', listView = 'cal', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
+let panel = 'room', selProd = null, screen = 'list', listView = 'list', calMonth = Core.today().slice(0, 7), calDay = Core.today(), tgChats = [];
 let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downloads = null, noFacades = false, picked = null;
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
 let orderQuery = '';
@@ -677,7 +679,7 @@ const actions = {
   backupLoad: () => $('#impf').click(),
   appUpdate: async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); },
   manKind: (i, k) => { const o = cur(), p = o.products[i]; if (k === 'wall') p.kind = 'wallCabinet'; else delete p.kind; touch(o); render(); },
-  view: k => { if (k !== 'plan') { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; } curView = k; render(); },
+  view: k => { if (VIEWS[k]) { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; } curView = k; render(); },
   zoom: d => { if (d === 'reset') { view.yaw = -0.55; view.pitch = 0.42; view.zoom = 1; } else view.zoom = Math.max(0.5, Math.min(5, view.zoom * (d === 'in' ? 1.25 : 0.8))); if (scn && scn.draw) scn.draw(); },
   unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); renderPanel(); },
   scan: () => scanQr(),
