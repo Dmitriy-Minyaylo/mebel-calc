@@ -64,7 +64,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .list .o{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px;border-radius:22px;background:var(--zone);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;width:100%;text-align:left}
 .list .o b{display:block;font-size:17px}
 .sum{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;white-space:nowrap;font-weight:600}
-.pc{border-top:1px solid var(--line);padding:12px 0}
+.pc{border-top:1px solid var(--line);padding:10px 0}
+.busy{position:fixed;inset:0;z-index:80;background:rgba(60,45,30,.28);display:grid;place-items:center;padding:20px}.busy .bx{background:var(--paper,#fffdf8);border-radius:22px;padding:20px 22px;width:min(340px,100%);box-shadow:0 20px 50px rgba(60,40,20,.25)}.busy b{display:block;font-size:17px;margin-bottom:4px}
+.pbar{height:8px;border-radius:9px;background:var(--zone2);margin-top:12px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.mtools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.tg2{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:4px 12px;font-size:14px;background:var(--zone)}.tg2 svg{width:18px;height:18px}.tg2[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fffaf3}
+.pch{display:flex;gap:6px;align-items:baseline;margin-bottom:6px;font-size:15px}.pch .mute{font-size:13px}.pch .del{margin-left:auto}
+button.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.g6>*{min-width:0}.g6 .s1{grid-column:span 1}.g6 .s2{grid-column:span 2}.g6 .s3{grid-column:span 3}.g6 .s4{grid-column:span 4}
+.g6 input,.g6 select{min-height:40px;padding:6px 8px;font-size:15px}.g6 label{font-size:12px}.g6 .fl{font-size:12px}
+.stp.sm{gap:3px}.stp.sm button{width:30px;min-width:30px;height:40px;font-size:16px;border-radius:10px}.stp.sm input{padding:6px 2px}
+.e2{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:40px;margin-top:4px}.e2 label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--ink)}.e2 label.all{font-weight:600;color:var(--acc)}.efl{display:flex!important;align-items:center;justify-content:space-between;gap:6px;height:16px}.efl .esvg{max-height:22px;width:auto}
+.e2 input[type=checkbox]{width:18px;height:18px}
+label>input[type=color]{display:block;width:100%;min-height:44px}
 .e{display:flex;gap:12px;align-items:end;padding-bottom:10px}.e label{display:flex;gap:4px;align-items:center;font-size:14px}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
 .lib button{color:var(--ink);border-radius:20px;border:1.5px solid var(--line);display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;min-height:72px;background:var(--zone)}
@@ -85,7 +96,7 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
 .pick h3{margin:0;font-size:19px}.pick .pv{grid-row:span 3}
 .pick .pv svg{width:150px;height:auto;display:block}
-.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9;max-width:90vw}
+.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:18px;font-size:15px;z-index:9;max-width:min(90vw,560px);width:max-content;text-align:center}
 .hide{display:none!important}
 dialog{border:1px solid var(--line);border-radius:22px;padding:18px;max-width:440px;width:calc(100% - 28px);background:var(--zone);color:var(--ink)}
 dialog::backdrop{background:rgba(42,35,29,.45)}
@@ -144,7 +155,10 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .cabnav button{display:flex;gap:6px;align-items:center;white-space:nowrap;background:var(--zone);flex:none}
 .cabnav button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .orow{display:flex;gap:6px;align-items:center;margin-bottom:10px}.orow .o{margin:0;flex:1;min-width:0}
-.orow .rb{background:var(--zone)}.orow .rb.del{color:var(--warn)}
+.orow .rb{background:var(--zone)}
+.omenu{position:relative}.omenu summary{list-style:none;border:1.5px solid var(--line);display:grid;place-items:center;font-size:22px;line-height:1;cursor:pointer}.omenu summary::-webkit-details-marker{display:none}
+.omenu .mn{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(60,40,20,.18);padding:6px;display:grid;gap:2px;min-width:190px}
+.omenu .mn button{white-space:nowrap;display:flex;gap:8px;align-items:center;justify-content:flex-start;border:0;border-radius:12px;text-align:left}.omenu .mn button svg{width:18px;height:18px}.omenu .mn button.del{color:var(--warn)}
 @media(max-width:759px){
   .ws{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "r" "l";grid-template-rows:minmax(0,1fr) auto auto;gap:6px;height:calc(100dvh - var(--toph,70px) - 14px - env(safe-area-inset-bottom))}
   .rail{flex-direction:row;padding:4px 6px;border-radius:18px;justify-content:flex-start}
@@ -358,7 +372,24 @@ function initCatalog(prev) {
   }
   return c;
 }
+// Стартовый справочник: цены из файла Базиса мебельщика (один раз на устройстве, введённые цены не трогаются).
+function seedCatalog() { if (!catalog || catalog.seeded) return; Bazis.seedPrices(catalog, Core.uid); catalog.seeded = 1; if (catalog.discountPercent == null) catalog.discountPercent = 0; saveCatalog(); }
+// Пустые цены заказа сами подтягиваются из справочника по названию (материалы, кромка, услуги) и по типу фурнитуры.
+function autoPrices(o) {
+  if (!catalog) return 0; let n = 0;
+  const lc = x => String(x || '').trim().toLowerCase();
+  for (const m of o.materials || []) if (!+m.pricePerSheet) { const c = catalog.materials.find(x => lc(x.name) === lc(m.name)); if (c && +c.pricePerSheet) { m.pricePerSheet = c.pricePerSheet; n++; } }
+  for (const b of o.edgeBands || []) if (!+b.pricePerMeter) { const c = catalog.edgeBands.find(x => lc(x.name) === lc(b.name)); if (c && +c.pricePerMeter) { b.pricePerMeter = c.pricePerMeter; n++; } }
+  o.hardwarePrices ||= {};
+  for (const [k, v] of Object.entries(catalog.hardwarePrices || {})) if (!+o.hardwarePrices[k] && +v) { o.hardwarePrices[k] = v; n++; }
+  const hl = new Map((catalog.hardwareList || []).filter(h => +h.price).map(h => [lc(h.name), +h.price]));
+  for (const p of o.products || []) for (const h of p.hardware || []) if (!+h.unitPrice && hl.has(lc(h.name))) { h.unitPrice = hl.get(lc(h.name)); n++; }
+  for (const v of o.services || []) if (!+v.price) { const c = catalog.services.find(x => lc(x.name) === lc(v.name)); if (c && +c.price) { v.price = c.price; n++; } }
+  if (o.discountPercent == null && +catalog.discountPercent) { o.discountPercent = +catalog.discountPercent; n++; }
+  return n;
+}
 function ensureOrder(o) {
+  if (autoPrices(o)) o.updatedAt = Date.now();
   o.layout = Core.layoutOf(o);
   o.schedule = Core.scheduleOf(o);
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
@@ -378,21 +409,37 @@ function touch(o) {
 // Снимок заказа после каждого изменения; правки быстрее 0,7 с подряд (ввод числа, стрелки ±) идут одним шагом.
 const hist = { id: null, past: [], future: [], snap: null, t: 0, lock: false };
 const snapOf = o => JSON.stringify({ ...o, updatedAt: 0 });
-function histReset(o) { Object.assign(hist, { id: o ? o.id : null, past: [], future: [], snap: o ? snapOf(o) : null, t: 0 }); histButtons(); }
+// Последние 30 шагов отмены хранятся на устройстве и переживают перезагрузку страницы.
+const LSH = 'mebel.hist.v1';
+function histReset(o) {
+  Object.assign(hist, { id: o ? o.id : null, past: [], future: [], snap: o ? snapOf(o) : null, t: 0 });
+  try { const h = JSON.parse(localStorage.getItem(LSH) || 'null'); if (o && h && h.id === o.id && h.snap === hist.snap) { hist.past = h.past || []; hist.future = h.future || []; } } catch {}
+  histButtons();
+}
+let histTimer = 0;
+function histSave() {
+  clearTimeout(histTimer); histTimer = setTimeout(() => {
+    if (!hist.id) return;
+    let past = hist.past.slice(-30), future = hist.future.slice(-30);
+    const size = () => past.reduce((a, x) => a + x.length, 0) + future.reduce((a, x) => a + x.length, 0);
+    while (size() > 1.5e6 && (past.length || future.length)) { if (past.length) past.shift(); else future.shift(); }
+    try { localStorage.setItem(LSH, JSON.stringify({ id: hist.id, snap: hist.snap, past, future })); } catch { try { localStorage.removeItem(LSH); } catch {} }
+  }, 400);
+}
 function histRecord(o) {
   if (hist.lock || !o || o.id !== curId) return;
   if (hist.id !== o.id) return histReset(o);
   const s = snapOf(o); if (s === hist.snap) return;
   const now = Date.now();
   if (now - hist.t > 700 || !hist.past.length) { hist.past.push(hist.snap); if (hist.past.length > 100) hist.past.shift(); }
-  hist.future = []; hist.snap = s; hist.t = now; histButtons();
+  hist.future = []; hist.snap = s; hist.t = now; histButtons(); histSave();
 }
 function histButtons() { const u = document.getElementById('undo'), r = document.getElementById('redo'); if (u) u.disabled = !hist.past.length; if (r) r.disabled = !hist.future.length; }
 function histApply(s) {
   const o = JSON.parse(s), i = orders.findIndex(x => x.id === o.id); if (i < 0) return;
   orders[i] = o; hist.snap = s; hist.t = 0; hist.lock = true; touch(o); hist.lock = false;
   if (selProd && !o.products.some(p => p.id === selProd)) selProd = null;
-  picked = null; selInner = null; render();
+  picked = null; selInner = null; render(); histSave();
 }
 function undo() { if (!cur() || hist.id !== curId || !hist.past.length) return toast('Нечего отменять'); hist.future.push(hist.snap); histApply(hist.past.pop()); }
 function redo() { if (!cur() || hist.id !== curId || !hist.future.length) return toast('Нечего возвращать'); hist.past.push(hist.snap); histApply(hist.future.pop()); }
@@ -441,6 +488,7 @@ async function connectCloud() {
   } catch (e) { /* остаёмся на локальном хранении */ }
 }
 
+document.addEventListener('click', e => { document.querySelectorAll('details.omenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 // ---------- привязка полей ----------
 function getP(obj, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], obj); }
 function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], obj); t[last] = v; }
@@ -452,7 +500,7 @@ const sel = (path, label, o, opts) => {
   const v = getP(o, path) ?? '';
   return `<label>${E(label)}<select id="f-${E(path)}" data-b="${E(path)}" data-t="s">${opts.map(([val, t]) => `<option value="${E(val)}" ${String(val) === String(v) ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>`;
 };
-const chk = (path, label, o) => `<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="f-${E(path)}" data-b="${E(path)}" data-t="b" ${getP(o, path) ? 'checked' : ''}>${E(label)}</label>`;
+const chk = (path, label, o) => `<label style="display:flex;gap:8px;align-items:center;min-height:44px;align-self:end"><input type="checkbox" id="f-${E(path)}" data-b="${E(path)}" data-t="b" ${getP(o, path) ? 'checked' : ''}>${E(label)}</label>`;
 function readVal(el) {
   const t = el.dataset.t;
   if (t === 'b') return el.checked;
@@ -646,8 +694,9 @@ const actions = {
   edgeAll: (i, j, on) => { const o = cur(); const p = o.products[i].parts[j]; const b = on === '1' ? (p.edgeBand || (o.edgeBands[0] || {}).id || null) : null; p.edges = Core.allEdges(b); touch(o); render(); },
   facades: () => { noFacades = !noFacades; render(); },
   openDoors: () => { openDoors = !openDoors; render(); },
+  openMod: () => { const id = selProd; if (!id) return; if (openMods.has(id)) openMods.delete(id); else openMods.add(id); liveScene(); renderPanel(); },
   dims: () => { showDims = !showDims; render(); },
-  edges: () => { showEdges = !showEdges; if (showEdges && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showEdges) toast('Оранжевым отмечены кромленые стороны деталей'); },
+  edges: () => { showEdges = !showEdges; if (showEdges && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showEdges) toast('Оранжевым отмечены стороны деталей с кромкой'); },
   libG: k => { libG = k || null; renderPanel(); const pb = document.querySelector('#rpop .pb'); if (pb) pb.scrollTop = 0; },
   useSet: (gi, i) => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
@@ -830,7 +879,7 @@ function renderList() {
   m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
-    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><button class="rb" data-a="edit:${E(o.id)}" aria-label="Редактировать данные заказа ${E(o.number)}">${ic('edit')}</button><button class="rb del" data-a="delOrderId:${E(o.id)}" aria-label="Удалить заказ ${E(o.number)}">${ic('trash')}</button></div>`;
+    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu"><summary class="rb" aria-label="Действия с заказом ${E(o.number)}">⋯</summary><div class="mn"><button data-a="edit:${E(o.id)}">${ic('edit')}Править данные</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
   }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div>${backupCard()}`
     : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>` + backupCard();
 }
@@ -913,7 +962,9 @@ function vMaterials(o) {
 }
 function priceEditor(o) {
   const hw = Object.keys(Core.HW).filter(k => k !== 'other');
-  return `<h2>Листовые материалы</h2><p class="mute">Цена за лист. Если у материала есть текстура, детали не поворачиваются при раскрое.</p>
+  return `<h2>Скидка мебельщика</h2><p class="mute">Ваша скидка у поставщика (Viyar и др.). Уменьшает закупку плит, кромки и фурнитуры в себестоимости; цены в списках остаются розничными.</p>
+  <div class="grid" style="max-width:260px">${inp('discountPercent', 'Скидка, %', o, 'number')}</div>
+  <h2>Листовые материалы</h2><p class="mute">Цена за лист. Если у материала есть текстура, детали не поворачиваются при раскрое.</p>
   ${o.materials.map((m, i) => `<div class="card"><div class="grid">
     <div style="grid-column:1/-1">${inp(`materials.${i}.name`, 'Название', o)}</div>
     ${sel(`materials.${i}.kind`, 'Тип', o, MKINDS.map(k => [k, k]))}
@@ -942,7 +993,7 @@ function renderCatalog() {
   const m = $('#main'); m.className = 'list-v';
   m.innerHTML = nav + `<h2 style="margin-top:4px">Справочник цен</h2><p class="mute">Вбейте материалы, кромку, фурнитуру и услуги один раз. Новые заказы берут их отсюда, в заказе их можно выбрать из списка или обновить кнопкой «Взять цены из справочника». Листы по умолчанию 2800 × 2070 мм; проверьте формат и цены у своего поставщика.</p>
   <div class="bar"><button class="pri" data-a="bazis:prices">Загрузить цены из файла Базиса</button></div>
-  <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка).</p>
+  <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка). При открытии файла Базиса как заказа или для сверки цены тоже попадают сюда. В заказах пустые цены подставляются из справочника сами.</p>
   ${priceEditor(catalog)}
   <h2>Фурнитура по названию</h2><p class="mute">Цены конкретных позиций. Кнопка «Взять цены из справочника» в заказе подставляет их по совпадению названия.</p>
   ${(catalog.hardwareList || []).map((h, i) => `<div class="grid" style="margin-bottom:8px"><div style="grid-column:span 2">${inp(`hardwareList.${i}.name`, 'Название', catalog)}</div>${inp(`hardwareList.${i}.price`, 'Цена', catalog, 'number')}<div style="display:flex;align-items:end"><button class="del" data-a="delHwl:${i}">Удалить</button></div></div>`).join('')}
@@ -1078,7 +1129,7 @@ const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}"
 function railL() { return LPOPS.map(([k, t]) => railBtn('tab:' + k, k, t, tab === k)).join(''); }
 function railR() {
   return RPOPS.map(([k, t]) => railBtn('panel:' + k, k, t, panel === k)).join('') + '<span class="sep"></span>' +
-    railBtn('openDoors', 'open', 'Открыть', openDoors, 'tg') + railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg') + railBtn('edges', 'edge', 'Кромка', showEdges, 'tg');
+    railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg');
 }
 function popHtml(side, k, title, body) {
   return `<section class="pop ${side} k-${k}" aria-label="${E(title)}"><div class="ph"><b>${E(title)}</b><button class="rb" data-a="${side === 'l' ? 'tab' : 'panel'}:${k}" aria-label="Закрыть окно">${ic('x')}</button></div><div class="pb">${body}</div></section>`;
@@ -1214,7 +1265,11 @@ function vMod(o) {
   const i = o.products.findIndex(p => p.id === selProd);
   if (i < 0) return `<p class="mute" style="margin-top:0">Коснитесь модуля на чертеже или в 3D, либо выберите его в «Списке».</p>${o.products.length ? vList(o) : ''}`;
   const bar = draft && draft.id === o.products[i].id ? `<div class="draftbar"><span>Изменения сразу видны на чертеже и в 3D</span><button class="rb no" data-a="draftNo" aria-label="Отменить изменения" title="Отменить">${ic('x')}</button><button class="rb ok" data-a="draftOk" aria-label="Применить" title="Применить">${ic('ok')}</button></div>` : '';
-  return `${bar}${pickCard(o)}${vProduct(o, o.products[i], i)}`;
+  return `${bar}${modTools(o.products[i])}${pickCard(o)}${vProduct(o, o.products[i], i)}`;
+}
+// Показ в 3D: двери модуля, все двери, кромка. Раньше были на правой панели.
+function modTools(p) {
+  return `<div class="mtools"><button class="tg2" aria-pressed="${openMods.has(p.id)}" data-a="openMod">${ic('open')}Открыть модуль</button><button class="tg2" aria-pressed="${openDoors}" data-a="openDoors">${ic('open')}Открыть все</button><button class="tg2" aria-pressed="${showEdges}" data-a="edges">${ic('edge')}Кромка в 3D</button></div>`;
 }
 function liveScene() {
   const o = cur(); if (!o) return;
@@ -1366,24 +1421,24 @@ function vProduct(o, p, i) {
     </div>
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
-    <p class="mute" style="margin:0 0 6px">В 3D одно касание модуля открывает его двери, двойное открывает окно модуля, где можно раздвинуть детали.</p>
+    <p class="mute" style="margin:0 0 6px">В 3D касание модуля открывает это окно, двойное касание — отдельное окно модуля, где можно раздвинуть детали. Двери открывает кнопка «Открыть модуль» вверху.</p>
     ${partsTable(o, built.parts)}${hwTable(built.hardware, o)}
     ${extraHw(o, p, i)}`;
   } else {
     body = `<span class="fl">Где стоит</span><div class="chips"><button aria-pressed="${p.kind !== 'wallCabinet'}" data-a="manKind:${i}:floor">На полу</button><button aria-pressed="${p.kind === 'wallCabinet'}" data-a="manKind:${i}:wall">Навесное</button></div>
-      <p class="mute" style="margin:0 0 6px">Положение детали — от левого нижнего заднего угла изделия. Включите «Кромка» справа, чтобы видеть кромку в 3D.</p>${p.parts.map((d, j) => {
+      <p class="mute" style="margin:0 0 6px">Положение детали в мм от левого нижнего заднего угла изделия: вертикально (бок, стойка), горизонтально (дно, полка), фронтально (фасад, задняя стенка).</p>${p.parts.map((d, j) => {
         const q = `products.${i}.parts.${j}.`;
         const band = d.edgeBand || ['l1', 'l2', 'w1', 'w2'].map(s => d.edges[s]).find(Boolean) || '';
         if (!d.pos) d.pos = { o: 'h', x: 0, y: j * 100, z: 0 };
-        return `<div class="pc"><div class="grid">
-          <div style="grid-column:span 2">${inp(q + 'name', 'Деталь', o)}</div>
-          ${inp(q + 'length', 'Длина, мм', o, 'number')}${inp(q + 'width', 'Ширина, мм', o, 'number')}${inp(q + 'quantity', 'Кол-во', o, 'number')}
-          ${sel(q + 'materialID', 'Материал', o, matOpts(o))}
-          <label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>
-          <div class="e"><label class="all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}>Все</label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}${edgeSvg(d, 70)}</div>
-          ${sel(q + 'pos.o', 'Положение', o, [['v', 'Вертикально: бок, стойка'], ['h', 'Горизонтально: дно, полка'], ['f', 'Фронтально: фасад, задняя']])}
-          ${stp(q + 'pos.x', 'X слева, мм', o, 10)}${stp(q + 'pos.y', 'Y от пола, мм', o, 10)}${stp(q + 'pos.z', 'Z от стены, мм', o, 10)}
-          <div style="display:flex;align-items:end;justify-content:end"><button class="del" data-a="delPart:${i}:${j}">Удалить</button></div>
+        const st = (k, t) => { const v = getP(o, q + k); return `<div class="s2"><span class="fl">${t}</span><div class="stp sm"><button type="button" data-a="step:${E(q + k)}:-10" aria-label="Меньше на 10">−</button><input id="f-${E(q + k)}" data-b="${E(q + k)}" type="text" inputmode="decimal" data-t="n" value="${E(v ?? '')}" aria-label="${t}"><button type="button" data-a="step:${E(q + k)}:10" aria-label="Больше на 10">+</button></div></div>`; };
+        return `<div class="pc"><div class="pch"><b>${j + 1}.</b> ${E(d.name || 'Деталь')} <span class="mute">${num(d.length)} × ${num(d.width)}${+d.quantity > 1 ? ' · ' + d.quantity + ' шт' : ''}</span><button class="del sm" data-a="delPart:${i}:${j}" aria-label="Удалить деталь">Удалить</button></div><div class="g6">
+          <div class="s3">${inp(q + 'name', 'Деталь', o)}</div><div class="s1">${inp(q + 'quantity', 'Кол-во', o, 'number')}</div>
+          <div class="s2">${sel(q + 'pos.o', 'Положение', o, [['v', 'Вертикально'], ['h', 'Горизонтально'], ['f', 'Фронтально']])}</div>
+          <div class="s2">${inp(q + 'length', 'Длина, мм', o, 'number')}</div><div class="s2">${inp(q + 'width', 'Ширина, мм', o, 'number')}</div>
+          <div class="s2">${sel(q + 'materialID', 'Материал', o, matOpts(o))}</div>
+          <div class="s2"><label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label></div>
+          <div class="s4"><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}>Все</label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}</div></div>
+          ${st('pos.x', 'X слева')}${st('pos.y', 'Y от пола')}${st('pos.z', 'Z от стены')}
         </div></div>`;
       }).join('')}
       <div class="bar"><button data-a="addPart:${i}">+ Деталь</button></div>${extraHw(o, p, i, true)}`;
@@ -1471,13 +1526,14 @@ function vEst(o) {
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
-    <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
+    <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('discountPercent', 'Моя скидка у поставщика, %', o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
   ${priceGaps(e).length ? `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><div class="mute">${E(priceGaps(e).join(', '))}</div><div class="bar"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="tab:materials">Ввести цены в заказе</button></div></div>` : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
   <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td><td class="n">${rub(r[2])}</td></tr>`).join('')}
   ${e.laborCost ? `<tr><td>Монтаж и прочее</td><td></td><td class="n">${rub(e.laborCost)}</td></tr>` : ''}
+  ${e.discountAmount ? `<tr><td>Скидка мебельщика ${num(e.discountPercent)} %</td><td class="mute">на плиты, кромку и фурнитуру</td><td class="n">−${rub(e.discountAmount)}</td></tr>` : ''}
   <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
   <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
@@ -1605,13 +1661,15 @@ function initScene(o) {
   const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims, selProd); };
   draw(); new ResizeObserver(draw).observe(c);
   attachViewer(c, view, draw,
-    // Одно касание: открыть или закрыть двери и ящики этого модуля.
+    // Одно касание: выбрать модуль и сразу открыть его редактирование.
     (x, y) => {
       const hit = hitAt(scn.faces, x, y);
       if (!hit) { if (picked) { picked = null; draw(); renderPanel(); } return; }
-      const id = hit.b.productId; if (draft && draft.id !== id) draft = null; if (openMods.has(id)) openMods.delete(id); else openMods.add(id);
+      const id = hit.b.productId; if (draft && draft.id !== id) draft = null;
       if (selProd !== id) selInner = null;
-      selProd = id; picked = null; if (panel) panel = 'mod'; sceneData(o); draw(); renderPanel();
+      selProd = id; picked = null; panel = 'mod';
+      if (narrow() && tab !== 'project') { tab = 'project'; renderLPop(); }
+      sceneData(o); draw(); renderPanel(); markRails();
     },
     // Двойное касание: окно модуля поверх сцены.
     (x, y) => { const hit = hitAt(scn.faces, x, y); if (hit) { selProd = hit.b.productId; if (panel) panel = 'mod'; renderPanel(); openModal(o, hit.b.productId); } });
@@ -1940,10 +1998,25 @@ const loadScript = src => new Promise((res, rej) => { if (document.querySelector
 async function makePdf(kind) {
   const o = cur(); const e = Core.estimate(o);
   if (!e.parts.length) return toast('Добавьте изделия');
-  toast('Готовлю PDF…');
+  if (busy) return;
+  try { await makePdf0(kind, o, e); } catch (err) { console.error(err); toast('PDF не получился: ' + (err && err.message || 'ошибка')); } finally { busyOff(); }
+}
+// Экран «Готовлю PDF…»: шаг и полоса прогресса, страница не реагирует на касания, пока идёт сборка.
+let busy = null;
+const tick = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+async function busyOn(title, step, frac) {
+  if (!busy) { busy = document.createElement('div'); busy.className = 'busy'; busy.setAttribute('role', 'status'); busy.setAttribute('aria-live', 'polite'); busy.innerHTML = '<div class="bx"><b></b><div class="mute"></div><div class="pbar"><i></i></div></div>'; document.body.appendChild(busy); }
+  busy.querySelector('b').textContent = title; busy.querySelector('.mute').textContent = step; busy.querySelector('i').style.width = Math.round(frac * 100) + '%';
+  await tick();
+}
+function busyOff() { if (busy) { busy.remove(); busy = null; } }
+async function makePdf0(kind, o, e) {
+  const T = ({ client: 'Готовлю КП для клиента', labels: 'Готовлю этикетки', prod: 'Готовлю PDF для производства' })[kind];
+  await busyOn(T, 'Загружаю модуль PDF…', 0.03);
   try {
     for (const k of ['html2canvas', 'jspdf'].concat(kind === 'labels' ? ['qrcode'] : [])) await loadScript(LIBS[k]);
-  } catch { return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
+  } catch { busyOff(); return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
+  await busyOn(T, kind === 'client' ? 'Рисую 3D и чертежи стен…' : 'Собираю страницы…', 0.08);
   const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : prodBlocks(o, e);
   const box = $('#pdf'); box.innerHTML = '';
   const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : `Заказ № ${E(o.number)} — производство`;
@@ -1962,11 +2035,13 @@ async function makePdf(kind) {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
   for (let i = 0; i < pages.length; i++) {
+    await busyOn(T, `Страница ${i + 1} из ${pages.length}`, 0.12 + 0.83 * i / pages.length);
     const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
     if (i) pdf.addPage();
     pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89);
   }
   box.innerHTML = '';
+  await busyOn(T, 'Сохраняю файл…', 0.98);
   await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
 }
 
@@ -2056,7 +2131,8 @@ bzf.onchange = async () => {
   const f = bzf.files[0]; bzf.value = ''; if (!f) return;
   let b;
   try { b = Bazis.readBazis(await f.text()); } catch (e) { return toast('Не получилось прочитать файл: ' + (e.message || 'это не спецификация Базиса')); }
-  if (bzMode === 'prices') { const n = Bazis.pricesToCatalog(b, catalog, Core.uid); saveCatalog(); render(); return toast('Цен из Базиса перенесено: ' + n); }
+  const nPrices = Bazis.pricesToCatalog(b, catalog, Core.uid); saveCatalog();
+  if (bzMode === 'prices') { render(); return toast('Цен из Базиса перенесено: ' + nPrices); }
   if (bzMode === 'compare') { const o = cur(); o.bazis = Bazis.summary(b); touch(o); tab = 'est'; render(); scrollTo(0, 0); return toast('Файл Базиса загружен для сверки'); }
   const o = Bazis.orderFromBazis(b, Core, { catalog, number: String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1) });
   orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'est'; panel = 'list'; selProd = null; picked = null; render(); scrollTo(0, 0);
@@ -2066,6 +2142,7 @@ bzf.onchange = async () => {
 orders = loadLocal();
 catalog = loadCatalog();
 if (!catalog) { catalog = initCatalog([...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]); try { localStorage.setItem(LSC, JSON.stringify(catalog)); } catch {} }
+seedCatalog();
 const fromHash = () => { if (Core.parseQr(location.hash) && openPart(location.hash)) { try { history.replaceState(null, '', location.pathname); } catch {} } };
 render();
 fromHash();

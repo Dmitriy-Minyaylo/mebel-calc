@@ -168,6 +168,7 @@
   function pricesToCatalog(b, catalog, uid) {
     let n = 0;
     for (const m of materialsFrom(b, uid)) {
+      if (!+m.pricePerSheet) continue;
       const c = catalog.materials.find(x => x.name === m.name);
       if (c) { c.pricePerSheet = m.pricePerSheet; c.thickness = m.thickness; n++; } else { catalog.materials.push(m); n++; }
     }
@@ -181,6 +182,37 @@
     return n;
   }
 
-  const api = { parseXml, readBazis, orderFromBazis, summary, compare, pricesToCatalog };
+  /** Цены из спецификации Базиса, которую прислал мебельщик 16.12 (прайс Viyar, грн). */
+  const BAZIS_PRICES = {
+    materials: [
+      { name: 'ДСП SWISS KRONO К300 SM Білий кремовий', kind: 'ДСП', thickness: 18, perM2: 570, color: '#f1ece4' },
+      { name: 'ЛХДФ Kronospan 0110 Білий 2800х2070х3 мм', kind: 'ХДФ', thickness: 3, perM2: 200, color: '#f4f2ee' }],
+    edge: { name: '77000 Крайка ABS Біла кремова 23х0,8мм REHAU', price: 35 },
+    hardware: [['Завіса Clip-On 105° накладна з дотягувачем Muller', 70], ['Завіса Clip-On 105 ° полунакладна з дотягувачем 1/2 Muller profi line', 75],
+      ['Завіса Clip-On 105 накладна без пружини 3D Muller profi line', 55], ['Tip-On врізний', 120], ['K-LINE полицетримач д/плити без фіксації, нікель, Italiana Ferramenta', 4],
+      ['Конфірмат Muller (стяжка) оцинков. 6,4 на 50 мм під шестигранник', 1.5], ['Шкант деревяний Бук 8х30 Muller', 0.5], ['Саморізи оцинковані 3, 0х16мм Muller', 0.4]],
+    services: [['Резка прямолинейная', 'cut_m', 30], ['Облицовывание прямолинейной кромки', 'edge_m', 70]],
+    // Наши обобщённые позиции получают цены из тех же строк Базиса.
+    kinds: { hinge: 70, shelfSupport: 4, confirmat: 1.5 }, generic: { 'ДСП': 570, 'ХДФ': 200 }, edgeGeneric: { 'ПВХ 0,8 мм': 35 }, svcUnits: { cut_m: 30, edge_m: 70 }
+  };
+
+  /** Заполняет справочник ценами из Базиса. Цены, которые мебельщик уже ввёл (не ноль), не трогает. */
+  function seedPrices(catalog, uid) {
+    const P = BAZIS_PRICES, sheet = m => Math.round(m.perM2 * 2.8 * 2.07 * 100) / 100; let n = 0;
+    for (const m of P.materials) if (!catalog.materials.some(x => x.name === m.name)) {
+      catalog.materials.push({ id: uid(), name: m.name, kind: m.kind, thickness: m.thickness, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: sheet(m), hasGrain: false, color: m.color, bazisPricePerM2: m.perM2 }); n++; }
+    for (const m of catalog.materials) { const v = P.generic[m.kind]; if (v && !+m.pricePerSheet && m.kind !== 'МДФ') { m.pricePerSheet = sheet({ perM2: v }); n++; } }
+    if (!catalog.edgeBands.some(x => x.name === P.edge.name)) { catalog.edgeBands.push({ id: uid(), name: P.edge.name, pricePerMeter: P.edge.price }); n++; }
+    for (const e of catalog.edgeBands) { const v = P.edgeGeneric[e.name]; if (v && !+e.pricePerMeter) { e.pricePerMeter = v; n++; } }
+    catalog.hardwareList ||= [];
+    for (const [name, price] of P.hardware) if (!catalog.hardwareList.some(x => x.name === name)) { catalog.hardwareList.push({ id: uid(), name, price }); n++; }
+    catalog.hardwarePrices ||= {};
+    for (const [k, v] of Object.entries(P.kinds)) if (!+catalog.hardwarePrices[k]) { catalog.hardwarePrices[k] = v; n++; }
+    for (const s of catalog.services) { const v = P.svcUnits[s.unit]; if (v && !+s.price) { s.price = v; n++; } }
+    for (const [name, unit, price] of P.services) if (!catalog.services.some(x => x.name === name || (x.unit === unit && unit !== 'part'))) { catalog.services.push({ id: uid(), name, unit, price }); n++; }
+    return n;
+  }
+
+  const api = { seedPrices, BAZIS_PRICES, parseXml, readBazis, orderFromBazis, summary, compare, pricesToCatalog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bazis = api;
 })(typeof self !== 'undefined' ? self : this);

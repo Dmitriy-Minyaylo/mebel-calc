@@ -247,3 +247,18 @@ test('проверка расстановки: верхний над пенал�
   up.gapBefore = 600; o.layout.wallLength = 1600;
   assert.deepStrictEqual(Core.layoutWarnings(o), []);
 });
+
+test('скидка мебельщика и стартовые цены из Базиса', () => {
+  const Bz = require('../bazis.js');
+  const c = Core.defaultCatalog(); const n = Bz.seedPrices(c, Core.uid);
+  assert.ok(n > 10);
+  assert.ok(c.materials.find(m => m.name === 'ДСП 16 белый').pricePerSheet > 3000);
+  assert.equal(c.hardwarePrices.hinge, 70);
+  assert.equal(Bz.seedPrices(c, Core.uid), 0);
+  c.materials[0].pricePerSheet = 1234; Bz.seedPrices(c, Core.uid); assert.equal(c.materials[0].pricePerSheet, 1234);
+  const o = Core.newOrder(null, c);
+  o.products.push({ id: 'p', name: 'Тумба', source: 'template', quantity: 1, params: { kind: 'baseCabinet', width: 600, height: 720, depth: 560, doors: 2, shelves: 1, drawers: 0 } });
+  const a = Core.estimate(o); o.discountPercent = 10; const b = Core.estimate(o);
+  assert.ok(Math.abs(b.discountAmount - (a.materialsCost + a.edgesCost + a.hardwareCost) * 0.1) < 0.01);
+  assert.ok(Math.abs(a.costPrice - b.costPrice - b.discountAmount) < 0.01);
+});

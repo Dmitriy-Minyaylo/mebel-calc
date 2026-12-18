@@ -286,7 +286,10 @@ const Core = (() => {
       modules: order.products.reduce((a, p) => a + (+p.quantity || 1), 0)
     });
     const servicesCost = sum(services);
-    const costPrice = materialsCost + edgesCost + hardwareCost + servicesCost + laborCost;
+    // Скидка мебельщика у поставщика: уменьшает закупку плит, кромки и фурнитуры.
+    const discountPercent = Math.min(100, Math.max(0, +order.discountPercent || 0));
+    const discountAmount = (materialsCost + edgesCost + hardwareCost) * discountPercent / 100;
+    const costPrice = materialsCost + edgesCost + hardwareCost - discountAmount + servicesCost + laborCost;
     const markupAmount = costPrice * (+order.markupPercent || 0) / 100;
     const warnings = [
       ...cut.missingMaterial.map(p => `Нет материала для детали «${p.name}»`),
@@ -294,7 +297,7 @@ const Core = (() => {
       ...hardware.filter(h => !h.unitPrice).map(h => `Не указана цена: ${h.name}`)
     ];
     return { cutting: cut, parts, materials, edges: edgesOut, hardware, materialsCost, edgesCost, hardwareCost,
-      services, servicesCost, laborCost, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+      services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
   }
 
   /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
@@ -548,7 +551,7 @@ const Core = (() => {
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
-        hardwarePrices: c.hardwarePrices, services: c.services, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
+        hardwarePrices: c.hardwarePrices, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
         cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}) } };
     }
     if (prev) {
