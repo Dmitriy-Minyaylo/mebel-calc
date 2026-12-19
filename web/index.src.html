@@ -162,7 +162,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .orow{display:flex;gap:6px;align-items:center;margin-bottom:10px}.orow .o{margin:0;flex:1;min-width:0}
 .orow .rb{background:var(--zone)}
 .omenu{position:relative}.omenu summary{list-style:none;border:1.5px solid var(--line);display:grid;place-items:center;font-size:22px;line-height:1;cursor:pointer}.omenu summary::-webkit-details-marker{display:none}
-.omenu .mn{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(60,40,20,.18);padding:6px;display:grid;gap:2px;min-width:190px}
+.omenu .mn{width:max-content;max-width:min(280px,90vw);position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(60,40,20,.18);padding:6px;display:grid;gap:2px;min-width:190px}
 .omenu .mn button{white-space:nowrap;display:flex;gap:8px;align-items:center;justify-content:flex-start;border:0;border-radius:12px;text-align:left}.omenu .mn button svg{width:18px;height:18px}.omenu .mn button.del{color:var(--warn)}
 @media(max-width:759px){
   .ws{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "r" "l";grid-template-rows:minmax(0,1fr) auto auto;gap:6px;height:calc(100dvh - var(--toph,70px) - 14px - env(safe-area-inset-bottom))}
@@ -195,19 +195,22 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .draftbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 8px;padding:8px 14px;background:#fdf0e2;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--acc2)}
 .draftbar{padding:4px 14px!important}.draftbar span{flex:1}.draftbar .rb{width:46px;height:46px}.draftbar .ok{background:#4f7a3a;border-color:#4f7a3a;color:#fff}.draftbar .no{background:var(--zone);color:var(--warn)}
 .e label.all{font-weight:600;color:var(--acc)}.e .esvg{margin-left:auto}
-.ptab .pn{display:block;font-weight:500}.ptab .pm{display:block;font-size:12.5px}.ptab .eg{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--acc)}.ptab .eg .esvg{flex:none}
+.ptab{width:100%;font-size:14px}.ptab th{font-size:12px}.ptab td{vertical-align:top;padding:6px 4px}.ptab .pn{display:block;font-weight:500}.ptab .pm{display:block;font-size:12.5px}.ptab .eg{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--acc)}.ptab .eg .esvg{flex:none}
 .pop .pb{overflow-x:hidden}.pop table{width:100%}.pop .scroll{overflow-x:auto}
 @media(min-width:760px){.pop.r.k-mod{width:min(390px,calc(100% - 170px))}}
 .k-mod input,.k-mod select{min-height:38px;padding:6px 8px;font-size:15px}.k-mod label,.k-mod .fl{font-size:12px}.k-mod .grid{gap:8px}
 .k-mod .stp button{width:32px;min-width:32px;height:38px;font-size:17px;border-radius:10px}.k-mod .stp input{padding:6px 2px}
 .k-mod h3{font-size:15px;margin:12px 0 6px}.k-mod .chips button,.k-mod .seg button{min-height:36px;padding:4px 12px;font-size:14px}
 .ph .apply{width:auto!important;padding:0 14px 0 10px;gap:6px;display:inline-flex;border-radius:999px;background:var(--ok);color:#fff;font-weight:600}.ph .apply svg{width:18px;height:18px}
-.ph .omenu summary{width:42px;height:42px;border:0;border-radius:50%}.ph .gearm summary,.ml .gearm summary{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.ml .gearm summary svg{width:20px;height:20px}.ph .gearm summary svg{width:22px;height:22px}
+.ph .omenu summary{width:42px;height:42px;border:0;border-radius:50%}.ph .gearm summary,.ml .gearm summary,.orow .gearm summary,.gearrow .gearm summary{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.ml .gearm summary svg{width:20px;height:20px}.ph .gearm summary svg{width:22px;height:22px}
 .omenu .mn button svg{flex:none;width:18px!important;height:18px!important}.omenu .mn button{width:100%;min-height:44px}.omenu .mn .okb{color:var(--ok);font-weight:600}
 .prow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:4px 0}.prow .pt{flex:1;min-width:0;text-align:left;border:0;border-radius:12px;padding:6px 8px;min-height:44px;display:flex;flex-direction:column;align-items:flex-start}
 .prow .pt b{font-weight:500;font-size:15px}.prow .pt small{color:var(--mute);font-size:12.5px}.prow .pt[aria-expanded=true]{background:var(--zone2)}.prow .pt.bad small{color:var(--warn)}
 .prow .rb{width:38px;height:38px}.prow .rb svg{width:18px;height:18px}.rb.del{color:var(--warn)}
 .pform{padding:4px 0 12px}
+.gearrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute)}.omenu .mn.up{top:auto;bottom:calc(100% + 4px)}
+.edots{display:inline-flex;gap:3px;vertical-align:middle}.edots i{font-style:normal;position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:9.5px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.edots i.on{border-color:var(--ok);background:#eef5e9;color:var(--ink)}.edots i.on::after{content:"";position:absolute;left:50%;bottom:-7px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ok)}
 .rowx{display:flex;gap:8px;align-items:end;margin-bottom:8px}.rowx>label,.rowx>div:not(:last-child){flex:1;min-width:0}.rowx>div:last-child{flex:none}
 .hwr{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 38px;gap:6px;align-items:center;margin-bottom:6px}.hwr input,.hwr select{min-height:36px;padding:5px 8px;font-size:14px}.hwr .rb{width:38px;height:38px}.hwr .rb svg{width:18px;height:18px}
 .hwn{display:grid;gap:3px}.hwn select{min-height:30px;padding:2px 6px;font-size:12.5px;color:var(--mute)}
@@ -609,7 +612,7 @@ const actions = {
     o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
     orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'room'; selProd = null; picked = null; curView = 'plan'; planWall = 1; render();
   },
-  panel: k => { panel = panel === k ? null : k; if (panel !== 'add') addAt = null; if (panel && narrow()) { tab = 'project'; renderLPop(); } renderPanel(); },
+  panel: k => { panel = panel === k ? null : k; lastSide = 'r'; if (panel !== 'add') addAt = null; if (panel && narrow()) { tab = 'project'; renderLPop(); } renderPanel(); },
   selMod: id => { if (draft && draft.id !== id) draft = null; if (selProd !== id) selInner = null; selProd = id; picked = null; panel = 'mod'; renderPanel(); liveScene(); },
   step: (path, d) => {
     const o = cur(); const el = document.getElementById('f-' + path);
@@ -672,8 +675,9 @@ const actions = {
   addSvc: () => { const t = target(); (t.services ||= []).push({ id: Core.uid(), name: 'Услуга', unit: 'order', price: 0 }); touchT(t); render(); },
   delSvc: i => { const t = target(); t.services.splice(i, 1); touchT(t); render(); },
   currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
-  tab: t => { tab = tab === t ? 'project' : t; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
+  tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
+  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
   dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
   addMat: () => { const o = target(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); touchT(o); render(); },
   delMat: i => { const o = target(); const id = o.materials[i].id; const usedBy = o !== catalog && Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); touchT(o); render(); },
@@ -936,7 +940,7 @@ function renderList() {
   m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
-    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu"><summary class="rb" aria-label="Действия с заказом ${E(o.number)}">⋯</summary><div class="mn"><button data-a="edit:${E(o.id)}">${ic('edit')}Править данные</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
+    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
   }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div>${backupCard()}`
     : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>` + backupCard();
 }
@@ -1003,7 +1007,7 @@ function vClient(o) {
   ${vSchedule(o)}
   <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
   <div class="grid w">${inp('company.name', 'Название', ensureCompany(o))}${inp('company.phone', 'Телефон', o, 'tel')}${inp('company.note', 'Срок действия предложения, дней', o, 'number')}</div>
-  <div class="bar" style="margin-top:24px"><button data-a="dupOrder">${ic('copy')} Копировать заказ</button><button class="del" data-a="delOrder">${ic('trash')} Удалить заказ</button></div>`;
+  <div class="gearrow"><span>Заказ ${E(o.number)}</span><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа" title="Настройки заказа">${ic('gear')}</summary><div class="mn up"><button data-a="dupOrder">${ic('copy')}Копировать заказ</button><button class="del" data-a="delOrder">${ic('trash')}Удалить заказ</button></div></details></div>`;
 }
 function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; return o; }
 
@@ -1191,10 +1195,15 @@ function railR() {
 function popHtml(side, k, title, body, extra = '') {
   return `<section class="pop ${side} k-${k}" aria-label="${E(title)}"><div class="ph"><b>${E(title)}</b>${extra}<button class="rb" data-a="${side === 'l' ? 'tab' : 'panel'}:${k}" aria-label="Закрыть окно">${ic('x')}</button></div><div class="pb">${body}</div></section>`;
 }
-function markRails() { document.querySelectorAll('.rail [data-a^="tab:"],.rail [data-a^="panel:"]').forEach(b => { const [a, k] = b.dataset.a.split(':'); b.setAttribute('aria-pressed', a === 'tab' ? tab === k : panel === k); }); }
+// Окно, открытое последним, лежит поверх другого (на iPad левое и правое могут перекрываться).
+let lastSide = 'r';
+function markRails() {
+  const l = document.querySelector('#lpop .pop'), r = document.querySelector('#rpop .pop');
+  if (l) l.style.zIndex = lastSide === 'l' ? 5 : 4; if (r) r.style.zIndex = lastSide === 'r' ? 5 : 4; document.querySelectorAll('.rail [data-a^="tab:"],.rail [data-a^="panel:"]').forEach(b => { const [a, k] = b.dataset.a.split(':'); b.setAttribute('aria-pressed', a === 'tab' ? tab === k : panel === k); }); }
 function renderLPop() {
   const o = cur(), el = $('#lpop'); if (!o || !el) return;
   const d = LPOPS.find(t => t[0] === tab);
+  if (d && el.dataset.k !== d[0]) lastSide = 'l';
   el.innerHTML = d ? popHtml('l', d[0], d[2], ({ client: vClient, materials: vMaterials, cut: vCut, est: vEst, docs: vDocs })[d[0]](o)) : '';
   el.dataset.k = d ? d[0] : ''; markRails();
 }
@@ -1213,6 +1222,7 @@ function vPanel(o) { return ({ room: vRoom, add: vAdd, mod: vMod, list: vList })
 function renderPanel() {
   const o = cur(), el = $('#rpop'); if (!o || !el) return;
   const pb = el.querySelector('.pb'), st = pb ? pb.scrollTop : 0, same = el.dataset.k === (panel || '');
+  if (!same && panel) lastSide = 'r';
   const d = RPOPS.find(t => t[0] === panel);
   if (d && d[0] === 'mod') { const p = o.products.find(x => x.id === selProd); if (p) d[2] = p.name; else d[2] = 'Модуль'; }
   el.innerHTML = d ? popHtml('r', d[0], d[2], vPanel(o), d[0] === 'mod' ? modHead(o) : '') : '';
@@ -1527,7 +1537,7 @@ function innerEditor(o, p, i) {
   if (!inn) return `<h3 style="margin-top:16px">Наполнение</h3><p class="mute" style="margin:0 0 6px">Сейчас полки стоят поровну. Чтобы ставить полки на свою высоту, добавлять стойки и штанги и двигать их пальцем, включите своё наполнение.</p>
     <button class="pri" data-a="innerOn:${i}">Настроить полки, стойки и штанги</button>`;
   const q = `products.${i}.params.inner.`;
-  const row = (type, j, title, fields) => `<div class="inl ${selInner && selInner.type === type && selInner.i === j ? 'on' : ''}"><span class="k" data-a="innerSel:${type}:${j}">${title}</span>${fields}<button class="del rb" data-a="innerDel:${i}:${type}:${j}" aria-label="Удалить">${ic('x')}</button></div>`;
+  const row = (type, j, title, fields) => `<div class="inl ${selInner && selInner.type === type && selInner.i === j ? 'on' : ''}"><span class="k" data-a="innerSel:${type}:${j}">${title}</span>${fields}<button class="del rb" data-a="innerDel:${i}:${type}:${j}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`;
   return `<h3 style="margin-top:16px">Наполнение</h3>
     <p class="mute" style="margin:0 0 6px">Откройте вид «Модуль» на картинке: полку или стойку можно перетащить пальцем или выбрать и сдвинуть стрелками. Касание пустого места ставит точку ✚ для новой полки, стойки или штанги.</p>
     <div class="bar"><button data-a="innerAdd:${i}:shelves">+ Полка</button><button data-a="innerAdd:${i}:partitions">+ Стойка</button><button data-a="innerAdd:${i}:rods">+ Штанга</button>${curView !== 'mod' ? '<button class="ghost" data-a="view:mod">Открыть чертёж</button>' : ''}</div>
@@ -1550,6 +1560,11 @@ function extraHw(o, p, i, manual) {
   }).join('')}${rows.length ? '<p class="mute" style="font-size:12px;margin:2px 0 6px">Пустая цена берётся из справочника по виду.</p>' : ''}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
 }
 
+// Стороны кромки кружками (только показ): зелёная точка под стороной с кромкой.
+function edgeDots(d) {
+  const e = d.edges || {};
+  return `<span class="edots" role="img" aria-label="Кромка: ${['l1', 'l2', 'w1', 'w2'].filter(s => e[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(', ') || 'нет'}">${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<i class="${e[s] ? 'on' : ''}">${t}</i>`).join('')}</span>`;
+}
 // Деталь сверху: кромленые стороны оранжевым и толще.
 function edgeSvg(d, w = 60) {
   const L = +d.length || 1, W = +d.width || 1, r = Math.min(1.8, Math.max(0.35, W / L)), h = Math.round(w * r * 0.62) + 8, x0 = 6, y0 = 6, ww = w - 12, hh = h - 12;
@@ -1559,8 +1574,8 @@ function edgeSvg(d, w = 60) {
 function partsTable(o, parts) {
   const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
   const eg = d => ['l1', 'l2', 'w1', 'w2'].filter(s => d.edges[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(' ') || '—';
-  return `<table class="stack ptab"><thead><tr><th>Деталь, материал, кромка</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th></tr></thead><tbody>
-  ${parts.map(d => `<tr><td><b class="pn">${E(d.name)}</b><span class="mute pm">${E(mat(d.materialID))}</span><span class="eg">${edgeSvg(d, 40)}<span>${eg(d) === '—' ? 'без кромки' : eg(d)}</span></span></td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="ptab"><thead><tr><th>Деталь, материал, кромка</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th></tr></thead><tbody>
+  ${parts.map(d => `<tr><td><b class="pn">${E(d.name)}</b><span class="mute pm">${E(mat(d.materialID))}</span><span class="eg">${edgeSvg(d, 34)}${edgeDots(d)}</span></td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td></tr>`).join('')}</tbody></table>`;
 }
 function hwTable(hw, o) {
   return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
@@ -1697,7 +1712,7 @@ function pickCard(o) {
   return `<div class="pick"><h3>${E(p.partName || p.name)}</h3><div class="pv">${pv}</div>
     <div class="mute">${E(p.name.split(': ')[0])} · № ${lb.no || '—'} (${lb.k || 1}/${lb.of || p.quantity})</div>
     <div><b>${num(L)} × ${num(W)} мм</b> · ${E(m.name || '—')}${lb.sheet ? ` · лист ${lb.sheet} из ${lb.sheets}` : ''}</div>
-    <div class="mute">Кромка: ${E(edges)}</div>
+    <div class="mute" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Кромка ${edgeDots(p)}<span>${E([...new Set(['l1', 'l2', 'w1', 'w2'].filter(k => p.edges[k]).map(k => band(p.edges[k])))].join(', '))}</span></div>
     <div style="grid-column:1/-1;display:flex;justify-content:end"><button class="ghost" data-a="unpick">Снять выделение</button></div></div>`;
 }
 
