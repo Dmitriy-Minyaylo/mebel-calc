@@ -73,7 +73,12 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 .g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.g6>*{min-width:0}.g6 .s1{grid-column:span 1}.g6 .s2{grid-column:span 2}.g6 .s3{grid-column:span 3}.g6 .s4{grid-column:span 4}.g6 .s6{grid-column:1/-1}
 .g6 input,.g6 select{min-height:40px;padding:6px 8px;font-size:15px}.g6 label{font-size:12px}.g6 .fl{font-size:12px}
 .stp.sm{gap:3px}.stp.sm button{width:30px;min-width:30px;height:40px;font-size:16px;border-radius:10px}.stp.sm input{padding:6px 2px}
-.e2{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:40px;margin-top:4px}.e2 label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--ink)}.e2 label.all{font-weight:600;color:var(--acc)}.efl{display:flex!important;align-items:center;justify-content:space-between;gap:6px;height:16px}.efl .esvg{max-height:22px;width:auto}
+.e2{display:flex;flex-wrap:nowrap;gap:4px;align-items:flex-start;min-height:40px;margin-top:4px}
+.ec{position:relative;cursor:pointer;padding-bottom:9px}.ec input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.ec span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--zone);font-size:13px;font-weight:600;color:var(--ink)}
+.ec.all span{width:40px;font-size:12px;color:var(--acc)}
+.ec input:checked+span{border-color:var(--ok);background:#eef5e9}.ec input:checked+span::after{content:"";position:absolute;left:50%;bottom:0;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--ok)}
+.ec input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}.e2 label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--ink)}.e2 label.all{font-weight:600;color:var(--acc)}.efl{display:flex!important;align-items:center;justify-content:space-between;gap:6px;height:16px}.efl .esvg{max-height:22px;width:auto}
 .e2 input[type=checkbox]{width:18px;height:18px}
 label>input[type=color]{display:block;width:100%;min-height:44px}
 .e{display:flex;gap:12px;align-items:end;padding-bottom:10px}.e label{display:flex;gap:4px;align-items:center;font-size:14px}
@@ -197,7 +202,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .k-mod .stp button{width:32px;min-width:32px;height:38px;font-size:17px;border-radius:10px}.k-mod .stp input{padding:6px 2px}
 .k-mod h3{font-size:15px;margin:12px 0 6px}.k-mod .chips button,.k-mod .seg button{min-height:36px;padding:4px 12px;font-size:14px}
 .ph .apply{width:auto!important;padding:0 14px 0 10px;gap:6px;display:inline-flex;border-radius:999px;background:var(--ok);color:#fff;font-weight:600}.ph .apply svg{width:18px;height:18px}
-.ph .omenu summary{width:42px;height:42px;border:0;border-radius:50%}.ph .gearm summary{background:var(--acc);color:#fffaf3}.ph .gearm summary svg{width:22px;height:22px}
+.ph .omenu summary{width:42px;height:42px;border:0;border-radius:50%}.ph .gearm summary,.ml .gearm summary{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.ml .gearm summary svg{width:20px;height:20px}.ph .gearm summary svg{width:22px;height:22px}
 .omenu .mn button svg{flex:none;width:18px!important;height:18px!important}.omenu .mn button{width:100%;min-height:44px}.omenu .mn .okb{color:var(--ok);font-weight:600}
 .prow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:4px 0}.prow .pt{flex:1;min-width:0;text-align:left;border:0;border-radius:12px;padding:6px 8px;min-height:44px;display:flex;flex-direction:column;align-items:flex-start}
 .prow .pt b{font-weight:500;font-size:15px}.prow .pt small{color:var(--mute);font-size:12.5px}.prow .pt[aria-expanded=true]{background:var(--zone2)}.prow .pt.bad small{color:var(--warn)}
@@ -1310,7 +1315,7 @@ function vList(o) {
   const codes = modCodes(o);
   return `${o.products.map((p, i) => { const pr = p.source === 'template' ? p.params : p.fromParams;
     return `<div class="ml"><span class="code">${codes[p.id]}${+p.wall === 2 && o.layout.corner ? '²' : ''}</span><button class="nm" data-a="selMod:${E(p.id)}" aria-current="${p.id === selProd}"><b>${E(p.name)}${p.quantity > 1 ? ' × ' + p.quantity : ''}</b><small>${pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)}` : p.fromBazis ? `${num(p.fromBazis.width)} × ${num(p.fromBazis.height)} × ${num(p.fromBazis.depth)} · из Базиса` : 'по деталям'}</small></button>
-      <button class="rb" data-a="moveProd:${i}:-1" aria-label="Раньше">${ic('up')}</button><button class="rb" data-a="moveProd:${i}:1" aria-label="Позже">${ic('down')}</button><button class="rb" data-a="editProd:${E(p.id)}" aria-label="Редактировать ${E(p.name)}">${ic('edit')}</button><details class="omenu"><summary class="rb" aria-label="Ещё: ${E(p.name)}">⋯</summary><div class="mn"><button data-a="addNext:${i}">${ic('plus')}Добавить модуль после</button><button data-a="dupProd:${i}">${ic('copy')}Копировать</button><button class="del" data-a="delProd:${i}">${ic('trash')}Удалить</button></div></details></div>`; }).join('')}
+      <button class="rb" data-a="moveProd:${i}:-1" aria-label="Раньше">${ic('up')}</button><button class="rb" data-a="moveProd:${i}:1" aria-label="Позже">${ic('down')}</button><details class="omenu gearm"><summary class="rb" aria-label="Настройки: ${E(p.name)}" title="Настройки модуля">${ic('gear')}</summary><div class="mn"><button data-a="editProd:${E(p.id)}">${ic('edit')}Изменить</button><button data-a="dupProd:${i}">${ic('copy')}Копировать</button><button class="del" data-a="delProd:${i}">${ic('trash')}Удалить</button><button data-a="addNext:${i}">${ic('plus')}Модуль +</button></div></details></div>`; }).join('')}
     <div class="bar"><button class="pri" data-a="addEnd">${ic('plus')} Добавить модуль</button></div>
     <p class="mute">Н — нижние и шкафы на полу, В — верхние${o.layout.corner ? ', ²— на стене 2' : ''}. Порядок в списке = порядок от стартовой стены. Удалили лишнее — верните кнопкой ↶ вверху или Ctrl+Z.</p>`;
 }
@@ -1513,7 +1518,7 @@ function manualPart(o, p, i, d, j) {
       <div class="s2">${n('length', 'Длина, мм')}</div><div class="s2">${n('width', 'Ширина, мм')}</div>
       <div class="s2">${sel(q + 'materialID', 'Материал', o, matOpts(o))}</div>
       <div class="s2"><label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label></div>
-      <div class="s4"><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}>Все</label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}>${t}</label>`).join('')}</div></div>
+      <div class="s4"><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="ec all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}><span>Все</span></label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label class="ec"><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
       <div class="s6 xyz"><span class="fl">Положение от левого нижнего заднего угла, мм</span>${n('pos.x', 'X слева')}${n('pos.y', 'Y от пола')}${n('pos.z', 'Z от стены')}</div>
     </div></div>`;
 }
