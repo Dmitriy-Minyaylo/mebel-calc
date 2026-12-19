@@ -270,7 +270,7 @@ const Core = (() => {
 
     const hwMap = new Map();
     order.products.forEach(pr => productHardware(pr, order).forEach(h => {
-      const price = h.unitPrice != null && h.unitPrice !== '' ? +h.unitPrice : +(order.hardwarePrices[h.kind] || 0);
+      const price = +h.unitPrice > 0 ? +h.unitPrice : +(order.hardwarePrices[h.kind] || 0); // 0 или пусто — цена из прайса по виду
       const key = h.name + '|' + price;
       if (!hwMap.has(key)) hwMap.set(key, { name: h.name, kind: h.kind, quantity: 0, unitPrice: price });
       hwMap.get(key).quantity += h.quantity * (pr.quantity || 1);

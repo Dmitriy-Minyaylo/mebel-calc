@@ -202,6 +202,10 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .prow .pt b{font-weight:500;font-size:15px}.prow .pt small{color:var(--mute);font-size:12.5px}.prow .pt[aria-expanded=true]{background:var(--zone2)}.prow .pt.bad small{color:var(--warn)}
 .prow .rb{width:38px;height:38px}.prow .rb svg{width:18px;height:18px}.rb.del{color:var(--warn)}
 .pform{padding:4px 0 12px}
+.rowx{display:flex;gap:8px;align-items:end;margin-bottom:8px}.rowx>label,.rowx>div:not(:last-child){flex:1;min-width:0}.rowx>div:last-child{flex:none}
+.hwr{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 38px;gap:6px;align-items:center;margin-bottom:6px}.hwr input,.hwr select{min-height:36px;padding:5px 8px;font-size:14px}.hwr .rb{width:38px;height:38px}.hwr .rb svg{width:18px;height:18px}
+.hwn{display:grid;gap:3px}.hwn select{min-height:30px;padding:2px 6px;font-size:12.5px;color:var(--mute)}
+.hwh{font-size:12px;color:var(--mute);margin-bottom:2px}
 .xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}.xyz .fl{grid-column:1/-1}.xyz label{font-size:12px}.xyz input{text-align:center}
 input.bad{border-color:var(--warn);background:#fdf2ef}
 .hint{display:inline-grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:700;color:var(--acc);border:1.5px solid var(--line);margin-left:6px;vertical-align:middle}
@@ -536,6 +540,8 @@ document.addEventListener('change', e => {
   if (!el || !o) return;
   setP(o, el.dataset.b, readVal(el)); touchT(o);
   const nm = el.dataset.b.match(/^products\.(\d+)\.parts\.(\d+)\.name$/);
+  const hk = el.dataset.b.match(/^products\.(\d+)\.hardware\.(\d+)\.kind$/);
+  if (hk) { const h = o.products[+hk[1]].hardware[+hk[2]]; if (h && (!h.name || h.name === 'Фурнитура' || Object.values(Core.HW).includes(h.name))) { h.name = h.kind === 'other' ? 'Фурнитура' : Core.HW[h.kind]; touchT(o); } }
   if (nm) { const d = o.products[+nm[1]].parts[+nm[2]], hit = POS_BY_NAME.find(([r]) => r.test(d.name || '')); if (d && hit) { d.pos = { ...(d.pos || { x: 0, y: 0, z: 0 }), o: hit[1] }; touchT(o); } }
   setTimeout(render, 0);
 });
@@ -1023,12 +1029,12 @@ function priceEditor(o) {
   </div></div>`).join('')}
   <button data-a="addMat">+ Материал</button>
   <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
-  ${o.edgeBands.map((b, i) => `<div class="grid" style="margin-bottom:8px">${inp(`edgeBands.${i}.name`, 'Кромка', o)}${inp(`edgeBands.${i}.pricePerMeter`, 'Цена за м, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delEdge:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  ${o.edgeBands.map((b, i) => `<div class="rowx">${inp(`edgeBands.${i}.name`, 'Кромка', o)}${inp(`edgeBands.${i}.pricePerMeter`, 'Цена за м, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delEdge:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
   <button data-a="addEdge">+ Кромка</button>
   <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
   <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, Core.HW[k] + ', ' + sym(), o, 'number')).join('')}</div>
   <h2>Услуги</h2><p class="mute">Порезка, кромкование, присадка, сборка, доставка. Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
-  ${(o.services || []).map((v, i) => `<div class="grid" style="margin-bottom:8px">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${v.unit === 'qty' ? inp(`services.${i}.qty`, 'Количество', o, 'number') : ''}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delSvc:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  ${(o.services || []).map((v, i) => `<div class="rowx">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${v.unit === 'qty' ? inp(`services.${i}.qty`, 'Количество', o, 'number') : ''}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delSvc:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
 }
 
@@ -1041,7 +1047,7 @@ function renderCatalog() {
   <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка). При открытии файла Базиса как заказа или для сверки цены тоже попадают сюда. В заказах пустые цены подставляются из справочника сами.</p>
   ${priceEditor(catalog)}
   <h2>Фурнитура по названию</h2><p class="mute">Цены конкретных позиций. Кнопка «Взять цены из справочника» в заказе подставляет их по совпадению названия.</p>
-  ${(catalog.hardwareList || []).map((h, i) => `<div class="grid" style="margin-bottom:8px"><div style="grid-column:span 2">${inp(`hardwareList.${i}.name`, 'Название', catalog)}</div>${inp(`hardwareList.${i}.price`, 'Цена', catalog, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  ${(catalog.hardwareList || []).map((h, i) => `<div class="rowx"><div style="flex:2;min-width:0">${inp(`hardwareList.${i}.name`, 'Название', catalog)}</div>${inp(`hardwareList.${i}.price`, 'Цена', catalog, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
   <button data-a="addHwl">+ Позиция</button>`;
 }
 
@@ -1529,10 +1535,14 @@ function innerEditor(o, p, i) {
 function extraHw(o, p, i, manual) {
   const rows = p.hardware || [];
   return `<h3 style="margin-top:14px">${manual ? 'Фурнитура' : 'Дополнительная фурнитура'}</h3>
+  ${rows.length ? `<div class="hwr hwh"><span>Название и вид</span><span>Шт</span><span>Цена, ${sym()}</span><span></span></div>` : ''}
   ${rows.map((h, j) => {
-    const q = `products.${i}.hardware.${j}.`;
-    return `<div class="grid" style="margin-bottom:6px">${sel(q + 'kind', 'Вид', o, Object.entries(Core.HW))}${inp(q + 'name', 'Название', o)}${inp(q + 'quantity', 'Кол-во', o, 'number')}${inp(q + 'unitPrice', 'Цена, ' + sym() + ' (пусто = из прайса)', o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delHw:${i}:${j}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`;
-  }).join('')}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
+    const q = `products.${i}.hardware.${j}.`, v = k => E(getP(o, q + k) ?? '');
+    return `<div class="hwr"><div class="hwn"><input id="f-${q}name" data-b="${q}name" value="${v('name')}" aria-label="Название"><select id="f-${q}kind" data-b="${q}kind" data-t="s" aria-label="Вид">${Object.entries(Core.HW).map(([k, t]) => `<option value="${k}" ${h.kind === k ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></div>
+      <input id="f-${q}quantity" data-b="${q}quantity" type="text" inputmode="decimal" data-t="n" value="${v('quantity')}" aria-label="Количество">
+      <input id="f-${q}unitPrice" data-b="${q}unitPrice" type="text" inputmode="decimal" data-t="n" value="${+h.unitPrice > 0 ? v('unitPrice') : ''}" placeholder="${+(o.hardwarePrices || {})[h.kind] > 0 ? num(o.hardwarePrices[h.kind]) : 'прайс'}" aria-label="Цена, пусто — из прайса">
+      <button class="rb del" data-a="delHw:${i}:${j}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`;
+  }).join('')}${rows.length ? '<p class="mute" style="font-size:12px;margin:2px 0 6px">Пустая цена берётся из справочника по виду.</p>' : ''}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
 }
 
 // Деталь сверху: кромленые стороны оранжевым и толще.
