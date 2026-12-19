@@ -96,6 +96,8 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .stage .rb{background:rgba(255,252,246,.85);border-color:var(--line);color:var(--ink);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .stage .rb.on{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .stage .views{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+@media(min-width:1000px){.ws:has(#rpop .pop) .planbox{padding-right:min(420px,40%)}}
+@media(min-width:601px){.ws:has(#rpop .pop) .stage .views{right:auto;left:10px}.ws:has(#rpop .pop):has(#lpop .pop) .stage .views{left:auto;right:10px;z-index:7}}
 .stage .views button{min-height:40px;padding:6px 12px;background:rgba(255,252,246,.85);font-size:14px}
 .stage .views button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
@@ -1582,7 +1584,8 @@ function liveScene() {
 function modSVG(o) {
   const p = o.products.find(x => x.id === selProd);
   if (!p) return '<p class="mute" style="padding:20px">Коснитесь модуля на чертеже стены или в 3D, затем откройте «Модуль».</p>';
-  if (p.source !== 'template') return '<p class="mute" style="padding:20px">Модуль задан деталями вручную, чертёж строится только для шаблона.</p>';
+  // Изделие «деталями»: вид спереди по положению деталей (как в КП), без перетаскивания.
+  if (p.source !== 'template') { const sv = frontSVG(o, p); return sv ? `<div class="msvg" style="width:min(100%,620px);height:100%;display:grid;place-items:center">${sv.replace('<svg ', '<svg style="max-height:100%;width:100%" ')}</div>` : '<p class="mute" style="padding:20px">Задайте деталям положение (X, Y, Z), чтобы увидеть чертёж.</p>'; }
   const b = Core.buildTemplate(p.params, o, p.id), W = b.W, H = b.H, t = b.t;
   const fs = Math.max(W, H) / (innerWidth < 600 ? 20 : 30), sw = fs / 12, pad = fs * 4.2, Y = y => H - y;
   const inn = p.params.inner, ig = b.innerGeo;
