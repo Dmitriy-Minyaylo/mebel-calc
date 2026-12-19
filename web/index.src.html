@@ -1977,11 +1977,11 @@ function openModal(o, pid) {
   w.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Модуль ${E(p.name)}">
     <div class="mhead"><b>${codes[pid] || ''} · ${E(p.name)}</b><span class="mute" id="mhint">Двойное касание — разлёт деталей</span><button class="rb" id="mclose" aria-label="Закрыть окно модуля">${ic('x')}</button></div>
     <div class="mstage"><canvas class="c3" id="mc3" aria-label="Модуль в 3D. Касание выбирает деталь, двойное касание раздвигает детали."></canvas>
-      <div class="zoom"><button class="rb" id="mexp" aria-label="Разлёт деталей">${ic('explode')}</button><button class="rb" id="mdoor" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb" id="mreset" aria-label="Исходный вид">${ic('reset')}</button></div></div>
+      <div class="zoom"><button class="rb" id="mexp" aria-label="Разлёт деталей">${ic('explode')}</button><button class="rb on" id="mdrill" aria-label="Присадка: показать отверстия" title="Присадка">${ic('drill')}</button><button class="rb" id="mdoor" aria-label="Открыть двери и ящики">${ic('open')}</button><button class="rb" id="mreset" aria-label="Исходный вид">${ic('reset')}</button></div></div>
     <div class="minfo" id="minfo"></div></div>`;
   document.body.appendChild(w);
-  mdl = { o, pid, v: { yaw: -0.55, pitch: 0.35, zoom: 1 }, f: 0, exploded: false, open: false, faces: [], items: [], links: [], c: w.querySelector('#mc3') };
-  const draw = () => { if (mdl) mdl.faces = draw3d(mdl.c, mdl.items, mdl.v, picked, [], null, null, mdl.links); };
+  mdl = { o, pid, v: { yaw: -0.55, pitch: 0.35, zoom: 1 }, f: 0, exploded: false, open: false, drill: true, faces: [], items: [], links: [], holes: [], c: w.querySelector('#mc3') };
+  const draw = () => { if (mdl) mdl.faces = draw3d(mdl.c, mdl.items, mdl.v, picked, [], null, null, mdl.links, mdl.drill ? mdl.holes : []); };
   mdl.draw = draw; mdlData(); draw(); mdlInfo();
   mdl.ro = new ResizeObserver(draw); mdl.ro.observe(mdl.c);
   attachViewer(mdl.c, mdl.v, draw,
@@ -1990,6 +1990,7 @@ function openModal(o, pid) {
   w.querySelector('#mclose').onclick = () => closeModal();
   w.querySelector('#mexp').onclick = () => mdlExplode(!mdl.exploded);
   w.querySelector('#mdoor').onclick = () => { mdl.open = !mdl.open; mdlData(); draw(); w.querySelector('#mdoor').classList.toggle('on', mdl.open); };
+  w.querySelector('#mdrill').onclick = () => { mdl.drill = !mdl.drill; mdlData(); draw(); w.querySelector('#mdrill').classList.toggle('on', mdl.drill); };
   w.querySelector('#mreset').onclick = () => { Object.assign(mdl.v, { yaw: -0.55, pitch: 0.35, zoom: 1 }); draw(); };
   w.onclick = e => { if (e.target === w) closeModal(); };
   w.addEventListener('click', e => { const b = e.target.closest('[data-a="unpick"]'); if (b) { e.stopPropagation(); picked = null; draw(); mdlInfo(); } }, true);
@@ -2005,14 +2006,29 @@ function closeModal(silent) {
 function mdlData() {
   const { o, pid } = mdl, p = o.products.find(x => x.id === pid); if (!p) return closeModal();
   const one = { ...o, products: [{ ...p, quantity: 1 }], layout: { ...o.layout, start: 'left' } };
-  const sc = Core.scene(one, { open: mdl.open && !mdl.f });
+  const sc = Core.scene(one, { open: mdl.open && !mdl.f, holes: mdl.drill ? 'all' : null });
   const base = sc.items.filter(b => b.copy === 0), rods = sc.decor.filter(b => b.role === 'rod');
   const rest = mdl.f > 0 ? [] : sc.decor.filter(b => b.role !== 'floor' && b.role !== 'wall' && b.role !== 'rod');
   const ex = explodeOffsets(base.concat(rods));
   const mv = b => { const off = ex.get(b) || { x: 0, y: 0, z: 0 }; return { ...b, x: b.x + off.x * mdl.f, y: b.y + off.y * mdl.f, z: b.z + off.z * mdl.f }; };
   mdl.items = base.concat(rods).map(mv).concat(rest);
   // Места крепления: стыки деталей до разлёта; концы линии уходят вместе с деталями.
-  mdl.links = mdl.f > 0.05 ? contacts(base).map(([a, b, pt]) => {
+  // Отверстия присадки едут вместе со своей деталью.
+  const at = new Map(base.map(b => [b.partId + '#' + b.n, b]));
+  const offH = h => { const b = at.get(h.partId + '#' + h.n), off = (b && ex.get(b)) || { x: 0, y: 0, z: 0 }; return { x: h.x + off.x * mdl.f, y: h.y + off.y * mdl.f, z: h.z + off.z * mdl.f }; };
+  mdl.holes = (sc.holes || []).map(h => ({ ...h, ...offH(h) }));
+  // Штрих-пунктир крепежа: от отверстия в пласти к отверстию в торце (конфирмат), от штока к детали с эксцентриком (минификс).
+  const pairs = [];
+  if (mdl.f > 0.05 && sc.holes) {
+    const ends = sc.holes.filter(h => h.kind === 'confEnd' || h.kind === 'minifix'), used = new Set();
+    for (const h of sc.holes.filter(h => h.kind === 'confirmat' || h.kind === 'mfBolt')) {
+      const e = ends.filter(x => !used.has(x) && x.partId !== h.partId).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y, a.z - h.z) - Math.hypot(b.x - h.x, b.y - h.y, b.z - h.z))[0];
+      if (!e || Math.hypot(e.x - h.x, e.y - h.y, e.z - h.z) > 60) continue; used.add(e);
+      const A = offH(h), B = offH({ ...e, x: h.x, y: h.y, z: h.z, partId: e.partId, n: e.n });
+      pairs.push({ a: [A.x, A.y, A.z], b: [B.x, B.y, B.z] });
+    }
+  }
+  mdl.links = pairs.length ? pairs : mdl.f > 0.05 ? contacts(base).map(([a, b, pt]) => {
     const oa = ex.get(a), ob = ex.get(b);
     return { a: [pt[0] + oa.x * mdl.f, pt[1] + oa.y * mdl.f, pt[2] + oa.z * mdl.f], b: [pt[0] + ob.x * mdl.f, pt[1] + ob.y * mdl.f, pt[2] + ob.z * mdl.f] };
   }) : [];
@@ -2062,7 +2078,7 @@ function mdlExplode(on) {
 function mdlInfo() {
   const el = $('#minfo'); if (!el || !mdl) return;
   const p = mdl.o.products.find(x => x.id === mdl.pid), parts = Core.productParts(p, mdl.o);
-  el.innerHTML = picked ? pickCard(mdl.o) : `<p class="mute" style="margin:0">${parts.reduce((a, d) => a + d.quantity, 0)} деталей. Касание выбирает деталь: размер, материал, кромка. Двойное касание раздвигает детали, штрих-пунктир показывает места крепления.</p>`;
+  el.innerHTML = picked ? pickCard(mdl.o) : `<p class="mute" style="margin:0">${parts.reduce((a, d) => a + d.quantity, 0)} деталей. Касание выбирает деталь: размер, материал, кромка. Цветные точки — отверстия присадки. Двойное касание раздвигает детали, штрих-пунктир соединяет отверстия крепежа.</p>${mdl.drill ? drillSum(p) : ''}`;
 }
 function inPoly(x, y, p) {
   let ins = false;
