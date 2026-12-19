@@ -305,6 +305,9 @@ const CUR = { UAH: ['₴', 'Гривна'], USD: ['$', 'Доллар'] };
 const sym = (o = cur()) => CUR[(o && o.currency) || 'UAH'][0];
 const rub = (v, o = cur()) => (o && o.currency === 'USD') ? '$' + Math.round(v).toLocaleString('ru-RU') : Math.round(v).toLocaleString('ru-RU') + ' ₴';
 const num = v => (Math.round(v * 10) / 10).toLocaleString('ru-RU');
+// Цена за единицу и количество в смете: копейки и сотые не теряются (конфирмат 1,5 ₴, штанга 1,72 м).
+const num2 = v => (Math.round(v * 100) / 100).toLocaleString('ru-RU');
+const rub2 = (v, o = cur()) => { const t = (Math.round(v * 100) / 100).toLocaleString('ru-RU', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); return (o && o.currency === 'USD') ? '$' + t : t + ' ₴'; };
 const LS = 'mebel.orders.v1';
 const IC = {
   client: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>',
@@ -1829,7 +1832,7 @@ function edgeSvg(d, w = 60) {
   return `<svg class="esvg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Кромка: ${['l1', 'l2', 'w1', 'w2'].filter(s => d.edges && d.edges[s]).length} из 4 сторон"><rect x="${x0}" y="${y0}" width="${ww}" height="${hh}" fill="#f3e8d8"/>${ln(d.edges && d.edges.l1, x0, y0, x0 + ww, y0)}${ln(d.edges && d.edges.l2, x0, y0 + hh, x0 + ww, y0 + hh)}${ln(d.edges && d.edges.w1, x0, y0, x0, y0 + hh)}${ln(d.edges && d.edges.w2, x0 + ww, y0, x0 + ww, y0 + hh)}</svg>`;
 }
 function hwTable(hw, o) {
-  return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
+  return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num2(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
 }
 
 function sheetSVG(s, o, forPdf) {
@@ -1867,7 +1870,7 @@ function vEst(o) {
   const rows = [
     ...e.materials.map(m => [m.material.name, `${m.sheets} л. × ${rub(m.material.pricePerSheet)}`, m.cost]),
     ...e.edges.map(x => [x.edgeBand.name, `${num(x.meters)} м × ${rub(x.edgeBand.pricePerMeter)}`, x.cost]),
-    ...e.hardware.map(h => [h.name, `${num(h.quantity)} × ${rub(h.unitPrice)}`, h.cost]),
+    ...e.hardware.map(h => [h.name, `${num2(h.quantity)} × ${rub2(h.unitPrice)}`, h.cost]),
     ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost])
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
@@ -2504,7 +2507,7 @@ function prodBlocks(o, e) {
     }
   });
   if (e.edges.length) out.push(`<h2>Кромка</h2><table><tbody>${e.edges.map(x => `<tr><td>${E(x.edgeBand.name)}</td><td class="n">${num(x.meters)} м</td></tr>`).join('')}</tbody></table>`);
-  if (e.hardware.length) out.push(`<h2>Фурнитура</h2><table><tbody>${e.hardware.map(h => `<tr><td>${E(h.name)}</td><td class="n">${h.quantity} шт.</td></tr>`).join('')}</tbody></table>`);
+  if (e.hardware.length) out.push(`<h2>Фурнитура</h2><table><tbody>${e.hardware.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num2(h.quantity)} ${h.kind === 'rod' ? 'м' : h.kind === 'drawerSlides' ? 'пар' : 'шт.'}</td></tr>`).join('')}</tbody></table>`);
   o.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, k) => {
     out.push(`<h2>Раскрой: ${E(m.name)}, лист ${k + 1}</h2><div style="width:690px">${sheetSVG(s, o, true)}</div>`);
   }));
