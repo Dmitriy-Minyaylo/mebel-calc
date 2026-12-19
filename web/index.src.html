@@ -149,6 +149,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .pop{position:absolute;top:0;max-height:100%;z-index:4;background:var(--zone);border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 60px -18px rgba(60,40,20,.45);display:flex;flex-direction:column;overflow:hidden}
 .pop.l{left:76px;width:min(660px,calc(100% - 170px))}
 .pop.r{right:76px;width:min(410px,calc(100% - 170px))}
+@media(min-width:760px){.pop.l.k-client,.pop.l.k-materials{width:min(440px,calc(100% - 170px))}.pop.l.k-est{width:min(530px,calc(100% - 170px))}}
 .pop .ph{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line)}.pop .ph b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-family:"Space Grotesk",Inter,sans-serif}
 .pop .ph .rb{width:42px;height:42px;border:0}
 .pop .pb{flex:1;min-height:0;overflow:auto;padding:4px 14px 18px;overscroll-behavior:contain}
@@ -171,7 +172,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .crow input,.crow select{min-height:36px;padding:5px 8px;font-size:14px;margin-top:0!important}.crow input[type=color]{padding:2px;min-height:36px}.crow .rb{width:36px;height:36px;flex:none}.crow .rb svg{width:18px;height:18px}
 .crow .lxw{display:flex;align-items:center;gap:3px}.crow .lxw input{width:0;flex:1;text-align:center;padding:5px 2px;color:var(--ink)}.crow .lxw i{font-style:normal;color:var(--mute)}
 .crow label.grain{flex:0 0 40px;align-items:center}.crow label.grain input{width:22px;height:22px;min-height:22px;margin:7px 0!important}
-.crow input,.crow select{color:var(--ink)}#lpop .crow.mat label.grow,.k-mod .crow.mat label.grow{flex-basis:100%}
+.crow input,.crow select{color:var(--ink)}.crow select{padding-right:22px;background-position:right 6px center}#lpop .crow.mat label.grow,.k-mod .crow.mat label.grow{flex-basis:100%}
 .crow.mat{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:4px}
 .profrow .chips button{display:inline-flex;align-items:center;gap:4px}.profrow .chips svg{width:18px;height:18px}
 .demo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.demo2 figure{margin:0}.demo2 figcaption{font-size:13px;color:var(--mute)}
@@ -266,8 +267,8 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:8px 0}.legend .ev{display:inline-block}
 .calhead{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.calhead h2{margin:0;flex:1;text-transform:capitalize}
 .dayev{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--zone);margin-bottom:8px;width:100%;text-align:left;color:var(--ink)}
-.stage-row{display:grid;grid-template-columns:7.5em 150px auto auto;justify-content:start;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.stage-row .ev{font-size:13px;padding:4px 8px;text-align:center}.stage-row input{min-height:36px;padding:5px 8px;font-size:14px}.stage-row .ec{padding-bottom:9px;margin-top:9px;margin-bottom:-4px}.stage-row .ec span{width:32px;height:32px}.crow>.cst{flex:0 0 136px}.crow .stp input{padding:5px 2px;min-height:36px;height:36px}.crow .stp button{min-height:0;height:36px;width:36px;padding:0}.crow>.cst .fl{font-size:12px}
+.stage-row{display:grid;grid-template-columns:6.8em 136px auto auto;justify-content:start;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.stage-row .ev{font-size:13px;padding:4px 8px;text-align:center}.stage-row input{min-height:36px;padding:5px 8px;font-size:14px}.stage-row .ec{padding-bottom:9px;margin-top:9px;margin-bottom:-4px}.stage-row .ec span{width:32px;height:32px}.crow>.cst{flex:0 0 120px}.crow .cst .stp button{width:32px}.crow .stp input{padding:5px 2px;min-height:36px;height:36px}.crow .stp button{min-height:0;height:36px;width:36px;padding:0}.crow>.cst .fl{font-size:12px}
 .stage-row .dn{display:flex;gap:6px;align-items:center;min-height:44px}.stage-row .tgb{width:44px;padding:0}
 @media(max-width:600px){.cal{gap:2px}.cal .d{min-height:62px;padding:2px;border-radius:8px}.ev{font-size:10px;padding:0 2px}.stage-row{grid-template-columns:5.6em 140px auto auto;gap:6px}.stage-row .dn span{display:none}.stage-row .ev{font-size:12px;padding:4px 2px}}
 @media(min-width:900px){.proj{grid-template-columns:minmax(0,1fr) 400px;align-items:start}.proj .pstage{position:sticky;top:calc(var(--toph,92px) + 8px)}.proj canvas.c3,.planbox{height:min(calc(100dvh - var(--toph,92px) - 200px),680px)}}
@@ -988,7 +989,7 @@ function gapCard(o, e) {
   kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, `${HWS(k)}, шт`, o, 'number')));
   const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
   return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${rows.join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
+    <div class="crow">${rows.map(r => cw(140, r)).join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
     <div class="bar"><button class="pri" data-a="toCat">Сохранить эти цены в справочник</button><button data-a="fromCat">Взять из справочника</button></div></div>`;
 }
 function priceGaps(e) {
@@ -1112,7 +1113,7 @@ function vSchedule(o) {
       <label class="ec" title="Готово"><input type="checkbox" id="f-schedule.done.${k}" data-b="schedule.done.${k}" data-t="b" ${sc.done[k] ? 'checked' : ''} aria-label="${t}: готово"><span>✓</span></label><button class="ghost tgb" data-a="tg:${k}" aria-label="Отправить в Telegram: ${t}">${ic('send')}</button></div>`;
   };
   return `<h2>График заказа</h2>
-    <div class="crow">${stp('schedule.termDays', 'Срок, раб. дней', o, 1).replace('<div>', '<div class="cst">')}${cw(110, inp('schedule.prepayAmount', 'Предоплата, ' + sym(), o, 'number'))}</div>
+    <div class="crow">${stp('schedule.termDays', 'Срок, раб. дней', o, 1).replace('<div>', '<div class="cst">')}${cw(96, inp('schedule.prepayAmount', 'Предоплата, ' + sym(), o, 'number'))}</div>
     ${Core.STAGES.map(([k, t]) => row(k, t)).join('')}
     <div class="info">${dl ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>Срок готовности (${sc.prepay ? 'от предоплаты' : 'от замера'})</span><b>${fdate(dl)}</b></div>
       ${sc.done.close ? '<div>Заказ закрыт</div>' : `<div style="display:flex;justify-content:space-between"><span>${left >= 0 ? 'Осталось' : 'Просрочено'}</span><b class="${left < 0 ? 'warn' : ''}">${Math.abs(left)} раб. дн.</b></div>`}
@@ -1134,7 +1135,7 @@ function renderSettings() {
 }
 
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
-const HWS = k => ({ drawerSlides: 'Направл., пара', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.' })[k] || Core.HW[k] || k;
+const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
 const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
@@ -1201,10 +1202,10 @@ function renderRules() {
 const cw = (w, html) => html.replace('<label', `<label style="flex:0 0 ${w}px"`);
 const cg = (max, html) => html.replace('<label', `<label class="grow" style="max-width:${max}px"`);
 function vClient(o) {
-  return `<h2>Клиент</h2><div class="crow">${cw(72, inp('number', '№ заказа', o))}${cg(240, inp('customer.name', 'Клиент', o))}${cw(150, inp('customer.phone', 'Телефон', o, 'tel'))}</div><div class="crow">${cg(400, inp('customer.address', 'Адрес', o))}</div>
+  return `<h2>Клиент</h2><div class="crow">${cw(56, inp('number', '№', o))}${cg(190, inp('customer.name', 'Клиент', o))}${cw(130, inp('customer.phone', 'Телефон', o, 'tel'))}</div><div class="crow">${cg(390, inp('customer.address', 'Адрес', o))}</div>
   ${vSchedule(o)}
   <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
-  <div class="crow">${cg(260, inp('company.name', 'Название', ensureCompany(o)))}${cw(150, inp('company.phone', 'Телефон', o, 'tel'))}${cw(96, inp('company.note', 'КП действует, дн.', o, 'number'))}</div>
+  <div class="crow">${cg(170, inp('company.name', 'Название', ensureCompany(o)))}${cw(130, inp('company.phone', 'Телефон', o, 'tel'))}${cw(70, inp('company.note', 'КП, дн.', o, 'number'))}</div>
   <div class="gearrow"><span>Заказ ${E(o.number)}</span><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа" title="Настройки заказа">${ic('gear')}</summary><div class="mn up"><button data-a="dupOrder">${ic('copy')}Копировать заказ</button><button class="del" data-a="delOrder">${ic('trash')}Удалить заказ</button></div></details></div>`;
 }
 function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; return o; }
@@ -1230,22 +1231,22 @@ function priceEditor(o) {
   <div class="crow">${f(90, inp('discountPercent', 'Скидка, %', o, 'number'))}</div>
   <h2>Листовые материалы</h2><p class="mute">Цена за лист. «Текстура» — детали не поворачиваются при раскрое.</p>
   ${o.materials.map((m, i) => `<div class="crow mat">
-    <label class="grow">Название<input id="f-materials.${i}.name" data-b="materials.${i}.name" value="${E(m.name ?? '')}"></label>
+    <label class="grow" style="max-width:250px">Название<input id="f-materials.${i}.name" data-b="materials.${i}.name" value="${E(m.name ?? '')}"></label>
     ${f(78, sel(`materials.${i}.kind`, 'Тип', o, MKINDS.map(k => [k, k])))}
-    ${f(54, inp(`materials.${i}.thickness`, 'Толщ.', o, 'number'))}
-    <label style="flex:0 0 120px">Лист, мм<span class="lxw"><input id="f-materials.${i}.sheetLength" data-b="materials.${i}.sheetLength" data-t="n" inputmode="decimal" value="${E(m.sheetLength ?? '')}" aria-label="Длина листа"><i>×</i><input id="f-materials.${i}.sheetWidth" data-b="materials.${i}.sheetWidth" data-t="n" inputmode="decimal" value="${E(m.sheetWidth ?? '')}" aria-label="Ширина листа"></span></label>
-    ${f(86, inp(`materials.${i}.pricePerSheet`, 'Цена, ' + sym(), o, 'number'))}
+    ${f(44, inp(`materials.${i}.thickness`, 'Толщ.', o, 'number'))}
+    <label style="flex:0 0 104px">Лист, мм<span class="lxw"><input id="f-materials.${i}.sheetLength" data-b="materials.${i}.sheetLength" data-t="n" inputmode="decimal" value="${E(m.sheetLength ?? '')}" aria-label="Длина листа"><i>×</i><input id="f-materials.${i}.sheetWidth" data-b="materials.${i}.sheetWidth" data-t="n" inputmode="decimal" value="${E(m.sheetWidth ?? '')}" aria-label="Ширина листа"></span></label>
+    ${f(72, inp(`materials.${i}.pricePerSheet`, 'Цена, ' + sym(), o, 'number'))}
     <label style="flex:0 0 38px">Цвет<input type="color" id="f-materials.${i}.color" data-b="materials.${i}.color" value="${E(m.color || '#dddddd')}"></label>
     <label class="grain" title="Текстура: не поворачивать при раскрое">Текст.<input type="checkbox" id="f-materials.${i}.hasGrain" data-b="materials.${i}.hasGrain" data-t="b" ${m.hasGrain ? 'checked' : ''}></label>
     ${del('delMat:' + i)}</div>`).join('')}
   <button data-a="addMat">+ Материал</button>
   <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
-  ${o.edgeBands.map((b, i) => `<div class="crow"><label class="grow" style="max-width:300px">Кромка<input id="f-edgeBands.${i}.name" data-b="edgeBands.${i}.name" value="${E(b.name ?? '')}"></label>${f(86, inp(`edgeBands.${i}.pricePerMeter`, 'За м, ' + sym(), o, 'number'))}${del('delEdge:' + i)}</div>`).join('')}
+  ${o.edgeBands.map((b, i) => `<div class="crow"><label class="grow" style="max-width:180px">Кромка<input id="f-edgeBands.${i}.name" data-b="edgeBands.${i}.name" value="${E(b.name ?? '')}"></label>${f(70, inp(`edgeBands.${i}.pricePerMeter`, 'За м, ' + sym(), o, 'number'))}${del('delEdge:' + i)}</div>`).join('')}
   <button data-a="addEdge">+ Кромка</button>
-  <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
-  <div class="crow">${hw.map(k => f(112, inp(`hardwarePrices.${k}`, HWS(k) + ', ' + sym(), o, 'number'))).join('')}</div>
+  <h2>Фурнитура</h2><p class="mute">Цена за штуку, ${sym()} (направляющие за пару). Подставляется в изделия из шаблона.</p>
+  <div class="crow">${hw.map(k => f(84, inp(`hardwarePrices.${k}`, HWS(k), o, 'number'))).join('')}</div>
   <h2>Услуги</h2><p class="mute">Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
-  ${(o.services || []).map((v, i) => `<div class="crow"><label class="grow" style="flex-basis:100px;max-width:220px">Услуга<input id="f-services.${i}.name" data-b="services.${i}.name" value="${E(v.name ?? '')}"></label>${f(118, sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS)))}${v.unit === 'qty' ? f(70, inp(`services.${i}.qty`, 'Кол-во', o, 'number')) : ''}${f(78, inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number'))}${del('delSvc:' + i)}</div>`).join('')}
+  ${(o.services || []).map((v, i) => `<div class="crow"><label class="grow" style="flex-basis:100px;max-width:150px">Услуга<input id="f-services.${i}.name" data-b="services.${i}.name" value="${E(v.name ?? '')}"></label>${f(108, sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS)))}${v.unit === 'qty' ? f(70, inp(`services.${i}.qty`, 'Кол-во', o, 'number')) : ''}${f(70, inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number'))}${del('delSvc:' + i)}</div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
 }
 
@@ -1830,7 +1831,7 @@ function vEst(o) {
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
-    <div class="crow" style="flex:0 1 auto;margin:0">${cw(104, inp('laborCost', 'Монтаж и пр., ' + sym(), o, 'number'))}${cw(92, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(92, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
+    <div class="crow" style="flex:0 1 auto;margin:0">${cw(86, inp('laborCost', 'Монтаж, ' + sym(), o, 'number'))}${cw(74, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(80, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
@@ -1842,7 +1843,7 @@ function vEst(o) {
   <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
   ${o.bazis ? bazisCompare(o) : ''}
-  <h2>Настройки раскроя</h2><div class="grid">${inp('cutting.kerf', 'Пропил, мм', o, 'number')}${inp('cutting.trim', 'Обрезка края, мм', o, 'number')}${inp('cutting.edgeAllowance', 'Запас кромки, доля', o, 'number')}</div>`;
+  <h2>Настройки раскроя</h2><div class="crow">${cw(76, inp('cutting.kerf', 'Пропил, мм', o, 'number'))}${cw(96, inp('cutting.trim', 'Обрезка, мм', o, 'number'))}${cw(96, inp('cutting.edgeAllowance', 'Запас кромки', o, 'number'))}</div>`;
 }
 
 function bazisCompare(o) {
