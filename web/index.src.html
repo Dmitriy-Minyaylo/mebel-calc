@@ -164,7 +164,8 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 /* Поля в ряду на одной линии: подпись сверху, поле прижато к низу, даже если подпись соседа в две строки. */
 .grid>label,.g4>label,.g6>label,.grid>div>label,.g6>div>label,.xyz>label{display:flex;flex-direction:column;gap:4px}
 .grid>label>input,.grid>label>select,.g4>label>input,.g6>label>input,.g6>label>select,.grid>div>label>input,.grid>div>label>select,.g6>div>label>input,.g6>div>label>select,.xyz>label>input{margin-top:auto!important}
-.grid>div,.g6>div{display:flex;flex-direction:column}.grid>div>label,.g6>div>label{flex:1}.grid>div>.stp,.g6>div>.stp{margin-top:auto}
+.grid label:has(>input[type=checkbox]),.g6 label:has(>input[type=checkbox]){flex-direction:row!important;align-items:center}.grid label>input[type=checkbox]{margin-top:0!important}
+.grid>div:has(>.stp,>label,>.fl),.g6>div:has(>.stp,>label,>.fl){display:flex;flex-direction:column}.grid>div>label,.g6>div>label{flex:1}.grid>div>.stp,.g6>div>.stp{margin-top:auto}
 .profrow .chips button{display:inline-flex;align-items:center;gap:4px}.profrow .chips svg{width:18px;height:18px}
 .demo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.demo2 figure{margin:0}.demo2 figcaption{font-size:13px;color:var(--mute)}
 .hdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.htab{display:grid;gap:6px;font-size:13px}.htab .mute{font-size:12px;word-break:break-word}
@@ -974,10 +975,10 @@ function runMeters(o) {
 // Карточка «итог занижен»: пустые цены вводятся прямо здесь, затем их можно сохранить в справочник.
 function gapCard(o, e) {
   const rows = [];
-  e.materials.forEach(m => { if (!+m.material.pricePerSheet) { const i = o.materials.indexOf(m.material); if (i >= 0) rows.push(inp(`materials.${i}.pricePerSheet`, `${m.material.name}, за лист`, o, 'number')); } });
+  e.materials.forEach(m => { if (!+m.material.pricePerSheet) { const i = o.materials.indexOf(m.material); if (i >= 0) rows.push(inp(`materials.${i}.pricePerSheet`, `${m.material.name}, лист`, o, 'number')); } });
   e.edges.forEach(x => { if (!+x.edgeBand.pricePerMeter) { const i = o.edgeBands.indexOf(x.edgeBand); if (i >= 0) rows.push(inp(`edgeBands.${i}.pricePerMeter`, `${x.edgeBand.name}, за м`, o, 'number')); } });
   const kinds = new Set(e.hardware.filter(h => !+h.unitPrice && h.kind && h.kind !== 'other').map(h => h.kind));
-  kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, `${Core.HW[k] || k}, за шт`, o, 'number')));
+  kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, `${HWS(k)}, шт`, o, 'number')));
   const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
   return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${rows.join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
@@ -1104,7 +1105,7 @@ function vSchedule(o) {
       <label class="dn"><input type="checkbox" id="f-schedule.done.${k}" data-b="schedule.done.${k}" data-t="b" ${sc.done[k] ? 'checked' : ''} aria-label="${t}: готово"><span>готово</span></label><button class="ghost tgb" data-a="tg:${k}" aria-label="Отправить в Telegram: ${t}">${ic('send')}</button></div>`;
   };
   return `<h2>График заказа</h2>
-    <div class="grid" style="margin-bottom:8px">${stp('schedule.termDays', 'Срок изготовления, рабочих дней', o, 1)}${inp('schedule.prepayAmount', 'Сумма предоплаты, ' + sym(), o, 'number')}</div>
+    <div class="grid" style="margin-bottom:8px">${stp('schedule.termDays', 'Срок, раб. дней', o, 1)}${inp('schedule.prepayAmount', 'Сумма предоплаты, ' + sym(), o, 'number')}</div>
     ${Core.STAGES.map(([k, t]) => row(k, t)).join('')}
     <div class="info">${dl ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>Срок готовности (${sc.prepay ? 'от предоплаты' : 'от замера'})</span><b>${fdate(dl)}</b></div>
       ${sc.done.close ? '<div>Заказ закрыт</div>' : `<div style="display:flex;justify-content:space-between"><span>${left >= 0 ? 'Осталось' : 'Просрочено'}</span><b class="${left < 0 ? 'warn' : ''}">${Math.abs(left)} раб. дн.</b></div>`}
@@ -1125,6 +1126,8 @@ function renderSettings() {
   <p class="mute">Токен хранится только на этом устройстве и в облако не отправляется. Не пересылайте его в чаты.</p>`;
 }
 
+// Короткие подписи фурнитуры для полей цен (полное название в списках).
+const HWS = k => ({ drawerSlides: 'Направл., пара', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
 const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
@@ -1221,15 +1224,14 @@ function priceEditor(o) {
     ${inp(`materials.${i}.sheetWidth`, 'Ширина листа, мм', o, 'number')}
     ${inp(`materials.${i}.pricePerSheet`, 'Цена листа, ' + sym(), o, 'number')}
     <label>Цвет<input type="color" id="f-materials.${i}.color" data-b="materials.${i}.color" value="${E(m.color || '#dddddd')}"></label>
-    ${chk(`materials.${i}.hasGrain`, 'Текстура', o)}
-    <div style="display:flex;align-items:end;justify-content:end"><button class="rb del" data-a="delMat:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>
+    <div style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between">${chk(`materials.${i}.hasGrain`, 'Текстура (не поворачивать при раскрое)', o)}<button class="rb del" data-a="delMat:${i}" aria-label="Удалить материал" title="Удалить">${ic('trash')}</button></div>
   </div></div>`).join('')}
   <button data-a="addMat">+ Материал</button>
   <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
   ${o.edgeBands.map((b, i) => `<div class="rowx">${inp(`edgeBands.${i}.name`, 'Кромка', o)}${inp(`edgeBands.${i}.pricePerMeter`, 'Цена за м, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delEdge:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
   <button data-a="addEdge">+ Кромка</button>
   <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
-  <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, Core.HW[k] + ', ' + sym(), o, 'number')).join('')}</div>
+  <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, HWS(k) + ', ' + sym(), o, 'number')).join('')}</div>
   <h2>Услуги</h2><p class="mute">Порезка, кромкование, присадка, сборка, доставка. Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
   ${(o.services || []).map((v, i) => `<div class="rowx">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${v.unit === 'qty' ? inp(`services.${i}.qty`, 'Количество', o, 'number') : ''}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delSvc:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
@@ -1685,8 +1687,8 @@ function vProduct(o, p, i) {
       ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
       ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
       ${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
-      <div style="grid-column:1/-1">${chk(q + 'bodyEdgeAll', 'Кромка корпуса со всех сторон (иначе только передний торец)', o)}</div>
-      ${stp(`products.${i}.gapBefore`, 'Отступ перед модулем, мм', o, 10)}
+      <div style="grid-column:1/-1">${chk(q + 'bodyEdgeAll', 'Кромка корпуса со всех сторон', o)}</div>
+      ${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
     </div>
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
@@ -1816,7 +1818,7 @@ function vEst(o) {
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
-    <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и прочее, сумма, ' + sym(), o, 'number')}${inp('discountPercent', 'Моя скидка у поставщика, %', o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
+    <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и пр., ' + sym(), o, 'number')}${inp('discountPercent', 'Моя скидка, %', o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
@@ -1828,7 +1830,7 @@ function vEst(o) {
   <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
   ${o.bazis ? bazisCompare(o) : ''}
-  <h2>Настройки раскроя</h2><div class="grid">${inp('cutting.kerf', 'Пропил, мм', o, 'number')}${inp('cutting.trim', 'Обрезка края листа, мм', o, 'number')}${inp('cutting.edgeAllowance', 'Запас кромки (0,1 = 10 %)', o, 'number')}</div>`;
+  <h2>Настройки раскроя</h2><div class="grid">${inp('cutting.kerf', 'Пропил, мм', o, 'number')}${inp('cutting.trim', 'Обрезка края, мм', o, 'number')}${inp('cutting.edgeAllowance', 'Запас кромки, доля', o, 'number')}</div>`;
 }
 
 function bazisCompare(o) {
