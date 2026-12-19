@@ -228,7 +228,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .prow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:4px 0}.prow .pt{flex:1;min-width:0;text-align:left;border:0;border-radius:12px;padding:6px 8px;min-height:44px;display:flex;flex-direction:column;align-items:flex-start}
 .prow .pt b{font-weight:500;font-size:15px}.prow .pt small{color:var(--mute);font-size:12.5px}.prow .pt[aria-expanded=true]{background:var(--zone2)}.prow .pt.bad small{color:var(--warn)}
 .prow .rb{width:38px;height:38px}.prow .rb svg{width:18px;height:18px}.rb.del{color:var(--warn)}
-.pform{padding:4px 0 12px}
+.pform{padding:4px 0 12px}.prow.gone .pt{opacity:.55;background:none}.prow.gone .pt b{text-decoration:line-through}.ovm{font-style:normal;color:var(--acc,#b5651d);font-size:13px}
 .gearrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute)}.omenu .mn.up{top:auto;bottom:calc(100% + 4px)}
 .edots{display:inline-flex;gap:3px;vertical-align:middle}.edots i{font-style:normal;position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:9.5px;font-weight:600;color:var(--mute);margin-bottom:6px}
 .edots i.on{border-color:var(--ok);background:#eef5e9;color:var(--ink)}.edots i.on::after{content:"";position:absolute;left:50%;bottom:-7px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ok)}
@@ -838,10 +838,10 @@ const actions = {
   },
   delProd: i => { const o = cur(), p = o.products[i]; if (!p) return; o.products.splice(i, 1); if (selProd === p.id) selProd = null; if (draft && draft.id === p.id) draft = null; picked = null; if (panel === 'mod') panel = 'list'; touch(o); render(); toast('Удалено: ' + p.name + '. Вернуть: кнопка ↶ или Ctrl+Z'); },
   editProd: id => { const o0 = cur(), p0 = o0.products.find(x => x.id === id); draft = p0 ? { id, snap: JSON.stringify(p0) } : null; selProd = id; selInner = null; picked = null; panel = 'mod'; if (narrow()) { tab = 'project'; renderLPop(); } renderPanel(); liveScene(); },
-  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])); p.id = Core.uid(); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); selProd = p.id; if (draft) draft = null; touch(o); render(); },
+  dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])), old = p.id; p.id = Core.uid(); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([k, v]) => [k.startsWith(old + '-') ? p.id + k.slice(old.length) : k, v])); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); selProd = p.id; if (draft) draft = null; touch(o); render(); },
   toManual: i => {
     const o = cur(), p = o.products[i];
-    const b = Core.buildTemplate(p.params, o);
+    const b = Core.buildTemplate(p.params, o, p.id);
     p.source = 'manual'; p.parts = Core.manualize(b.parts); p.hardware = b.hardware.concat(p.hardware || []); p.fromParams = p.params;
     touch(o); render(); toast('Детали можно править вручную');
   },
@@ -885,6 +885,8 @@ const actions = {
   addEnd: () => { addAt = null; panel = 'add'; libG = null; renderPanel(); },
   modApply: () => { const was = !!draft; draft = null; insPoint = null; panel = null; partOpen = null; picked = null; const o = cur(); if (o) touch(o); render(); toast(was ? 'Изменения применены' : 'Сохранено'); },
   addNext: i => { const o = cur(); addAt = i + 1; addWall = +o.products[i].wall === 2 ? 2 : 1; panel = 'add'; libG = 'mods'; renderPanel(); toast('Выберите модуль: он встанет сразу после текущего'); },
+  tplDel: (i, id) => { const o = cur(), p = o.products[i], d = Core.buildTemplate(p.params, o, p.id).parts.find(x => x.id === id); if (!d) return; p.params.over ||= {}; p.params.over[id] = { ...(p.params.over[id] || {}), role: d.role, removed: true }; if (partOpen === id) { partOpen = null; picked = null; } touch(o); render(); toast('Деталь убрана. Вернуть: ↺ в списке'); },
+  tplReset: (i, id) => { const o = cur(), p = o.products[i]; if (p.params.over) delete p.params.over[id]; touch(o); render(); },
   partOpen: id => { partOpen = partOpen === id ? null : id; picked = partOpen ? { partId: partOpen, k: 1 } : null; renderPanel(); liveScene(); },
   dupPart: (i, j) => { const o = cur(), d = JSON.parse(JSON.stringify(o.products[i].parts[j])); d.id = Core.uid(); d.name += ' (копия)'; if (d.pos) d.pos.y = (+d.pos.y || 0) + 50; o.products[i].parts.splice(j + 1, 0, d); partOpen = d.id; touch(o); render(); },
   hint: k => { hintOpen = hintOpen === k ? null : k; renderPanel(); },
@@ -936,6 +938,18 @@ document.addEventListener('change', e => {
   touch(o); setTimeout(render, 0);
 });
 
+// Кромка детали шаблона: правка ложится в params.over[id].edges.
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-tedge]'); if (!el) return;
+  const [i, id, side] = el.dataset.tedge.split(':'); const o = cur(); const p = o.products[+i]; if (!p || !p.params) return;
+  const d = Core.buildTemplate(p.params, o, p.id).parts.find(x => x.id === id); if (!d) return;
+  p.params.over ||= {}; const v = p.params.over[id] ||= { role: d.role }; const ed = { ...d.edges };
+  const band = el.closest('.pform')?.querySelector('[data-tedge$=":band"]')?.value || ['l1', 'l2', 'w1', 'w2'].map(s => ed[s]).find(Boolean) || p.params.bodyEdgeID || (o.edgeBands[0] || {}).id || null;
+  if (side === 'band') ['l1', 'l2', 'w1', 'w2'].forEach(s => { if (ed[s]) ed[s] = el.value || null; });
+  else if (side === 'all') ['l1', 'l2', 'w1', 'w2'].forEach(s => { ed[s] = el.checked ? band : null; });
+  else ed[side] = el.checked ? band : null;
+  v.edges = ed; touch(o); setTimeout(render, 0);
+});
 document.addEventListener('input', e => { if (e.target.id === 'oq') { orderQuery = e.target.value; render(); const q = $('#oq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 $('#impf').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) backupImport(f); });
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
@@ -986,7 +1000,7 @@ function gapCard(o, e) {
   e.materials.forEach(m => { if (!+m.material.pricePerSheet) { const i = o.materials.indexOf(m.material); if (i >= 0) rows.push(inp(`materials.${i}.pricePerSheet`, `${m.material.name}, лист`, o, 'number')); } });
   e.edges.forEach(x => { if (!+x.edgeBand.pricePerMeter) { const i = o.edgeBands.indexOf(x.edgeBand); if (i >= 0) rows.push(inp(`edgeBands.${i}.pricePerMeter`, `${x.edgeBand.name}, за м`, o, 'number')); } });
   const kinds = new Set(e.hardware.filter(h => !+h.unitPrice && h.kind && h.kind !== 'other').map(h => h.kind));
-  kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, `${HWS(k)}, шт`, o, 'number')));
+  kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, k === 'rod' ? HWS(k) : `${HWS(k)}, шт`, o, 'number')));
   const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
   return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
     <div class="crow">${rows.map(r => cw(140, r)).join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
@@ -1135,7 +1149,7 @@ function renderSettings() {
 }
 
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
-const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.' })[k] || Core.HW[k] || k;
+const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
 const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
@@ -1243,7 +1257,7 @@ function priceEditor(o) {
   <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
   ${o.edgeBands.map((b, i) => `<div class="crow"><label class="grow" style="max-width:180px">Кромка<input id="f-edgeBands.${i}.name" data-b="edgeBands.${i}.name" value="${E(b.name ?? '')}"></label>${f(70, inp(`edgeBands.${i}.pricePerMeter`, 'За м, ' + sym(), o, 'number'))}${del('delEdge:' + i)}</div>`).join('')}
   <button data-a="addEdge">+ Кромка</button>
-  <h2>Фурнитура</h2><p class="mute">Цена за штуку, ${sym()} (направляющие за пару). Подставляется в изделия из шаблона.</p>
+  <h2>Фурнитура</h2><p class="mute">Цена за штуку, ${sym()} (направляющие за пару, штанга за метр). Подставляется в изделия из шаблона.</p>
   <div class="crow">${hw.map(k => f(84, inp(`hardwarePrices.${k}`, HWS(k), o, 'number'))).join('')}</div>
   <h2>Услуги</h2><p class="mute">Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
   ${(o.services || []).map((v, i) => `<div class="crow"><label class="grow" style="flex-basis:100px;max-width:150px">Услуга<input id="f-services.${i}.name" data-b="services.${i}.name" value="${E(v.name ?? '')}"></label>${f(108, sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS)))}${v.unit === 'qty' ? f(70, inp(`services.${i}.qty`, 'Кол-во', o, 'number')) : ''}${f(70, inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number'))}${del('delSvc:' + i)}</div>`).join('')}
@@ -1669,7 +1683,10 @@ function planSVG(o) {
   g += chain([[0, WL, false]], WH + fs * 4.2, false);
   if (upM.length) g += chain(row(upM), Y(Math.max(...upM.map(m => m.oy + m.H))) - fs * 1.4, true);
   // Высоты сбоку от стены.
-  const uy = Core.upperY(o), hs = [0, +L.legs, +L.legs + +L.baseHeight, +L.legs + +L.baseHeight + +L.countertop, uy, uy + +L.upperHeight, WH]
+  // Кухня — высоты ярусов; шкафы и своя мебель — верх каждого изделия.
+  const kitchen = mods.some(m => m.kind === 'baseCabinet' || m.kind === 'wallCabinet'), uy = Core.upperY(o);
+  const hs = (kitchen ? [0, +L.legs, +L.legs + +L.baseHeight, +L.legs + +L.baseHeight + +L.countertop, uy, uy + +L.upperHeight, WH]
+    : [0, ...[...new Set(mods.map(m => Math.round(m.oy + m.H)))].sort((a, b) => a - b), WH])
     .filter((v, i, a) => v >= 0 && v <= WH && (i === 0 || v > a[i - 1]));
   const vx = (L.start === 'right' ? minX : maxX) + (L.start === 'right' ? -fs * 2.2 : fs * 2.2);
   hs.slice(1).forEach((b, k) => { const a = hs[k];
@@ -1689,7 +1706,7 @@ function vProduct(o, p, i) {
   if (p.source === 'template') {
     const q = `products.${i}.params.`;
     const pp = p.params;
-    const built = Core.buildTemplate(pp, o);
+    const built = Core.buildTemplate(pp, o, p.id);
     body = `<div class="grid">
       ${sel(q + 'kind', 'Тип', o, Object.entries(Core.KINDS))}
       ${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
@@ -1706,7 +1723,7 @@ function vProduct(o, p, i) {
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
     <p class="mute" style="margin:0 0 6px">В 3D касание модуля открывает это окно, двойное касание — отдельное окно модуля, где можно раздвинуть детали. Двери открывает кнопка «Открыть модуль» вверху.</p>
-    ${partsTable(o, built.parts)}${hwTable(built.hardware, o)}
+    ${tplParts(o, p, i)}${hwTable(built.hardware, o)}
     ${extraHw(o, p, i)}`;
   } else {
     body = `<span class="fl">Где стоит</span><div class="chips"><button aria-pressed="${p.kind !== 'wallCabinet'}" data-a="manKind:${i}:floor">На полу</button><button aria-pressed="${p.kind === 'wallCabinet'}" data-a="manKind:${i}:wall">Навесное</button></div>
@@ -1741,6 +1758,36 @@ function manualPart(o, p, i, d, j) {
       <div class="s4"><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="ec all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}><span>Все</span></label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label class="ec"><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
       <div class="s6 xyz"><span class="fl">Положение от левого нижнего заднего угла, мм</span>${n('pos.x', 'X слева')}${n('pos.y', 'Y от пола')}${n('pos.z', 'Z от стены')}</div>
     </div></div>`;
+}
+// Детали модуля из шаблона: те же строки, что у ручного изделия. Правка ложится в params.over и переживает смену размеров модуля.
+function tplParts(o, p, i) {
+  const pp = p.params, base = Core.buildTemplate({ ...pp, over: null }, o, p.id).parts, built = Core.buildTemplate(pp, o, p.id).parts, ov = pp.over || {};
+  const EG = { l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' }, S = ['l1', 'l2', 'w1', 'w2'];
+  const rows = base.map(b0 => {
+    const v = ov[b0.id] && (!ov[b0.id].role || ov[b0.id].role === b0.role) ? ov[b0.id] : null;
+    if (v && v.removed) return `<div class="prow gone"><span class="pt"><b>${E(b0.name)}</b><small>убрана из модуля</small></span><button class="rb" data-a="tplReset:${i}:${E(b0.id)}" aria-label="Вернуть деталь" title="Вернуть">${ic('reset')}</button></div>`;
+    const d = built.find(x => x.id === b0.id) || b0, open = partOpen === d.id;
+    const eg = S.filter(k => d.edges[k]).map(k => EG[k]).join(' ');
+    const mat = (o.materials.find(m => m.id === d.materialID) || {}).name || 'нет материала';
+    const ch = v && Object.keys(v).some(k => k !== 'role');
+    const row = `<div class="prow"><button class="pt" data-a="partOpen:${E(d.id)}" aria-expanded="${open}"><b>${E(d.name)}${ch ? ' <i class="ovm" title="Изменена вручную">✎</i>' : ''}</b><small>${num(d.length)} × ${num(d.width)} · ${+d.quantity || 0} шт · ${E(mat)}${eg ? ' · кромка ' + eg : ''}</small></button>
+      ${ch ? `<button class="rb" data-a="tplReset:${i}:${E(d.id)}" aria-label="Как в шаблоне" title="Как в шаблоне">${ic('reset')}</button>` : ''}<button class="rb del" data-a="tplDel:${i}:${E(d.id)}" aria-label="Убрать деталь" title="Убрать">${ic('trash')}</button></div>`;
+    if (!open) return row;
+    pp.over ||= {}; if (!pp.over[d.id] || (pp.over[d.id].role && pp.over[d.id].role !== d.role)) pp.over[d.id] = { role: d.role };
+    const q = `products.${i}.params.over.${d.id}.`;
+    const n = (k, t) => `<label>${t}<input id="f-${E(q + k)}" data-b="${E(q + k)}" type="text" inputmode="decimal" data-t="n" value="${E(d[k] ?? '')}" placeholder="${E(b0[k])}"></label>`;
+    const band = S.map(k => d.edges[k]).find(Boolean) || pp.bodyEdgeID || '';
+    const hs = holesFor(o, p.id, d.id, 1, +d.length);
+    const holes = hs.length ? `<details class="pholes"><summary>Присадка: ${hs.length} отв.</summary>${partSvg(+d.length, +d.width, hs, d.edges, 220)}${holeTable(hs)}</details>` : '';
+    return row + `<div class="pform">${holes}<div class="crow">
+      ${cg(200, `<label>Деталь<input id="f-${E(q)}name" data-b="${E(q)}name" value="${E(d.name)}"></label>`)}${cw(64, n('quantity', 'Кол-во'))}
+      ${cw(84, n('length', 'Длина, мм'))}${cw(84, n('width', 'Ширина, мм'))}
+      ${cg(200, `<label>Материал<select id="f-${E(q)}materialID" data-b="${E(q)}materialID" data-t="s">${matOpts(o).map(([val, t]) => `<option value="${E(val)}" ${val === d.materialID ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>`)}
+      ${cg(170, `<label>Кромка<select data-tedge="${i}:${E(d.id)}:band">${edgeOpts(o).map(([val, t]) => `<option value="${E(val)}" ${val === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>`)}
+      <div><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="ec all"><input type="checkbox" data-tedge="${i}:${E(d.id)}:all" ${S.every(k => d.edges[k]) ? 'checked' : ''}><span>Все</span></label>${S.map(k => `<label class="ec"><input type="checkbox" data-tedge="${i}:${E(d.id)}:${k}" ${d.edges[k] ? 'checked' : ''}><span>${EG[k]}</span></label>`).join('')}</div></div>
+    </div><p class="mute" style="font-size:12px;margin:4px 0 0">Пустое поле — как в шаблоне (${num(b0.length)} × ${num(b0.width)}, ${b0.quantity} шт). Правка остаётся при смене размеров модуля.</p></div>`;
+  });
+  return `<div class="tparts">${rows.join('')}</div>`;
 }
 function innerEditor(o, p, i) {
   const inn = p.params.inner;
@@ -1780,12 +1827,6 @@ function edgeSvg(d, w = 60) {
   const L = +d.length || 1, W = +d.width || 1, r = Math.min(1.8, Math.max(0.35, W / L)), h = Math.round(w * r * 0.62) + 8, x0 = 6, y0 = 6, ww = w - 12, hh = h - 12;
   const ln = (on, x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? '#e0782a' : '#b9a58c'}" stroke-width="${on ? 4 : 1.2}" stroke-linecap="round"/>`;
   return `<svg class="esvg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Кромка: ${['l1', 'l2', 'w1', 'w2'].filter(s => d.edges && d.edges[s]).length} из 4 сторон"><rect x="${x0}" y="${y0}" width="${ww}" height="${hh}" fill="#f3e8d8"/>${ln(d.edges && d.edges.l1, x0, y0, x0 + ww, y0)}${ln(d.edges && d.edges.l2, x0, y0 + hh, x0 + ww, y0 + hh)}${ln(d.edges && d.edges.w1, x0, y0, x0, y0 + hh)}${ln(d.edges && d.edges.w2, x0 + ww, y0, x0 + ww, y0 + hh)}</svg>`;
-}
-function partsTable(o, parts) {
-  const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
-  const eg = d => ['l1', 'l2', 'w1', 'w2'].filter(s => d.edges[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(' ') || '—';
-  return `<table class="ptab"><thead><tr><th>Деталь, материал, кромка</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th></tr></thead><tbody>
-  ${parts.map(d => `<tr><td><b class="pn">${E(d.name)}</b><span class="mute pm">${E(mat(d.materialID))}</span><span class="eg">${edgeSvg(d, 34)}${edgeDots(d)}</span></td><td class="n">${num(d.length)}</td><td class="n">${num(d.width)}</td><td class="n">${d.quantity}</td></tr>`).join('')}</tbody></table>`;
 }
 function hwTable(hw, o) {
   return hw.length ? `<table class="stack" style="margin-top:10px"><thead><tr><th>Фурнитура</th><th class="n">Кол-во</th></tr></thead><tbody>${hw.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num(h.quantity)}</td></tr>`).join('')}</tbody></table>` : '';
@@ -1867,40 +1908,47 @@ function bazisCompare(o) {
 
 // ---------- эскиз ----------
 function productBoxes(o, p) {
-  const parts = Core.productParts(p, o);
-  const out = [];
-  parts.forEach(d => (d.geo || []).forEach(g => {
+  // Коробки деталей: у шаблона из geo, у изделия «деталями» — из положения (pos).
+  return Core.productParts(p, o).flatMap(d => {
     const m = o.materials.find(m => m.id === d.materialID) || {};
-    out.push({ ...g, role: d.role, color: m.color || '#ccc' });
-  }));
-  return out;
+    return Core.partGeo(d, o).map(g => ({ ...g, role: d.role, name: d.name, color: m.color || '#ccc' }));
+  });
 }
 function frontSVG(o, p, forPdf) {
   const bx = productBoxes(o, p); if (!bx.length) return '';
   const pr = p.source === 'template' ? p.params : (p.fromParams || {});
+  const built = p.source === 'template' ? Core.buildTemplate(p.params, o, p.id) : null, sliding = !!(built && built.sliding);
+  const X0 = Math.min(...bx.map(b => b.x)), Y0 = Math.min(0, ...bx.map(b => b.y));
+  bx.forEach(b => { b.x -= X0; b.y -= Y0; });
   const W = Math.max(...bx.map(b => b.x + b.dx)), H = Math.max(...bx.map(b => b.y + b.dy));
+  const D = pr.depth || Math.max(...bx.map(b => b.z + b.dz)) - Math.min(...bx.map(b => b.z));
   const pad = Math.max(W, H) * 0.14, sw = Math.max(W, H) / 260, fs = Math.max(W, H) / 22;
   const ink = forPdf ? '#111' : 'currentColor';
   const Y = y => H - y;
-  const body = bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth'].includes(b.role));
-  const shelves = bx.filter(b => b.role === 'shelf');
-  const fac = bx.filter(b => b.role === 'door' || b.role === 'drawerFront');
+  const manual = !built;
+  // Изделие «деталями»: все детали спереди, дальние сначала; фасады — по названию.
+  const isFac = b => b.role === 'door' || b.role === 'drawerFront' || (manual && /фасад|двер/i.test(b.name || ''));
+  const body = manual ? bx.filter(b => !isFac(b)).sort((a, c) => (a.z + a.dz) - (c.z + c.dz)) : bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth', 'partition'].includes(b.role));
+  const shelves = manual ? [] : bx.filter(b => b.role === 'shelf');
+  const rods = built ? built.extras.filter(x => x.role === 'rod') : [];
+  const fac = bx.filter(isFac);
   const fc = fac[0] ? fac[0].color : '#ccc';
-  const handle = b => b.role === 'drawerFront'
+  const handle = b => b.role !== 'door'
     ? `<line x1="${b.x + b.dx / 2 - b.dx * .15}" x2="${b.x + b.dx / 2 + b.dx * .15}" y1="${Y(b.y + b.dy * .75)}" y2="${Y(b.y + b.dy * .75)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`
     : (() => { const left = fac.filter(f => f.role === 'door').indexOf(b) % 2 === 1 || fac.filter(f => f.role === 'door').length === 1 ? false : true;
         const hx = left ? b.x + b.dx - b.dx * .1 : b.x + b.dx * .1; const hy = b.dy > 1200 ? b.y + Math.min(b.dy * .55, 1050) : b.y + b.dy * .5;
         return `<line x1="${hx}" x2="${hx}" y1="${Y(hy - 80)}" y2="${Y(hy + 80)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`; })();
   return `<svg viewBox="${-pad} ${-pad * .6} ${W + pad * 1.6} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Эскиз ${E(p.name)}" style="color:var(--ink)">
-    ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" stroke="${ink}" stroke-width="${sw}"/>`).join('')}
+    ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" ${manual ? 'fill-opacity="0.55" ' : ''}stroke="${ink}" stroke-width="${sw}"/>`).join('')}
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
-    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="0.35" stroke="${ink}" stroke-width="${sw * 1.4}"/>${handle(b)}`).join('')}
+    ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
+    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding ? '' : handle(b)}`).join('')}
     <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
       <line x1="0" x2="${W}" y1="${H + pad * .45}" y2="${H + pad * .45}"/><line x1="0" x2="0" y1="${H + pad * .3}" y2="${H + pad * .6}"/><line x1="${W}" x2="${W}" y1="${H + pad * .3}" y2="${H + pad * .6}"/>
       <text x="${W / 2}" y="${H + pad * .45 - fs * .35}" text-anchor="middle" stroke="none">${num(W)}</text>
       <line x1="${-pad * .45}" x2="${-pad * .45}" y1="0" y2="${H}"/><line x1="${-pad * .6}" x2="${-pad * .3}" y1="0" y2="0"/><line x1="${-pad * .6}" x2="${-pad * .3}" y1="${H}" y2="${H}"/>
       <text x="${-pad * .45 - fs * .35}" y="${H / 2}" text-anchor="middle" stroke="none" transform="rotate(-90 ${-pad * .45 - fs * .35} ${H / 2})">${num(H)}</text>
-      ${pr.depth ? `<text x="${W}" y="${-pad * .2}" text-anchor="end" stroke="none">глубина ${num(pr.depth)}</text>` : ''}
+      ${D ? `<text x="${W}" y="${-pad * .2}" text-anchor="end" stroke="none">глубина ${num(Math.round(D))}</text>` : ''}
     </g></svg>`;
 }
 
@@ -2400,6 +2448,22 @@ function labelBlocks(o, e) {
   return out;
 }
 
+// Цена по изделиям для КП: общая сумма делится пропорционально расчёту каждого изделия отдельно (раскрой общий, поэтому точно поделить нельзя).
+function priceSplit(o, total) {
+  if (o.products.length < 2) return [];
+  const w = o.products.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0 }).total); } catch { return 1; } });
+  const S = w.reduce((a, x) => a + x, 0); let left = total;
+  return o.products.map((p, i) => { const v = i === o.products.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v]; });
+}
+function manualDesc(o, p) {
+  const bx = productBoxes(o, p), parts = Core.productParts(p, o), n = parts.reduce((a, d) => a + (+d.quantity || 0), 0);
+  if (!bx.length) return `Изготовление по списку деталей: ${n} шт.`;
+  const sz = k => Math.round(Math.max(...bx.map(b => b[k] + b['d' + k])) - Math.min(...bx.map(b => b[k])));
+  const area = {}; parts.forEach(d => { area[d.materialID] = (area[d.materialID] || 0) + d.length * d.width * d.quantity; });
+  const main = Object.entries(area).sort((a, b) => b[1] - a[1])[0];
+  const mat = main && (o.materials.find(m => m.id === main[0]) || {}).name;
+  return `${num(sz('x'))} × ${num(sz('y'))} × ${num(sz('z'))} мм (Ш × В × Г).${mat ? ' Материал: ' + E(mat) + '.' : ''} Деталей: ${n}.`;
+}
 function clientBlocks(o, e) {
   const c = o.company || {};
   const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
@@ -2414,12 +2478,13 @@ function clientBlocks(o, e) {
   o.products.forEach(p => {
     const pr = p.source === 'template' ? p.params : p.fromParams;
     const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г). Корпус: ${E(mat(pr.bodyMaterialID))}. Фасады: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? ' Полок: ' + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? ' Ящиков: ' + pr.drawers + '.' : ''}`
-      : `Изготовление по списку деталей: ${Core.productParts(p, o).reduce((a, d) => a + d.quantity, 0)} шт.`;
+      : manualDesc(o, p);
     const svg = frontSVG(o, p, true);
     out.push(`<h2>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${svg ? `<div style="width:340px">${svg}</div>` : ''}`);
   });
+  const items = e.total - Math.round(e.laborCost * (1 + (+o.markupPercent || 0) / 100)), split = priceSplit(o, items);
   out.push(`<h2>Стоимость</h2><table><tbody>
-    <tr><td>Изделия, материалы и фурнитура</td><td class="n">${rub(e.total - Math.round(e.laborCost * (1 + (+o.markupPercent || 0) / 100)))}</td></tr>
+    ${split.length > 1 ? split.map(([p, v]) => `<tr><td>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>Изделия, материалы и фурнитура</td><td class="n">${rub(items)}</td></tr>`}
     ${e.laborCost ? `<tr><td>Работа, доставка, монтаж</td><td class="n">${rub(e.laborCost * (1 + (+o.markupPercent || 0) / 100))}</td></tr>` : ''}
     <tr><td><b>Итого</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
     <p style="color:#555">Предложение действительно ${E(c.note || 14)} дней. Цвета на эскизе условные.</p>`);

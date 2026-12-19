@@ -205,7 +205,7 @@ test('конструктор: стойка делит полки, штанга, 
   const sh = b.parts.filter(x => x.role === 'shelf');
   // левая секция 16..592 = 576-2, правая 608..1184 = 576-2
   assert.deepStrictEqual(sh.map(x => [x.name, x.length, x.quantity]).sort((a, b) => a[0].localeCompare(b[0])), [['Полка', 574, 2], ['Полка стационарная', 574, 1]]);
-  assert.ok(b.hardware.some(h => h.name === 'Штанга 572 мм' && h.quantity === 1));
+  assert.ok(b.hardware.some(h => h.kind === 'rod' && h.quantity === 0.57));
   assert.ok(b.hardware.some(h => h.kind === 'slidingSet' && h.quantity === 2));
   assert.ok(!b.hardware.some(h => h.kind === 'hinge' || h.kind === 'handle'));
   assert.strictEqual(b.extras.length, 1);
@@ -289,4 +289,25 @@ test('присадка по правилам', () => {
   const m = Core.buildTemplate(base, order({ drill: { joint: 'minifix' } }));
   assert.strictEqual((m.hardware.find(h => h.kind === 'minifix') || {}).quantity, q('confirmat'));
   assert.ok(!m.hardware.find(h => h.kind === 'confirmat' && h.quantity > 0));
+});
+
+test('правка деталей шаблона: размер, кол-во, кромка, удаление', () => {
+  const o = order(), eid = 'e';
+  const params = { ...wardrobe };
+  const pid = 'x';
+  const base = Core.buildTemplate(params, o, pid);
+  const shelf = base.parts.find(d => d.role === 'shelf');
+  params.over = { [shelf.id]: { role: 'shelf', length: 700, quantity: 2, edges: { l1: eid, l2: eid } }, [pid + '-plinth']: { role: 'plinth', removed: true } };
+  const b = Core.buildTemplate(params, o, pid);
+  const s2 = b.parts.find(d => d.id === shelf.id);
+  assert.equal(s2.length, 700); assert.equal(s2.quantity, 2); assert.equal(s2.geo.length, 2);
+  assert.ok(s2.geo.every(g => g.dx === 700));
+  assert.equal(s2.edges.l2, eid);
+  assert.ok(!b.parts.some(d => d.role === 'plinth'));
+  // Правка не прилипает к чужой детали, если id сменил роль.
+  params.over = { [shelf.id]: { role: 'door', length: 1 } };
+  assert.equal(Core.buildTemplate(params, o, pid).parts.find(d => d.id === shelf.id).length, shelf.length);
+  // Удалённая деталь пропадает из сметы.
+  params.over = { [shelf.id]: { role: 'shelf', removed: true } };
+  assert.ok(!Core.buildTemplate(params, o, pid).parts.some(d => d.id === shelf.id));
 });

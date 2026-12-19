@@ -6,7 +6,7 @@ const Core = (() => {
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
     hinge: 'Петля', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
-    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', slidingSet: 'Комплект купе на дверь', other: 'Другое'
+    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', other: 'Другое'
   };
   const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
 
@@ -85,7 +85,7 @@ const Core = (() => {
     for (const S of geo.filter(pinShelf)) {
       const g = S.g;
       for (const V of verts) {
-        const v = V.g, left = near(v.x + v.dx, g.x, 3), right = near(v.x, g.x + g.dx, 3);
+        const v = V.g, gl = g.x - (v.x + v.dx), gr = v.x - (g.x + g.dx), left = gl > -3 && gl < 40, right = gr > -3 && gr < 40; // полка короче секции (правка) тоже лежит на штырях
         if ((!left && !right) || v.y > g.y || v.y + v.dy < g.y) continue;
         for (const z of [g.z + g.dz - R.pinFront, g.z + R.pinBack]) { push(V, 'pin', R.pinD, R.pinDepth, { x: left ? v.x + v.dx : v.x, y: g.y - R.pinBelow, z }, 'x'); cnt.shelfSupport++; }
       }
@@ -187,8 +187,9 @@ const Core = (() => {
       const rods = (inner.rods || []).map(q => { const y = clamp(+q.y || 0, innerBottom + 100, innerTop - 20); const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, 20); return { l, r, y }; });
       rods.forEach((q, i) => innerGeo.rods.push({ i, x: q.l + 2, y: q.y, dx: q.r - q.l - 4, dy: 25 }));
       rods.forEach(q => extras.push({ role: 'rod', name: `Штанга ${Math.round(q.r - q.l - 4)} мм`, x: q.l + 2, y: q.y, z: D / 2 - 12, dx: q.r - q.l - 4, dy: 25, dz: 25 }));
-      const rodLens = {}; rods.forEach(q => { const L = Math.round(q.r - q.l - 4); rodLens[L] = (rodLens[L] || 0) + 1; });
-      Object.entries(rodLens).forEach(([L, n]) => hw.push({ kind: 'other', name: `Штанга ${L} мм`, quantity: n }));
+      // Штанга считается погонными метрами (длины всех штанг модуля вместе), цена — за метр.
+      const rodM = rods.reduce((a, q) => a + Math.round(q.r - q.l - 4), 0) / 1000;
+      if (rodM > 0) hw.push({ kind: 'rod', name: HW.rod, quantity: Math.round(rodM * 100) / 100 });
       if (rods.length) hw.push({ kind: 'rodHolder', name: HW.rodHolder, quantity: rods.length * 2 });
       fixedShelves = fixed;
     } else if (shelves > 0) {
@@ -251,6 +252,7 @@ const Core = (() => {
     }
     const handles = (sliding ? 0 : doors) + drawers;
     if (handles > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
+    applyOver(parts, p.over);
     // Количество петель, крепежа, полкодержателей и опор — из присадки по правилам профиля.
     const R = rulesOf(order), plan = drillPlan(parts.flatMap(d => d.geo.map((g, k) => ({ d, g, k }))), { kind: p.kind, sliding }, R);
     const setQ = (kind, q) => { const h = hw.find(x => x.kind === kind); if (h) { if (q > 0) h.quantity = q; else hw.splice(hw.indexOf(h), 1); } else if (q > 0) hw.push({ kind, name: HW[kind], quantity: q }); };
@@ -260,6 +262,31 @@ const Core = (() => {
     return { parts, hardware: hw, drill: plan, extras, sliding, innerBottom, innerTop, t, innerGeo, W, H, D };
   }
 
+  /** Правка деталей шаблона: params.over = { [id детали]: { name, length, width, quantity, materialID, edges, removed, role } }.
+   *  Шаблон остаётся живым: размеры модуля пересчитывают детали, а правки накладываются сверху.
+   *  role запоминает, к какой детали правка: если набор деталей поменялся и id достался другой детали, правка не применяется. */
+  const OVER_KEYS = ['name', 'length', 'width', 'quantity', 'materialID'];
+  function applyOver(parts, over) {
+    if (!over) return parts;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const d = parts[i], v = over[d.id];
+      if (!v || (v.role && v.role !== d.role)) continue;
+      if (v.removed) { parts.splice(i, 1); continue; }
+      const L0 = d.length, W0 = d.width;
+      // Пустое поле (или 0) — значение шаблона.
+      for (const k of OVER_KEYS) { const x = v[k]; if (k === 'name' || k === 'materialID') { if (x) d[k] = x; } else if (+x > 0) d[k] = +x; }
+      if (v.edges) d.edges = { ...d.edges, ...v.edges };
+      d.over = true;
+      // 3D: размеры коробок меняются вслед за деталью (длина и ширина ищутся среди сторон коробки), лишние копии убираются.
+      const ax = ['dx', 'dy', 'dz'];
+      d.geo = (d.geo || []).slice(0, Math.max(0, Math.round(d.quantity))).map(g => {
+        const b = { ...g }, used = new Set();
+        const fit = (from, to) => { if (from === to) return; const a = ax.find(k => !used.has(k) && Math.abs(b[k] - from) < 1.5); if (a) { if (a === 'dx') b.x += (from - to) / 2; b[a] = to; used.add(a); } };
+        fit(L0, d.length); fit(W0, d.width); return b;
+      });
+    }
+    return parts;
+  }
   /** Детали изделия: из шаблона (пересчитываются) или введённые вручную. */
   /** Где деталь в изделии: из шаблона (geo) или из положения, заданного вручную (pos). */
   function partGeo(d, order) {
@@ -766,7 +793,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
