@@ -161,10 +161,30 @@ const Core = (() => {
   function partGeo(d, order) {
     if (d.geo && d.geo.length) return d.geo;
     const q = d.pos; if (!q) return [];
-    const t = thicknessOf(order, d.materialID, 16), L = +d.length || 0, W = +d.width || 0, x = +q.x || 0, y = +q.y || 0, z = +q.z || 0;
+    const t = thicknessOf(order, d.materialID, 16), L0 = +d.length || 0, W0 = +d.width || 0, [L, W] = q.r ? [W0, L0] : [L0, W0], x = +q.x || 0, y = +q.y || 0, z = +q.z || 0;
     if (q.o === 'h') return [box(x, y, z, L, t, W)];
     if (q.o === 'f') return [box(x, y, z, W, L, t)];
     return [box(x, y, z, t, L, W)];
+  }
+  /** Детали шаблона → ручные детали: у каждой своя позиция (pos) и свой id.
+   *  Деталь из нескольких одинаковых (боковины, полки) делится на отдельные, чтобы каждую можно было двигать. */
+  function manualize(parts) {
+    const out = [];
+    for (const d of parts) {
+      const geo = d.geo && d.geo.length ? d.geo : null;
+      if (!geo) { out.push({ ...d, id: uid() }); continue; }
+      const per = Math.max(1, Math.round((+d.quantity || 1) / geo.length));
+      geo.forEach((g, k) => {
+        const m = Math.min(g.dx, g.dy, g.dz), o = m === g.dx ? 'v' : m === g.dy ? 'h' : 'f';
+        const [L, W] = o === 'v' ? [g.dy, g.dz] : o === 'h' ? [g.dx, g.dz] : [g.dy, g.dx];
+        const same = (Math.abs(L - d.length) < 1 && Math.abs(W - d.width) < 1) || (Math.abs(L - d.width) < 1 && Math.abs(W - d.length) < 1);
+        const q = { ...d, id: uid(), name: geo.length > 1 ? `${d.name} ${k + 1}` : d.name, quantity: per, pos: { o, x: Math.round(g.x), y: Math.round(g.y), z: Math.round(g.z) } };
+        // Длина и ширина детали остаются как в шаблоне (важно для направления текстуры), поворот в плоскости — pos.r.
+        if (!same) { q.length = Math.round(L); q.width = Math.round(W); } else if (Math.abs(L - d.length) >= 1) q.pos.r = 1;
+        delete q.geo; out.push(q);
+      });
+    }
+    return out;
   }
   function productParts(product, order) {
     return product.source === 'template' ? buildTemplate(product.params, order, product.id).parts : product.parts;
@@ -632,7 +652,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, manualize, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };

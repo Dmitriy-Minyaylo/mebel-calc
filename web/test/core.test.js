@@ -262,3 +262,17 @@ test('скидка мебельщика и стартовые цены из Ба
   assert.ok(Math.abs(b.discountAmount - (a.materialsCost + a.edgesCost + a.hardwareCost) * 0.1) < 0.01);
   assert.ok(Math.abs(a.costPrice - b.costPrice - b.discountAmount) < 0.01);
 });
+
+test('перевод шаблона в «Деталями»: свои id, позиции и та же геометрия', () => {
+  const o = Core.newOrder(null, Core.defaultCatalog());
+  const a = Core.templateProduct(o, 'baseCabinet'), b = Core.templateProduct(o, 'wardrobe');
+  o.products.push(a, b);
+  const key = i => [i.x, i.y, i.z, i.dx, i.dy, i.dz].map(Math.round).join(',');
+  const before = Core.scene(o, {}).items.map(key).sort();
+  for (const p of o.products) { const t = Core.buildTemplate(p.params, o); p.source = 'manual'; p.parts = Core.manualize(t.parts); p.fromParams = p.params; }
+  const ids = o.products.flatMap(p => p.parts.map(d => d.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(o.products.every(p => p.parts.every(d => d.pos && !d.geo)));
+  assert.deepEqual(Core.scene(o, {}).items.map(key).sort(), before);
+  assert.equal(o.products[1].parts.filter(d => /^Боковина/.test(d.name)).every(d => d.pos.o === 'v'), true);
+});

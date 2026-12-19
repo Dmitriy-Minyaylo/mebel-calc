@@ -419,6 +419,10 @@ function autoPrices(o) {
 }
 function ensureOrder(o) {
   if (autoPrices(o)) o.updatedAt = Date.now();
+  // Модули, переведённые в «Деталями» до 19.12, имели общие id деталей (t-side…) с другими модулями: даём каждой детали свой id и позицию.
+  const seen = new Set(); let fix = false;
+  (o.products || []).forEach(p => { if (p.source !== 'manual' || !p.parts) return; if (p.parts.some(d => (d.geo && d.geo.length) || seen.has(d.id) || /^t-/.test(d.id))) { p.parts = Core.manualize(p.parts); fix = true; } p.parts.forEach(d => seen.add(d.id)); });
+  if (fix) { o.updatedAt = Date.now(); saveLocal(); }
   o.layout = Core.layoutOf(o);
   o.schedule = Core.scheduleOf(o);
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
@@ -803,7 +807,7 @@ const actions = {
   toManual: i => {
     const o = cur(), p = o.products[i];
     const b = Core.buildTemplate(p.params, o);
-    p.source = 'manual'; p.parts = b.parts; p.hardware = b.hardware.concat(p.hardware || []); p.fromParams = p.params;
+    p.source = 'manual'; p.parts = Core.manualize(b.parts); p.hardware = b.hardware.concat(p.hardware || []); p.fromParams = p.params;
     touch(o); render(); toast('Детали можно править вручную');
   },
   toTemplate: i => ask('Вернуть шаблон? Ручные правки деталей пропадут.', 'Вернуть', () => {
@@ -1605,7 +1609,7 @@ function vProduct(o, p, i) {
 function manualPart(o, p, i, d, j) {
   const q = `products.${i}.parts.${j}.`;
   const band = d.edgeBand || ['l1', 'l2', 'w1', 'w2'].map(s => d.edges[s]).find(Boolean) || '';
-  if (!d.pos) d.pos = { o: 'h', x: 0, y: j * 100, z: 0 };
+  if (!d.pos) { const hit = POS_BY_NAME.find(([r]) => r.test(d.name || '')); d.pos = { o: hit ? hit[1] : 'h', x: 0, y: j * 100, z: 0 }; }
   const bad = !(+d.length > 0) || !(+d.width > 0) || !(+d.quantity > 0), open = partOpen === d.id;
   const eg = ['l1', 'l2', 'w1', 'w2'].filter(s => d.edges[s]).map(s => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[s]).join(' ');
   const mat = (o.materials.find(m => m.id === d.materialID) || {}).name || 'нет материала';
