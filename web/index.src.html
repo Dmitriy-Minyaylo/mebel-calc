@@ -120,7 +120,7 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .panel .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .panel .lib{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .panel .card{border:0;padding:0;box-shadow:none;background:none}
-.stp{display:flex;gap:4px;margin-top:4px;align-items:center}.stp input{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 4px}
+.stp{display:flex;gap:4px;margin-top:4px;align-items:stretch}.stp button{min-height:0}.stp input{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 4px}
 .stp button{width:40px;min-width:40px;height:44px;padding:0;border-radius:12px;background:var(--zone2);font-size:20px;line-height:1}
 .fl{display:block;font-size:13px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chips button{min-height:36px;padding:4px 12px;font-size:14px}
@@ -161,6 +161,11 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .setnav{display:flex;margin:0 0 12px}
 .profrow{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.profrow .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}.profrow .chips button{min-height:38px;padding:4px 12px;font-size:14px}.profrow .chips button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .rules h3{font-size:15px;margin:12px 0 6px}.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}.g4 label{font-size:13px}
+/* Поля в ряду на одной линии: подпись сверху, поле прижато к низу, даже если подпись соседа в две строки. */
+.grid>label,.g4>label,.g6>label,.grid>div>label,.g6>div>label,.xyz>label{display:flex;flex-direction:column;gap:4px}
+.grid>label>input,.grid>label>select,.g4>label>input,.g6>label>input,.g6>label>select,.grid>div>label>input,.grid>div>label>select,.g6>div>label>input,.g6>div>label>select,.xyz>label>input{margin-top:auto!important}
+.grid>div,.g6>div{display:flex;flex-direction:column}.grid>div>label,.g6>div>label{flex:1}.grid>div>.stp,.g6>div>.stp{margin-top:auto}
+.profrow .chips button{display:inline-flex;align-items:center;gap:4px}.profrow .chips svg{width:18px;height:18px}
 .demo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.demo2 figure{margin:0}.demo2 figcaption{font-size:13px;color:var(--mute)}
 .hdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.htab{display:grid;gap:6px;font-size:13px}.htab .mute{font-size:12px;word-break:break-word}
 .pholes{margin:6px 0;font-size:13px}.pholes summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:32px;display:flex;align-items:center}
@@ -219,7 +224,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .edots{display:inline-flex;gap:3px;vertical-align:middle}.edots i{font-style:normal;position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:9.5px;font-weight:600;color:var(--mute);margin-bottom:6px}
 .edots i.on{border-color:var(--ok);background:#eef5e9;color:var(--ink)}.edots i.on::after{content:"";position:absolute;left:50%;bottom:-7px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ok)}
 .rowx{display:flex;gap:8px;align-items:end;margin-bottom:8px}.rowx>label,.rowx>div:not(:last-child){flex:1;min-width:0}.rowx>div:last-child{flex:none}
-.hwr{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 38px;gap:6px;align-items:center;margin-bottom:6px}.hwr input,.hwr select{min-height:36px;padding:5px 8px;font-size:14px}.hwr .rb{width:38px;height:38px}.hwr .rb svg{width:18px;height:18px}
+.hwr{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 38px;gap:6px;align-items:start;margin-bottom:8px}.hwr input,.hwr select{min-height:36px;padding:5px 8px;font-size:14px}.hwr .rb{width:38px;height:38px}.hwr .rb svg{width:18px;height:18px}
 .hwn{display:grid;gap:3px}.hwn select{min-height:30px;padding:2px 6px;font-size:12.5px;color:var(--mute)}
 .hwh{font-size:12px;color:var(--mute);margin-bottom:2px}
 .xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}.xyz .fl{grid-column:1/-1}.xyz label{font-size:12px}.xyz input{text-align:center}
@@ -1126,11 +1131,11 @@ const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confE
 const DRILL_F = [
   ['Крепёж корпуса', [['jointEdge', 'Отступ от края'], ['jointStep', 'Шаг, не больше']]],
   ['Конфирмат', [['confD', 'Ø в пласти'], ['confEndD', 'Ø в торце'], ['confDepth', 'Глубина в торце']], 'confirmat'],
-  ['Минификс', [['mfD', 'Ø эксцентрика'], ['mfDepth', 'Глубина'], ['mfDist', 'От торца до центра'], ['mfBoltD', 'Ø штока'], ['mfBoltDepth', 'Глубина штока']], 'minifix'],
-  ['Петли', [['hingeEdge', 'От верха и низа двери'], ['hingeCupD', 'Ø чашки'], ['hingeCupDepth', 'Глубина чашки'], ['hingeCupOffset', 'От края двери до центра'], ['hingePlate', 'Планка от переднего края'],
+  ['Минификс', [['mfD', 'Ø эксцентрика'], ['mfDepth', 'Глубина'], ['mfDist', 'Центр от торца'], ['mfBoltD', 'Ø штока'], ['mfBoltDepth', 'Глубина штока']], 'minifix'],
+  ['Петли', [['hingeEdge', 'От верха и низа'], ['hingeCupD', 'Ø чашки'], ['hingeCupDepth', 'Глубина чашки'], ['hingeCupOffset', 'Центр от края'], ['hingePlate', 'Планка от фронта'],
     ['hinge2', '2 петли до высоты'], ['hinge3', '3 петли до высоты'], ['hinge4', '4 петли до высоты']]],
-  ['Полкодержатели', [['pinFront', 'От переднего края'], ['pinBack', 'От заднего края'], ['pinBelow', 'Ниже полки на'], ['pinD', 'Ø'], ['pinDepth', 'Глубина']]],
-  ['Опоры тумб', [['legEdge', 'От края дна'], ['legMidOver', 'Средняя пара, если шире'], ['legD', 'Ø опоры']]]
+  ['Полкодержатели', [['pinFront', 'От фронта'], ['pinBack', 'От задней кромки'], ['pinBelow', 'Ниже полки на'], ['pinD', 'Ø'], ['pinDepth', 'Глубина']]],
+  ['Опоры тумб', [['legEdge', 'От края дна'], ['legMidOver', 'Средние, если шире'], ['legD', 'Ø опоры']]]
 ];
 // Чертёж детали с отверстиями: длина по горизонтали, ширина по вертикали; отверстия в торце — пунктиром у края.
 function holesOf(g, L, holes) {
