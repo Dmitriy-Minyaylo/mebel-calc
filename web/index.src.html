@@ -46,8 +46,8 @@ main.list-v{padding-bottom:60px}
 .nav button[aria-selected=true]{color:var(--ink)}
 .nav button[aria-selected=true] span.ic{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .cta{display:block;width:100%;margin-top:8px;border:0;background:var(--grad);color:#fffaf3;box-shadow:0 6px 18px rgba(138,90,43,.25);font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:18px;font-weight:600;min-height:50px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.grid.w{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,170px));gap:8px 10px}
+.grid.w{grid-template-columns:repeat(auto-fill,minmax(180px,300px))}
 label{display:block;font-size:13px;color:var(--mute)}label>input,label>select{margin-top:4px;color:var(--ink)}
 .card{background:var(--zone);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(90,60,30,.05)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
@@ -117,7 +117,8 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .panel{background:var(--zone);border:1px solid var(--line);border-radius:22px;padding:12px 14px 16px}
 .panel .seg{display:flex;width:100%;margin-bottom:12px}.panel .seg button{flex:1;padding:8px 4px;font-size:14px}
 .panel h3{margin:14px 0 8px;font-size:16px}
-.panel .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.panel .grid{grid-template-columns:repeat(auto-fill,minmax(120px,170px))}.k-mod .grid{grid-template-columns:repeat(2,minmax(0,170px))}
+.pb input,.pb select{min-height:38px;padding:6px 8px;font-size:15px}.pb label,.pb .fl{font-size:12px}
 .panel .lib{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .panel .card{border:0;padding:0;box-shadow:none;background:none}
 .stp{display:flex;gap:4px;margin-top:4px;align-items:stretch}.stp button{min-height:0}.stp input{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 4px}
@@ -265,10 +266,10 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:8px 0}.legend .ev{display:inline-block}
 .calhead{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.calhead h2{margin:0;flex:1;text-transform:capitalize}
 .dayev{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--zone);margin-bottom:8px;width:100%;text-align:left;color:var(--ink)}
-.stage-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.stage-row .ev{font-size:13px;padding:4px 8px;text-align:center}
+.stage-row{display:grid;grid-template-columns:7.5em 150px auto auto;justify-content:start;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.stage-row .ev{font-size:13px;padding:4px 8px;text-align:center}.stage-row input{min-height:36px;padding:5px 8px;font-size:14px}.stage-row .ec{padding-bottom:9px;margin-top:9px;margin-bottom:-4px}.stage-row .ec span{width:32px;height:32px}.crow>.cst{flex:0 0 136px}.crow .stp input{padding:5px 2px;min-height:36px;height:36px}.crow .stp button{min-height:0;height:36px;width:36px;padding:0}.crow>.cst .fl{font-size:12px}
 .stage-row .dn{display:flex;gap:6px;align-items:center;min-height:44px}.stage-row .tgb{width:44px;padding:0}
-@media(max-width:600px){.cal{gap:2px}.cal .d{min-height:62px;padding:2px;border-radius:8px}.ev{font-size:10px;padding:0 2px}.stage-row{grid-template-columns:5.6em minmax(0,1fr) auto auto;gap:6px}.stage-row .dn span{display:none}.stage-row .ev{font-size:12px;padding:4px 2px}}
+@media(max-width:600px){.cal{gap:2px}.cal .d{min-height:62px;padding:2px;border-radius:8px}.ev{font-size:10px;padding:0 2px}.stage-row{grid-template-columns:5.6em 140px auto auto;gap:6px}.stage-row .dn span{display:none}.stage-row .ev{font-size:12px;padding:4px 2px}}
 @media(min-width:900px){.proj{grid-template-columns:minmax(0,1fr) 400px;align-items:start}.proj .pstage{position:sticky;top:calc(var(--toph,92px) + 8px)}.proj canvas.c3,.planbox{height:min(calc(100dvh - var(--toph,92px) - 200px),680px)}}
 @media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.pick .pv svg{width:110px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -1108,10 +1109,10 @@ function vSchedule(o) {
   const row = (k, t) => {
     const path = k === 'measure' ? 'date' : 'schedule.' + k;
     return `<div class="stage-row"><span class="ev t-${k} ${sc.done[k] ? 'done' : ''}">${t}</span>${inp(path, '', o, 'date').replace('<label>', '<label aria-label="' + t + ', дата">')}
-      <label class="dn"><input type="checkbox" id="f-schedule.done.${k}" data-b="schedule.done.${k}" data-t="b" ${sc.done[k] ? 'checked' : ''} aria-label="${t}: готово"><span>готово</span></label><button class="ghost tgb" data-a="tg:${k}" aria-label="Отправить в Telegram: ${t}">${ic('send')}</button></div>`;
+      <label class="ec" title="Готово"><input type="checkbox" id="f-schedule.done.${k}" data-b="schedule.done.${k}" data-t="b" ${sc.done[k] ? 'checked' : ''} aria-label="${t}: готово"><span>✓</span></label><button class="ghost tgb" data-a="tg:${k}" aria-label="Отправить в Telegram: ${t}">${ic('send')}</button></div>`;
   };
   return `<h2>График заказа</h2>
-    <div class="grid" style="margin-bottom:8px">${stp('schedule.termDays', 'Срок, раб. дней', o, 1)}${inp('schedule.prepayAmount', 'Сумма предоплаты, ' + sym(), o, 'number')}</div>
+    <div class="crow">${stp('schedule.termDays', 'Срок, раб. дней', o, 1).replace('<div>', '<div class="cst">')}${cw(110, inp('schedule.prepayAmount', 'Предоплата, ' + sym(), o, 'number'))}</div>
     ${Core.STAGES.map(([k, t]) => row(k, t)).join('')}
     <div class="info">${dl ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>Срок готовности (${sc.prepay ? 'от предоплаты' : 'от замера'})</span><b>${fdate(dl)}</b></div>
       ${sc.done.close ? '<div>Заказ закрыт</div>' : `<div style="display:flex;justify-content:space-between"><span>${left >= 0 ? 'Осталось' : 'Просрочено'}</span><b class="${left < 0 ? 'warn' : ''}">${Math.abs(left)} раб. дн.</b></div>`}
@@ -1196,11 +1197,14 @@ function renderRules() {
   </div>${drillDemo(Core.rulesOf({ drill: pf }))}`;
 }
 
+// Поле фиксированной ширины (cw) и растущее до предела (cg) для компактных строк .crow.
+const cw = (w, html) => html.replace('<label', `<label style="flex:0 0 ${w}px"`);
+const cg = (max, html) => html.replace('<label', `<label class="grow" style="max-width:${max}px"`);
 function vClient(o) {
-  return `<h2>Клиент</h2><div class="grid w">${inp('number', 'Номер заказа', o)}${inp('customer.name', 'Клиент', o)}${inp('customer.phone', 'Телефон', o, 'tel')}${inp('customer.address', 'Адрес', o)}</div>
+  return `<h2>Клиент</h2><div class="crow">${cw(72, inp('number', '№ заказа', o))}${cg(240, inp('customer.name', 'Клиент', o))}${cw(150, inp('customer.phone', 'Телефон', o, 'tel'))}</div><div class="crow">${cg(400, inp('customer.address', 'Адрес', o))}</div>
   ${vSchedule(o)}
   <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
-  <div class="grid w">${inp('company.name', 'Название', ensureCompany(o))}${inp('company.phone', 'Телефон', o, 'tel')}${inp('company.note', 'Срок действия предложения, дней', o, 'number')}</div>
+  <div class="crow">${cg(260, inp('company.name', 'Название', ensureCompany(o)))}${cw(150, inp('company.phone', 'Телефон', o, 'tel'))}${cw(96, inp('company.note', 'КП действует, дн.', o, 'number'))}</div>
   <div class="gearrow"><span>Заказ ${E(o.number)}</span><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа" title="Настройки заказа">${ic('gear')}</summary><div class="mn up"><button data-a="dupOrder">${ic('copy')}Копировать заказ</button><button class="del" data-a="delOrder">${ic('trash')}Удалить заказ</button></div></details></div>`;
 }
 function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; return o; }
@@ -1826,7 +1830,7 @@ function vEst(o) {
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
-    <div class="grid" style="flex:1 1 240px;max-width:520px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${inp('laborCost', 'Монтаж и пр., ' + sym(), o, 'number')}${inp('discountPercent', 'Моя скидка, %', o, 'number')}${inp('markupPercent', 'Наценка, %', o, 'number')}</div></div>
+    <div class="crow" style="flex:0 1 auto;margin:0">${cw(104, inp('laborCost', 'Монтаж и пр., ' + sym(), o, 'number'))}${cw(92, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(92, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
   <h2>Смета</h2>
