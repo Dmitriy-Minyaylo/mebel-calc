@@ -160,12 +160,18 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .cabnav button{display:flex;gap:6px;align-items:center;white-space:nowrap;background:var(--zone);flex:none}
 .setnav{display:flex;margin:0 0 12px}
 .profrow{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.profrow .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}.profrow .chips button{min-height:38px;padding:4px 12px;font-size:14px}.profrow .chips button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
-.rules h3{font-size:15px;margin:12px 0 6px}.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}.g4 label{font-size:13px}
+.rules h3{font-size:15px;margin:12px 0 6px}.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,128px));gap:6px 10px}.g4 input{min-height:36px;padding:5px 8px;font-size:14px}.g4 label{font-size:13px}
 /* Поля в ряду на одной линии: подпись сверху, поле прижато к низу, даже если подпись соседа в две строки. */
 .grid>label,.g4>label,.g6>label,.grid>div>label,.g6>div>label,.xyz>label{display:flex;flex-direction:column;gap:4px}
 .grid>label>input,.grid>label>select,.g4>label>input,.g6>label>input,.g6>label>select,.grid>div>label>input,.grid>div>label>select,.g6>div>label>input,.g6>div>label>select,.xyz>label>input{margin-top:auto!important}
 .grid label:has(>input[type=checkbox]),.g6 label:has(>input[type=checkbox]){flex-direction:row!important;align-items:center}.grid label>input[type=checkbox]{margin-top:0!important}
 .grid>div:has(>.stp,>label,>.fl),.g6>div:has(>.stp,>label,>.fl){display:flex;flex-direction:column}.grid>div>label,.g6>div>label{flex:1}.grid>div>.stp,.g6>div>.stp{margin-top:auto}
+.crow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-end;margin-bottom:8px}.crow>label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}.crow>label.grow{flex:1 1 120px}
+.crow input,.crow select{min-height:36px;padding:5px 8px;font-size:14px;margin-top:0!important}.crow input[type=color]{padding:2px;min-height:36px}.crow .rb{width:36px;height:36px;flex:none}.crow .rb svg{width:18px;height:18px}
+.crow .lxw{display:flex;align-items:center;gap:3px}.crow .lxw input{width:0;flex:1;text-align:center;padding:5px 2px;color:var(--ink)}.crow .lxw i{font-style:normal;color:var(--mute)}
+.crow label.grain{flex:0 0 40px;align-items:center}.crow label.grain input{width:22px;height:22px;min-height:22px;margin:7px 0!important}
+.crow input,.crow select{color:var(--ink)}#lpop .crow.mat label.grow,.k-mod .crow.mat label.grow{flex-basis:100%}
+.crow.mat{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:4px}
 .profrow .chips button{display:inline-flex;align-items:center;gap:4px}.profrow .chips svg{width:18px;height:18px}
 .demo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.demo2 figure{margin:0}.demo2 figcaption{font-size:13px;color:var(--mute)}
 .hdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.htab{display:grid;gap:6px;font-size:13px}.htab .mute{font-size:12px;word-break:break-word}
@@ -1138,7 +1144,7 @@ const DRILL_F = [
   ['Петли', [['hingeEdge', 'От верха и низа'], ['hingeCupD', 'Ø чашки'], ['hingeCupDepth', 'Глубина чашки'], ['hingeCupOffset', 'Центр от края'], ['hingePlate', 'Планка от фронта'],
     ['hinge2', '2 петли до высоты'], ['hinge3', '3 петли до высоты'], ['hinge4', '4 петли до высоты']]],
   ['Полкодержатели', [['pinFront', 'От фронта'], ['pinBack', 'От задней кромки'], ['pinBelow', 'Ниже полки на'], ['pinD', 'Ø'], ['pinDepth', 'Глубина']]],
-  ['Опоры тумб', [['legEdge', 'От края дна'], ['legMidOver', 'Средние, если шире'], ['legD', 'Ø опоры']]]
+  ['Опоры тумб', [['legEdge', 'От края дна'], ['legMidOver', 'Ср. пара от'], ['legD', 'Ø опоры']]]
 ];
 // Чертёж детали с отверстиями: длина по горизонтали, ширина по вертикали; отверстия в торце — пунктиром у края.
 function holesOf(g, L, holes) {
@@ -1213,27 +1219,29 @@ function vMaterials(o) {
 }
 function priceEditor(o) {
   const hw = Object.keys(Core.HW).filter(k => k !== 'other');
+  // Компактные строки: у каждого поля своя ширина по содержимому, на узком экране ряд переносится.
+  const f = (w, html) => html.replace('<label>', `<label style="flex:0 0 ${w}px">`);
+  const del = a => `<button class="rb del" data-a="${a}" aria-label="Удалить" title="Удалить">${ic('trash')}</button>`;
   return `<h2>Скидка мебельщика</h2><p class="mute">Ваша скидка у поставщика (Viyar и др.). Уменьшает закупку плит, кромки и фурнитуры в себестоимости; цены в списках остаются розничными.</p>
-  <div class="grid" style="max-width:260px">${inp('discountPercent', 'Скидка, %', o, 'number')}</div>
-  <h2>Листовые материалы</h2><p class="mute">Цена за лист. Если у материала есть текстура, детали не поворачиваются при раскрое.</p>
-  ${o.materials.map((m, i) => `<div class="card"><div class="grid">
-    <div style="grid-column:1/-1">${inp(`materials.${i}.name`, 'Название', o)}</div>
-    ${sel(`materials.${i}.kind`, 'Тип', o, MKINDS.map(k => [k, k]))}
-    ${inp(`materials.${i}.thickness`, 'Толщина, мм', o, 'number')}
-    ${inp(`materials.${i}.sheetLength`, 'Длина листа, мм', o, 'number')}
-    ${inp(`materials.${i}.sheetWidth`, 'Ширина листа, мм', o, 'number')}
-    ${inp(`materials.${i}.pricePerSheet`, 'Цена листа, ' + sym(), o, 'number')}
-    <label>Цвет<input type="color" id="f-materials.${i}.color" data-b="materials.${i}.color" value="${E(m.color || '#dddddd')}"></label>
-    <div style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between">${chk(`materials.${i}.hasGrain`, 'Текстура (не поворачивать при раскрое)', o)}<button class="rb del" data-a="delMat:${i}" aria-label="Удалить материал" title="Удалить">${ic('trash')}</button></div>
-  </div></div>`).join('')}
+  <div class="crow">${f(90, inp('discountPercent', 'Скидка, %', o, 'number'))}</div>
+  <h2>Листовые материалы</h2><p class="mute">Цена за лист. «Текстура» — детали не поворачиваются при раскрое.</p>
+  ${o.materials.map((m, i) => `<div class="crow mat">
+    <label class="grow">Название<input id="f-materials.${i}.name" data-b="materials.${i}.name" value="${E(m.name ?? '')}"></label>
+    ${f(78, sel(`materials.${i}.kind`, 'Тип', o, MKINDS.map(k => [k, k])))}
+    ${f(54, inp(`materials.${i}.thickness`, 'Толщ.', o, 'number'))}
+    <label style="flex:0 0 120px">Лист, мм<span class="lxw"><input id="f-materials.${i}.sheetLength" data-b="materials.${i}.sheetLength" data-t="n" inputmode="decimal" value="${E(m.sheetLength ?? '')}" aria-label="Длина листа"><i>×</i><input id="f-materials.${i}.sheetWidth" data-b="materials.${i}.sheetWidth" data-t="n" inputmode="decimal" value="${E(m.sheetWidth ?? '')}" aria-label="Ширина листа"></span></label>
+    ${f(86, inp(`materials.${i}.pricePerSheet`, 'Цена, ' + sym(), o, 'number'))}
+    <label style="flex:0 0 38px">Цвет<input type="color" id="f-materials.${i}.color" data-b="materials.${i}.color" value="${E(m.color || '#dddddd')}"></label>
+    <label class="grain" title="Текстура: не поворачивать при раскрое">Текст.<input type="checkbox" id="f-materials.${i}.hasGrain" data-b="materials.${i}.hasGrain" data-t="b" ${m.hasGrain ? 'checked' : ''}></label>
+    ${del('delMat:' + i)}</div>`).join('')}
   <button data-a="addMat">+ Материал</button>
   <h2>Кромка</h2><p class="mute">Цена за погонный метр.</p>
-  ${o.edgeBands.map((b, i) => `<div class="rowx">${inp(`edgeBands.${i}.name`, 'Кромка', o)}${inp(`edgeBands.${i}.pricePerMeter`, 'Цена за м, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delEdge:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  ${o.edgeBands.map((b, i) => `<div class="crow"><label class="grow" style="max-width:300px">Кромка<input id="f-edgeBands.${i}.name" data-b="edgeBands.${i}.name" value="${E(b.name ?? '')}"></label>${f(86, inp(`edgeBands.${i}.pricePerMeter`, 'За м, ' + sym(), o, 'number'))}${del('delEdge:' + i)}</div>`).join('')}
   <button data-a="addEdge">+ Кромка</button>
   <h2>Фурнитура</h2><p class="mute">Цена за штуку (направляющие за пару). Подставляется в изделия из шаблона.</p>
-  <div class="grid">${hw.map(k => inp(`hardwarePrices.${k}`, HWS(k) + ', ' + sym(), o, 'number')).join('')}</div>
-  <h2>Услуги</h2><p class="mute">Порезка, кромкование, присадка, сборка, доставка. Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
-  ${(o.services || []).map((v, i) => `<div class="rowx">${inp(`services.${i}.name`, 'Услуга', o)}${sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS))}${v.unit === 'qty' ? inp(`services.${i}.qty`, 'Количество', o, 'number') : ''}${inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delSvc:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  <div class="crow">${hw.map(k => f(112, inp(`hardwarePrices.${k}`, HWS(k) + ', ' + sym(), o, 'number'))).join('')}</div>
+  <h2>Услуги</h2><p class="mute">Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
+  ${(o.services || []).map((v, i) => `<div class="crow"><label class="grow" style="flex-basis:100px;max-width:220px">Услуга<input id="f-services.${i}.name" data-b="services.${i}.name" value="${E(v.name ?? '')}"></label>${f(118, sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS)))}${v.unit === 'qty' ? f(70, inp(`services.${i}.qty`, 'Кол-во', o, 'number')) : ''}${f(78, inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number'))}${del('delSvc:' + i)}</div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
 }
 
@@ -1246,7 +1254,7 @@ function renderCatalog() {
   <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка). При открытии файла Базиса как заказа или для сверки цены тоже попадают сюда. В заказах пустые цены подставляются из справочника сами.</p>
   ${priceEditor(catalog)}
   <h2>Фурнитура по названию</h2><p class="mute">Цены конкретных позиций. Кнопка «Взять цены из справочника» в заказе подставляет их по совпадению названия.</p>
-  ${(catalog.hardwareList || []).map((h, i) => `<div class="rowx"><div style="flex:2;min-width:0">${inp(`hardwareList.${i}.name`, 'Название', catalog)}</div>${inp(`hardwareList.${i}.price`, 'Цена', catalog, 'number')}<div style="display:flex;align-items:end"><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div></div>`).join('')}
+  ${(catalog.hardwareList || []).map((h, i) => `<div class="crow"><label class="grow" style="max-width:380px">Название<input id="f-hardwareList.${i}.name" data-b="hardwareList.${i}.name" value="${E(h.name ?? '')}"></label><label style="flex:0 0 86px">Цена, ${sym()}<input id="f-hardwareList.${i}.price" data-b="hardwareList.${i}.price" type="text" inputmode="decimal" data-t="n" value="${E(h.price ?? '')}"></label><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`).join('')}
   <button data-a="addHwl">+ Позиция</button>`;
 }
 
