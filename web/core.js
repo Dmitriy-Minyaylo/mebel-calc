@@ -6,7 +6,7 @@ const Core = (() => {
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
     hinge: 'Петля', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
-    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', rodHolder: 'Штангодержатель', slidingSet: 'Комплект купе на дверь', other: 'Другое'
+    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', slidingSet: 'Комплект купе на дверь', other: 'Другое'
   };
   const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
 
@@ -20,6 +20,107 @@ const Core = (() => {
   function thicknessOf(order, id, def) {
     const m = order && order.materials.find(m => m.id === id);
     return m ? +m.thickness : def;
+  }
+
+  /** Правила присадки (профиль мебельщика). Размеры в мм. */
+  const DRILL = {
+    id: 'std', name: 'Стандарт: конфирмат',
+    joint: 'confirmat', jointEdge: 50, jointStep: 320,          // крепёж корпуса: отступ от края и наибольший шаг
+    confD: 7, confEndD: 5, confDepth: 50,                         // конфирмат 7×50: Ø7 сквозное в пласти, Ø5×50 в торце
+    mfD: 15, mfDepth: 13, mfDist: 24, mfBoltD: 8, mfBoltDepth: 11, // минификс: эксцентрик Ø15 в 24 мм от торца, шток Ø8
+    hingeEdge: 100, hingeCupD: 35, hingeCupDepth: 13, hingeCupOffset: 22, hingePlate: 37,
+    hinge2: 900, hinge3: 1600, hinge4: 2000,                      // до 900 мм — 2 петли, до 1600 — 3, до 2000 — 4, выше — 5
+    pinFront: 37, pinBack: 37, pinD: 5, pinDepth: 12, pinBelow: 6,
+    legEdge: 50, legMidOver: 800, legD: 40
+  };
+  const DRILL_PROFILES = () => [{ ...DRILL }, { ...DRILL, id: 'mf', name: 'Невидимый крепёж: минификс', joint: 'minifix' }];
+  // Числа из полей редактора приходят строками или пустыми: пустое и неверное значение берём из стандарта.
+  const rulesOf = order => { const r = { ...DRILL, ...((order && order.drill) || {}) };
+    for (const k of Object.keys(DRILL)) if (typeof DRILL[k] === 'number') r[k] = r[k] === '' || r[k] == null || !Number.isFinite(+r[k]) ? DRILL[k] : +r[k];
+    return r; };
+  const hingeCount = (h, R) => (h <= R.hinge2 ? 2 : h <= R.hinge3 ? 3 : h <= R.hinge4 ? 4 : 5);
+  const AXD = { x: 'dx', y: 'dy', z: 'dz' };
+  const thinAx = g => (g.dx <= g.dy && g.dx <= g.dz ? 'x' : g.dy <= g.dz ? 'y' : 'z');
+  const near = (a, b, tol = 1.6) => Math.abs(a - b) <= tol;
+  const ovl = (a0, a1, b0, b1) => [Math.max(a0, b0), Math.min(a1, b1)];
+  const spots = (a0, a1, R) => { const len = a1 - a0; if (len <= 2 * R.jointEdge + 20) return [a0 + len / 2]; const n = Math.max(2, Math.ceil((len - 2 * R.jointEdge) / R.jointStep) + 1); return Array.from({ length: n }, (_, i) => a0 + R.jointEdge + (len - 2 * R.jointEdge) * i / (n - 1)); };
+
+  /** Присадка модуля по геометрии деталей: соединения корпуса, петли, полкодержатели, опоры.
+   *  geo — [{ d, g, k }] в координатах модуля. Отверстие: { partId, k, kind, d, depth, x, y, z, ax } — центр на поверхности, ax — ось сверления. */
+  function drillPlan(geo, ctx, R) {
+    const holes = [], cnt = { confirmat: 0, minifix: 0, hinge: 0, shelfSupport: 0, leg: 0 };
+    const front = it => ['door', 'drawerFront', 'blind'].includes(it.d.role) || (it.d.role === 'other' && /фасад|двер/i.test(it.d.name || ''));
+    const pinShelf = it => (it.d.role === 'shelf' || (it.d.role === 'other' && /полк/i.test(it.d.name || ''))) && !/стац/i.test(it.d.name || '');
+    const skip = it => ['back', 'drawerBox', 'plinthDecor'].includes(it.d.role) || Math.min(it.g.dx, it.g.dy, it.g.dz) < 8 || (it.d.role === 'other' && /задн/i.test(it.d.name || ''));
+    const boards = geo.filter(it => !skip(it) && !front(it) && !pinShelf(it));
+    const W = Math.max(0, ...geo.map(it => it.g.x + it.g.dx)), H = Math.max(0, ...geo.map(it => it.g.y + it.g.dy)), D = Math.max(0, ...geo.filter(it => !front(it)).map(it => it.g.z + it.g.dz));
+    const mid = { x: W / 2, y: H / 2, z: D / 2 };
+    const push = (it, kind, d, depth, p, ax) => holes.push({ partId: it.d.id, k: it.k, kind, d, depth, x: p.x, y: p.y, z: p.z, ax });
+    // Соединения: торец детали A упирается в пласть детали B.
+    for (const B of boards) {
+      const a = thinAx(B.g);
+      for (const A of boards) {
+        if (A === B || thinAx(A.g) === a) continue;
+        const ga = A.g, gb = B.g, da = AXD[a];
+        const touchLo = near(ga[a] + ga[da], gb[a]), touchHi = near(ga[a], gb[a] + gb[da]);
+        if (!touchLo && !touchHi) continue;
+        const [b, c] = ['x', 'y', 'z'].filter(q => q !== a);
+        const rb = ovl(ga[b], ga[b] + ga[AXD[b]], gb[b], gb[b] + gb[AXD[b]]), rc = ovl(ga[c], ga[c] + ga[AXD[c]], gb[c], gb[c] + gb[AXD[c]]);
+        if (rb[1] - rb[0] < 5 || rc[1] - rc[0] < 5) continue;
+        const tA = thinAx(ga), lenAx = tA === b ? c : b, r = lenAx === b ? rb : rc;
+        const tc = ga[tA] + ga[AXD[tA]] / 2, face = touchLo ? gb[a] : gb[a] + gb[da], endA = touchLo ? ga[a] + ga[da] : ga[a], inward = touchLo ? -1 : 1;
+        for (const u of spots(r[0], r[1], R)) {
+          const p = { x: 0, y: 0, z: 0 }; p[a] = face; p[lenAx] = u; p[tA] = tc;
+          if (R.joint === 'minifix') {
+            push(B, 'mfBolt', R.mfBoltD, R.mfBoltDepth, p, a);
+            const q = { ...p }; q[a] = endA + inward * R.mfDist;
+            q[tA] = mid[tA] > tc ? ga[tA] + ga[AXD[tA]] : ga[tA];      // эксцентрик с внутренней стороны
+            push(A, 'minifix', R.mfD, R.mfDepth, q, tA); cnt.minifix++;
+          } else { push(B, 'confirmat', R.confD, gb[da], p, a); push(A, 'confEnd', R.confEndD, R.confDepth, p, a); cnt.confirmat++; }
+        }
+      }
+    }
+    // Полкодержатели: съёмная полка лежит на 4 штырях в соседних стойках или боковинах.
+    const verts = geo.filter(it => !skip(it) && !front(it) && thinAx(it.g) === 'x');
+    for (const S of geo.filter(pinShelf)) {
+      const g = S.g;
+      for (const V of verts) {
+        const v = V.g, left = near(v.x + v.dx, g.x, 3), right = near(v.x, g.x + g.dx, 3);
+        if ((!left && !right) || v.y > g.y || v.y + v.dy < g.y) continue;
+        for (const z of [g.z + g.dz - R.pinFront, g.z + R.pinBack]) { push(V, 'pin', R.pinD, R.pinDepth, { x: left ? v.x + v.dx : v.x, y: g.y - R.pinBelow, z }, 'x'); cnt.shelfSupport++; }
+      }
+    }
+    // Петли: чашка в двери, планка на боковине или стойке у края петель.
+    if (!ctx.sliding) {
+      const doors = geo.filter(it => it.d.role === 'door' || (it.d.role === 'other' && /двер/i.test(it.d.name || '')));
+      doors.forEach((it, i) => {
+        const g = it.g, n = hingeCount(g.dy, R), hl = doors.length === 1 || i % 2 === 0;
+        const ex = hl ? g.x : g.x + g.dx, cx = hl ? g.x + R.hingeCupOffset : g.x + g.dx - R.hingeCupOffset;
+        const V = verts.filter(v => v.g.y <= g.y + g.dy && v.g.y + v.g.dy >= g.y).sort((p, q) => Math.abs((hl ? p.g.x + p.g.dx : p.g.x) - ex) - Math.abs((hl ? q.g.x + q.g.dx : q.g.x) - ex))[0];
+        for (let j = 0; j < n; j++) {
+          const y = g.y + R.hingeEdge + (g.dy - 2 * R.hingeEdge) * (n === 1 ? 0.5 : j / (n - 1));
+          push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x: cx, y, z: g.z }, 'z');
+          if (V) for (const dy of [-16, 16]) push(V, 'plate', 5, 10, { x: hl ? V.g.x + V.g.dx : V.g.x, y: y + dy, z: V.g.z + V.g.dz - R.hingePlate }, 'x');
+          cnt.hinge++;
+        }
+      });
+    }
+    // Опоры тумбы: по углам дна и посередине у широких модулей.
+    if (ctx.kind === 'baseCabinet') {
+      const bot = geo.filter(it => thinAx(it.g) === 'y' && !front(it) && !pinShelf(it) && !skip(it)).sort((p, q) => p.g.y - q.g.y)[0];
+      if (bot) {
+        const xs = [R.legEdge, W - R.legEdge].concat(W > R.legMidOver ? [W / 2] : []);
+        for (const x of xs) for (const z of [R.legEdge, D - R.legEdge]) { push(bot, 'leg', R.legD, 0, { x, y: bot.g.y, z }, 'y'); cnt.leg++; }
+      }
+    }
+    return { holes, counts: cnt };
+  }
+
+  /** Присадка одного изделия в координатах модуля (шаблон или детали с положением). */
+  function productDrill(pr, order) {
+    const parts = productParts(pr, order), geo = parts.flatMap(d => partGeo(d, order).map((g, k) => ({ d, g, k })));
+    const sliding = !!(pr.source === 'template' && pr.params && buildTemplate(pr.params, order, pr.id).sliding);
+    return { geo, plan: drillPlan(geo, { kind: kindOf(pr), sliding }, rulesOf(order)) };
   }
 
   /** Детали и фурнитура изделия из шаблона по габаритам. */
@@ -150,10 +251,13 @@ const Core = (() => {
     }
     const handles = (sliding ? 0 : doors) + drawers;
     if (handles > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
-    const joints = parts.filter(x => ['top', 'bottom', 'rail', 'plinth'].includes(x.role)).reduce((s, x) => s + x.quantity, 0)
-      + parts.filter(x => x.role === 'partition').reduce((s, x) => s + x.quantity, 0) + fixedShelves;
-    hw.push({ kind: 'confirmat', name: HW.confirmat, quantity: joints * 4 });
-    return { parts, hardware: hw, extras, sliding, innerBottom, innerTop, t, innerGeo, W, H, D };
+    // Количество петель, крепежа, полкодержателей и опор — из присадки по правилам профиля.
+    const R = rulesOf(order), plan = drillPlan(parts.flatMap(d => d.geo.map((g, k) => ({ d, g, k }))), { kind: p.kind, sliding }, R);
+    const setQ = (kind, q) => { const h = hw.find(x => x.kind === kind); if (h) { if (q > 0) h.quantity = q; else hw.splice(hw.indexOf(h), 1); } else if (q > 0) hw.push({ kind, name: HW[kind], quantity: q }); };
+    setQ('hinge', plan.counts.hinge); setQ('shelfSupport', plan.counts.shelfSupport); setQ('leg', plan.counts.leg);
+    if (R.joint === 'minifix') setQ('minifix', plan.counts.minifix); else setQ('confirmat', plan.counts.confirmat);
+    void fixedShelves;
+    return { parts, hardware: hw, drill: plan, extras, sliding, innerBottom, innerTop, t, innerGeo, W, H, D };
   }
 
   /** Детали изделия: из шаблона (пересчитываются) или введённые вручную. */
@@ -334,7 +438,7 @@ const Core = (() => {
   }
 
   function sceneRow(order, opts = {}) {
-    const items = [], decor = [], copiesInfo = [];
+    const items = [], decor = [], copiesInfo = [], holes = [];
     const L = layoutOf(order);
     const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
     const fromRight = L.start === 'right', WL = +L.wallLength || 3000;
@@ -398,6 +502,14 @@ const Core = (() => {
           items.push(b);
           maxH = Math.max(maxH, b.y + b.dy);
         }
+        // Отверстия присадки выбранных модулей (у открытых дверей чашки петель не показываем).
+        if (opts.holes && (opts.holes === 'all' || opts.holes.has(pr.id))) {
+          const doorIds = new Set(geo.filter(x => x.d.role === 'door' || x.d.role === 'drawerFront').map(x => x.d.id));
+          for (const h of drillPlan(geo, { kind, sliding }, rulesOf(order)).holes) {
+            if (isOpen && doorIds.has(h.partId)) continue;
+            holes.push({ ...h, productId: pr.id, n: c * per[h.partId] + h.k + 1, x: h.x + ox, y: h.y + oy });
+          }
+        }
         if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: '#d8cfc2', x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
         extras.forEach(x => decor.push({ ...x, productId: pr.id, color: '#9aa0a6', x: x.x + ox, y: x.y + oy }));
         copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: !!(pr.params && pr.params.sink) || /мойк/i.test(pr.name) });
@@ -427,7 +539,7 @@ const Core = (() => {
     maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
     floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
-    if (opts.noRoom) return { items, decor, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+    if (opts.noRoom) return { items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
     const x0 = fromRight ? Math.min(WL - width, 0) : 0, span = Math.max(WL, width);
     // Пол из досок и стена по длине стены.
     const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD + 1100, opts.minDepth || 0, 1700), plank = 190;
@@ -439,7 +551,7 @@ const Core = (() => {
       { a: [fx0, 0, maxD + 260], b: [fx0 + floorX, 0, maxD + 260], label: floorX },
       { a: [dimX, 0, maxD], b: [dimX, maxH, maxD], label: Math.round(maxH) }
     ].filter(d => d.label > 0) : [];
-    return { items, decor, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+    return { items, decor, holes, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
   }
 
   /** Заказ одной стены угловой кухни (1 — стартовая, 2 — боковая) для чертежа и подсчёта места. */
@@ -487,7 +599,9 @@ const Core = (() => {
     const H = Math.max(s1.height + 350, +L.wallHeight || 2500);
     const wall2 = left ? { role: 'wall', color: '#e4ddd4', x: -34, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 }
       : { role: 'wall', color: '#e4ddd4', x: WL, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 };
-    return { ...s1, items: s1.items.concat(s2.items.map(tr)), decor: s1.decor.concat(s2.decor.map(tr), [wall2]),
+    const AXS = { x: 'z', z: 'x', y: 'y' };
+    const th = h => ({ ...h, x: left ? h.z : WL - h.z, z: left ? WL2 - h.x : h.x, ax: AXS[h.ax] });
+    return { ...s1, holes: s1.holes.concat(s2.holes.map(th)), items: s1.items.concat(s2.items.map(tr)), decor: s1.decor.concat(s2.decor.map(tr), [wall2]),
       modules2: s2.modules, wall2Length: WL2, floor2Width: s2.floorWidth, upper2Width: s2.upperWidth, height: Math.max(s1.height, s2.height) };
   }
 
@@ -652,7 +766,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, manualize, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };

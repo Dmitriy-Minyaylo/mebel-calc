@@ -18,7 +18,7 @@ test('шкаф из шаблона', () => {
   assert.strictEqual(role(r, 'top').length, 968);
   assert.strictEqual(role(r, 'shelf').width, 560);
   assert.deepStrictEqual([role(r, 'door').length, role(r, 'door').width], [2126, 496]);
-  assert.strictEqual(r.hardware.find(h => h.kind === 'hinge').quantity, 8);
+  assert.strictEqual(r.hardware.find(h => h.kind === 'hinge').quantity, 10); // двери 2126 мм > 2000 → 5 петель
   assert.strictEqual(role(r, 'shelf').geo.length, 4);
 });
 
@@ -61,7 +61,7 @@ test('смета и цена', () => {
   assert.deepStrictEqual(e.warnings, []);
   assert.strictEqual(e.materials.find(m => m.material.id === 'chip').sheets, 2);
   assert.strictEqual(e.materials.find(m => m.material.id === 'mdf').sheets, 1);
-  assert.strictEqual(e.hardware.find(h => h.kind === 'hinge').cost, 1200);
+  assert.strictEqual(e.hardware.find(h => h.kind === 'hinge').cost, 1500);
   assert.strictEqual(e.total, Math.round((e.materialsCost + e.edgesCost + e.hardwareCost + 5000) * 1.3));
 });
 
@@ -275,4 +275,18 @@ test('перевод шаблона в «Деталями»: свои id, поз
   assert.ok(o.products.every(p => p.parts.every(d => d.pos && !d.geo)));
   assert.deepEqual(Core.scene(o, {}).items.map(key).sort(), before);
   assert.equal(o.products[1].parts.filter(d => /^Боковина/.test(d.name)).every(d => d.pos.o === 'v'), true);
+});
+
+test('присадка по правилам', () => {
+  assert.deepStrictEqual([700, 900, 1500, 1900, 2100].map(h => Core.hingeCount(h, Core.DRILL)), [2, 2, 3, 4, 5]);
+  const base = { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, shelves: 1, doors: 2, drawers: 0 };
+  const r = Core.buildTemplate(base, order());
+  const q = k => (r.hardware.find(h => h.kind === k) || {}).quantity;
+  assert.strictEqual(q('hinge'), 4);
+  assert.strictEqual(q('leg'), 4);
+  assert.ok(q('confirmat') > 0);
+  assert.ok(r.drill.holes.some(h => h.kind === 'cup') && r.drill.holes.some(h => h.kind === 'confirmat'));
+  const m = Core.buildTemplate(base, order({ drill: { joint: 'minifix' } }));
+  assert.strictEqual((m.hardware.find(h => h.kind === 'minifix') || {}).quantity, q('confirmat'));
+  assert.ok(!m.hardware.find(h => h.kind === 'confirmat' && h.quantity > 0));
 });

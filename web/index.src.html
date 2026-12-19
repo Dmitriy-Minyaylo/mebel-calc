@@ -158,6 +158,13 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .ml .rb.del{color:var(--warn)}
 .cabnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 14px}
 .cabnav button{display:flex;gap:6px;align-items:center;white-space:nowrap;background:var(--zone);flex:none}
+.setnav{display:flex;margin:0 0 12px}
+.profrow{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.profrow .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}.profrow .chips button{min-height:38px;padding:4px 12px;font-size:14px}.profrow .chips button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
+.rules h3{font-size:15px;margin:12px 0 6px}.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}.g4 label{font-size:13px}
+.demo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.demo2 figure{margin:0}.demo2 figcaption{font-size:13px;color:var(--mute)}
+.hdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.htab{display:grid;gap:6px;font-size:13px}.htab .mute{font-size:12px;word-break:break-word}
+.pholes{margin:6px 0;font-size:13px}.pholes summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:32px;display:flex;align-items:center}
+.drsum{font-size:13px;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px}.setnav button{flex:1;padding:8px 6px}
 .cabnav button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .orow{display:flex;gap:6px;align-items:center;margin-bottom:10px}.orow .o{margin:0;flex:1;min-width:0}
 .orow .rb{background:var(--zone)}
@@ -320,6 +327,7 @@ const IC = {
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
   edge: '<rect x="4" y="7" width="16" height="11" rx="1"/><path d="M3 6.5h18" stroke-width="3.2"/>',
+  drill: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="7.5" cy="9.5" r="1.6"/><circle cx="16.5" cy="9.5" r="1.6"/><circle cx="7.5" cy="15" r="1.6"/><circle cx="16.5" cy="15" r="1.6"/>',
   sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
@@ -343,11 +351,11 @@ let orders = [], curId = null, tab = 'project', db = null, dbPath = null, downlo
 const view = { yaw: -0.55, pitch: 0.42, zoom: 1 };
 let orderQuery = '';
 let partOpen = null, hintOpen = null, addAt = null;
-let curView = 'iso', planWall = 1, addWall = 1, libG = null, draft = null, showEdges = false;
+let curView = 'iso', planWall = 1, addWall = 1, libG = null, draft = null, showEdges = false, showDrill = false, rulesSel = 0, setScreen = 'rules';
 const VIEWS = { front: [0, 0.06], iso: [-0.55, 0.42], top: [0, 1.28] };
 const cur = () => orders.find(o => o.id === curId);
 // Поля справочника и заказа привязываются одним механизмом.
-const target = () => screen === 'catalog' ? catalog : screen === 'settings' ? settings : cur();
+const target = () => screen === 'catalog' || screen === 'rules' ? catalog : screen === 'settings' ? settings : cur();
 const touchT = t => { if (t === catalog) saveCatalog(); else if (t === settings) saveSettings(); else touch(t); };
 
 // ---------- настройки (Telegram): только на этом устройстве ----------
@@ -402,6 +410,8 @@ function initCatalog(prev) {
   return c;
 }
 // Стартовый справочник: цены из файла Базиса мебельщика (один раз на устройстве, введённые цены не трогаются).
+// Профили присадки хранятся в справочнике (синхронизируются с ним); заказ держит копию правил выбранного профиля.
+function drillProfiles() { if (!catalog) return Core.DRILL_PROFILES(); if (!Array.isArray(catalog.drillProfiles) || !catalog.drillProfiles.length) { catalog.drillProfiles = Core.DRILL_PROFILES(); catalog.drillActive ||= 'std'; } return catalog.drillProfiles; }
 function seedCatalog() { if (!catalog || catalog.seeded) return; Bazis.seedPrices(catalog, Core.uid); catalog.seeded = 1; if (catalog.discountPercent == null) catalog.discountPercent = 0; saveCatalog(); }
 // Пустые цены заказа сами подтягиваются из справочника по названию (материалы, кромка, услуги) и по типу фурнитуры.
 function autoPrices(o) {
@@ -423,6 +433,8 @@ function ensureOrder(o) {
   const seen = new Set(); let fix = false;
   (o.products || []).forEach(p => { if (p.source !== 'manual' || !p.parts) return; if (p.parts.some(d => (d.geo && d.geo.length) || seen.has(d.id) || /^t-/.test(d.id))) { p.parts = Core.manualize(p.parts); fix = true; } p.parts.forEach(d => seen.add(d.id)); });
   if (fix) { o.updatedAt = Date.now(); saveLocal(); }
+  const profs = drillProfiles(); if (!o.drillId || !profs.some(x => x.id === o.drillId) && !o.drill) o.drillId = catalog && catalog.drillActive || profs[0].id;
+  const pf = profs.find(x => x.id === o.drillId); if (pf && JSON.stringify(o.drill || null) !== JSON.stringify(pf)) o.drill = JSON.parse(JSON.stringify(pf));
   o.layout = Core.layoutOf(o);
   o.schedule = Core.scheduleOf(o);
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
@@ -669,7 +681,16 @@ const actions = {
   open: id => { curId = id; tab = 'project'; picked = null; selProd = null; planWall = 1; const o = cur(); panel = o && o.products.length ? null : 'room'; render(); scrollTo(0, 0); },
   edit: id => { curId = id; tab = 'client'; panel = null; picked = null; selProd = null; render(); },
   delOrderId: id => { const o = orders.find(x => x.id === id); ask(`Удалить заказ ${o ? o.number : ''}${o && o.customer.name ? ' · ' + o.customer.name : ''}? Это нельзя отменить.`, 'Удалить', async () => { await removeOrder(id); render(); toast('Заказ удалён'); }); },
-  cab: k => { curId = null; if (k === 'catalog' || k === 'settings') screen = k; else { screen = 'list'; listView = k; } render(); scrollTo(0, 0); },
+  cab: k => { curId = null; if (k === 'setup') screen = setScreen; else if (['rules', 'catalog', 'settings'].includes(k)) screen = setScreen = k; else { screen = 'list'; listView = k; } render(); scrollTo(0, 0); },
+  rulesSel: i => { rulesSel = +i; render(); },
+  drillJoint: v => { const p = drillProfiles()[rulesSel]; if (!p) return; p.joint = v; saveCatalog(); render(); },
+  drillMain: () => { const p = drillProfiles()[rulesSel]; if (!p) return; catalog.drillActive = p.id; saveCatalog(); render(); toast(`«${p.name}» — основной для новых заказов`); },
+  drillAdd: () => { const ps = drillProfiles(), src = ps[rulesSel] || Core.DRILL; ps.push({ ...JSON.parse(JSON.stringify(src)), id: Core.uid(), name: 'Мой профиль ' + (ps.length + 1) }); rulesSel = ps.length - 1; saveCatalog(); render(); },
+  drillDup: () => { const ps = drillProfiles(), src = ps[rulesSel]; if (!src) return; ps.push({ ...JSON.parse(JSON.stringify(src)), id: Core.uid(), name: src.name + ' (копия)' }); rulesSel = ps.length - 1; saveCatalog(); render(); },
+  drillReset: () => { const p = drillProfiles()[rulesSel]; if (!p) return; ask(`Вернуть стандартные значения в «${p.name}»? Название и тип крепежа останутся.`, 'Вернуть', () => { Object.assign(p, { ...Core.DRILL, id: p.id, name: p.name, joint: p.joint }); saveCatalog(); render(); }); },
+  drillDel: () => { const ps = drillProfiles(), p = ps[rulesSel]; if (!p) return; if (ps.length < 2) return toast('Нужен хотя бы один профиль'); ask(`Удалить профиль «${p.name}»? Заказы с ним сохранят свои правила.`, 'Удалить', () => { ps.splice(rulesSel, 1); if (catalog.drillActive === p.id) catalog.drillActive = ps[0].id; rulesSel = 0; saveCatalog(); render(); }); },
+  drillProf: id => { const o = cur(), pf = drillProfiles().find(x => x.id === id); if (!o || !pf) return; o.drillId = id; o.drill = JSON.parse(JSON.stringify(pf)); touch(o); render(); toast('Присадка и фурнитура пересчитаны: ' + pf.name); },
+  drill: () => { showDrill = !showDrill; if (showDrill && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showDrill) toast(selProd ? 'Отверстия выбранного модуля' : 'Отверстия всех модулей'); },
   undo: () => undo(), redo: () => redo(),
   corner: v => { const o = cur(); o.layout.corner = +v === 1; if (!o.layout.corner) planWall = 1; touch(o); render(); },
   planWall: n => { planWall = +n; render(); },
@@ -967,7 +988,7 @@ function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); 
 function render() {
   const fa = document.activeElement && document.activeElement.id;
   const o = cur();
-  if (screen === 'catalog') { renderCatalog(); } else if (screen === 'settings') { renderSettings(); } else if (!o) { renderList(); } else {
+  if (screen === 'catalog') { renderCatalog(); } else if (screen === 'rules') { renderRules(); } else if (screen === 'settings') { renderSettings(); } else if (!o) { renderList(); } else {
     ensureOrder(o);
     est = Core.estimate(o);
     const nParts = est.parts.reduce((a, p) => a + p.quantity, 0), nSheets = est.materials.reduce((a, m) => a + m.sheets, 0);
@@ -1018,11 +1039,13 @@ async function backupImport(file) {
   if (d.catalog && Array.isArray(d.catalog.materials) && (d.catalog.updatedAt || 0) > ((catalog && catalog.updatedAt) || 0)) { catalog = d.catalog; saveCatalog(); }
   render(); toast(`Загружено: новых заказов ${add}, обновлено ${upd}`);
 }
-const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['catalog', 'catalog', 'Справочник'], ['settings', 'settings', 'Настройки и Telegram']];
+const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['setup', 'settings', 'Настройки']];
+const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['settings', 'Telegram']];
 function cabTop(t) {
-  const k = screen === 'list' ? listView : screen;
+  const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? listView : set ? 'setup' : screen;
   $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button><button class="pri" data-a="new">+ Заказ</button></div>`;
-  return `<nav class="cabnav" aria-label="Кабинет">${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>`;
+  return `<nav class="cabnav" aria-label="Кабинет">${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>` +
+    (set ? `<div class="seg setnav" role="tablist" aria-label="Настройки">${SETNAV.map(([v, n]) => `<button role="tab" data-a="cab:${v}" aria-pressed="${screen === v}">${n}</button>`).join('')}</div>` : '');
 }
 function renderList() {
   $('#dock').classList.add('hide');
@@ -1097,6 +1120,68 @@ function renderSettings() {
   <p class="mute">Токен хранится только на этом устройстве и в облако не отправляется. Не пересылайте его в чаты.</p>`;
 }
 
+// ---------- правила присадки ----------
+const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
+  cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
+const DRILL_F = [
+  ['Крепёж корпуса', [['jointEdge', 'Отступ от края'], ['jointStep', 'Шаг, не больше']]],
+  ['Конфирмат', [['confD', 'Ø в пласти'], ['confEndD', 'Ø в торце'], ['confDepth', 'Глубина в торце']], 'confirmat'],
+  ['Минификс', [['mfD', 'Ø эксцентрика'], ['mfDepth', 'Глубина'], ['mfDist', 'От торца до центра'], ['mfBoltD', 'Ø штока'], ['mfBoltDepth', 'Глубина штока']], 'minifix'],
+  ['Петли', [['hingeEdge', 'От верха и низа двери'], ['hingeCupD', 'Ø чашки'], ['hingeCupDepth', 'Глубина чашки'], ['hingeCupOffset', 'От края двери до центра'], ['hingePlate', 'Планка от переднего края'],
+    ['hinge2', '2 петли до высоты'], ['hinge3', '3 петли до высоты'], ['hinge4', '4 петли до высоты']]],
+  ['Полкодержатели', [['pinFront', 'От переднего края'], ['pinBack', 'От заднего края'], ['pinBelow', 'Ниже полки на'], ['pinD', 'Ø'], ['pinDepth', 'Глубина']]],
+  ['Опоры тумб', [['legEdge', 'От края дна'], ['legMidOver', 'Средняя пара, если шире'], ['legD', 'Ø опоры']]]
+];
+// Чертёж детали с отверстиями: длина по горизонтали, ширина по вертикали; отверстия в торце — пунктиром у края.
+function holesOf(g, L, holes) {
+  const D = { x: g.dx, y: g.dy, z: g.dz }, t = Object.keys(D).sort((a, b) => D[a] - D[b])[0], [a1, a2] = Object.keys(D).filter(k => k !== t);
+  const la = Math.abs(D[a1] - L) <= Math.abs(D[a2] - L) ? a1 : a2, wa = la === a1 ? a2 : a1;
+  return holes.map(h => ({ ...h, u: Math.round(h[la] - g[la]), v: Math.round(h[wa] - g[wa]), face: h.ax === t }));
+}
+function partSvg(L, W, hs, edges, wpx = 300) {
+  const sc = wpx / Math.max(L, W), w = L * sc, h = W * sc;
+  const ed = (on, x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? 'var(--hl)' : 'currentColor'}" stroke-width="${on ? 4 : 1.5}"/>`;
+  const e = edges || {};
+  return `<svg viewBox="-26 -22 ${w + 56} ${h + 40}" aria-hidden="true" style="color:var(--ink);width:100%;max-width:${Math.round(w + 56)}px">${ed(e.l1, 0, 0, w, 0)}${ed(e.l2, 0, h, w, h)}${ed(e.w1, 0, 0, 0, h)}${ed(e.w2, w, 0, w, h)}
+    ${hs.map(x => `<circle cx="${x.u * sc}" cy="${x.v * sc}" r="${Math.max(2.2, x.d / 2 * sc)}" fill="${x.face ? HOLE[x.kind][1] : 'none'}" fill-opacity=".85" stroke="${HOLE[x.kind][1]}" stroke-width="1.2" ${x.face ? '' : 'stroke-dasharray="2 1.5"'}/>`).join('')}
+    <text x="${w / 2}" y="-8" text-anchor="middle" font-size="13" fill="currentColor">${num(L)}</text><text x="${w + 6}" y="${h / 2 + 4}" font-size="13" fill="currentColor">${num(W)}</text></svg>`;
+}
+// Отверстия одной детали (n — номер экземпляра, с 1) в координатах её чертежа.
+function holesFor(o, productId, partId, n, L) {
+  try { const pr = o.products.find(x => x.id === productId); if (!pr) return []; const { geo, plan } = Core.productDrill(pr, o), mine = geo.filter(x => x.d.id === partId);
+    if (!mine.length) return []; const it = mine[((n || 1) - 1) % mine.length]; return holesOf(it.g, L, plan.holes.filter(h => h.partId === partId && h.k === it.k)); } catch { return []; }
+}
+function holeTable(hs) {
+  if (!hs.length) return '<p class="mute" style="margin:4px 0">Отверстий нет.</p>';
+  const by = {}; hs.forEach(x => (by[x.kind] ||= []).push(x));
+  return `<div class="htab">${Object.entries(by).map(([k, l]) => `<div><span class="hdot" style="background:${HOLE[k][1]}"></span><b>${HOLE[k][0]}</b> Ø${num(l[0].d)}${l[0].depth ? '×' + num(l[0].depth) : ''} · ${l.length} шт<div class="mute">${l.map(x => `${x.u}/${x.v}`).join(' · ')}</div></div>`).join('')}</div><p class="mute" style="margin:4px 0 0;font-size:12px">Координаты, мм: от левого края / от верхнего края чертежа. Пунктир — отверстие в торце.</p>`;
+}
+function drillDemo(pf) {
+  const o = { ...Core.newOrder(null, catalog), drill: pf }, mid = o.materials[0].id;
+  const b = Core.buildTemplate({ kind: 'baseCabinet', width: 600, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0, materialID: mid }, o, 'demo');
+  const sheet = role => { const d = b.parts.find(x => x.role === role), g = d.geo[0]; return [d, partSvg(+d.length, +d.width, holesOf(g, +d.length, b.drill.holes.filter(h => h.partId === d.id && h.k === 0)), null, 200)]; };
+  const [sd, ss] = sheet('side'), [dd, ds] = sheet('door');
+  const c = b.drill.counts, hw = [[c.confirmat, 'конфирмат'], [c.minifix, 'минификс'], [c.hinge, 'петли'], [c.shelfSupport, 'полкодерж.'], [c.leg, 'опоры']].filter(x => x[0]);
+  return `<div class="card"><h3 style="margin:0 0 4px">Как это выглядит: тумба 600 × 720 × 560</h3><p class="mute" style="margin:0 0 6px">${hw.map(x => x[1] + ' ' + x[0]).join(' · ')}</p>
+    <div class="demo2"><figure><figcaption>${E(sd.name)} ${num(sd.length)}×${num(sd.width)}</figcaption>${ss}</figure><figure><figcaption>${E(dd.name)} ${num(dd.length)}×${num(dd.width)}</figcaption>${ds}</figure></div>
+    <div class="legend">${Object.entries(HOLE).filter(([k]) => pf.joint === 'minifix' ? !/^conf/.test(k) : !/^(minifix|mfBolt)$/.test(k)).map(([, [t, c]]) => `<span><span class="hdot" style="background:${c}"></span>${t}</span>`).join('')}</div></div>`;
+}
+function renderRules() {
+  $('#dock').classList.add('hide');
+  const nav = cabTop('Кабинет мебельщика');
+  const m = $('#main'); m.className = 'list-v';
+  const ps = drillProfiles(); if (!ps[rulesSel]) rulesSel = 0;
+  const pf = ps[rulesSel], q = `drillProfiles.${rulesSel}.`, mf = pf.joint === 'minifix';
+  m.innerHTML = nav + `<h2 style="margin-top:4px">Правила присадки</h2>
+  <p class="mute">По правилам считаются конфирматы или минификсы, петли, полкодержатели и опоры в каждом модуле, а места отверстий видны в 3D (кнопка «Присадка» в окне модуля) и на чертеже детали. Размеры в мм. Профиль выбирается в заказе, во вкладке «Цены».</p>
+  <div class="profrow"><div class="chips">${ps.map((x, i) => `<button data-a="rulesSel:${i}" aria-pressed="${i === rulesSel}">${E(x.name)}${catalog.drillActive === x.id ? ' ★' : ''}</button>`).join('')}<button class="ghost" data-a="drillAdd">${ic('plus')}Профиль</button></div>
+    <details class="omenu gearm"><summary class="rb" aria-label="Настройки профиля" title="Настройки профиля">${ic('gear')}</summary><div class="mn"><button data-a="drillMain">${ic('ok')}Основной для новых заказов</button><button data-a="drillDup">${ic('copy')}Копировать</button><button data-a="drillReset">${ic('undo')}Стандартные значения</button><button class="del" data-a="drillDel">${ic('trash')}Удалить</button></div></details></div>
+  <div class="card rules"><div class="grid w">${inp(q + 'name', 'Название профиля', catalog)}</div>
+    <h3>Крепёж корпуса</h3><div class="seg" style="margin-bottom:8px"><button data-a="drillJoint:confirmat" aria-pressed="${!mf}">Конфирмат</button><button data-a="drillJoint:minifix" aria-pressed="${mf}">Минификс</button></div>
+    ${DRILL_F.filter(f => !f[2] || f[2] === pf.joint).map(([t, fs]) => `${t === 'Крепёж корпуса' ? '' : `<h3>${t}</h3>`}<div class="g4">${fs.map(([k, l]) => inp(q + k, l, catalog, 'number', `placeholder="${Core.DRILL[k]}"`)).join('')}</div>`).join('')}
+  </div>${drillDemo(Core.rulesOf({ drill: pf }))}`;
+}
+
 function vClient(o) {
   return `<h2>Клиент</h2><div class="grid w">${inp('number', 'Номер заказа', o)}${inp('customer.name', 'Клиент', o)}${inp('customer.phone', 'Телефон', o, 'tel')}${inp('customer.address', 'Адрес', o)}</div>
   ${vSchedule(o)}
@@ -1114,6 +1199,8 @@ function vMaterials(o) {
   <div class="card" style="margin-top:14px"><h3>Справочник</h3><p class="mute" style="margin-top:0">Цены материалов, кромки, фурнитуры и услуг хранятся в справочнике. Новый заказ берёт их оттуда.</p>
   <div class="bar"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="toCat">Сохранить цены заказа в справочник</button><button class="ghost" data-a="catalog">Открыть справочник</button></div>
   <div class="grid w">${fm.length ? `<label>Добавить материал из справочника<select data-catadd="mat"><option value="">Выберите…</option>${fm.map(m => `<option value="${E(m.id)}">${E(m.name)}</option>`).join('')}</select></label>` : ''}${fe.length ? `<label>Добавить кромку из справочника<select data-catadd="edge"><option value="">Выберите…</option>${fe.map(m => `<option value="${E(m.id)}">${E(m.name)}</option>`).join('')}</select></label>` : ''}</div></div>
+  <h2>Правила присадки</h2><p class="mute">От профиля зависят крепёж (конфирмат или минификс), число петель, полкодержателей и опор. Править профили: Кабинет → Настройки → Правила.</p>
+  <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap">${drillProfiles().map(x => `<button data-a="drillProf:${E(x.id)}" aria-pressed="${o.drillId === x.id}">${E(x.name)}</button>`).join('')}</div>
   ${priceEditor(o)}`;
 }
 function priceEditor(o) {
@@ -1440,7 +1527,13 @@ function modHead(o) {
 }
 // Показ в 3D: двери модуля, все двери, кромка. Раньше были на правой панели.
 function modTools(p) {
-  return `<div class="mtools"><button class="tg2" aria-pressed="${openMods.has(p.id)}" data-a="openMod">${ic('open')}Открыть модуль</button><button class="tg2" aria-pressed="${openDoors}" data-a="openDoors">${ic('open')}Открыть все</button><button class="tg2" aria-pressed="${showEdges}" data-a="edges">${ic('edge')}Кромка в 3D</button></div>`;
+  return `<div class="mtools"><button class="tg2" aria-pressed="${openMods.has(p.id)}" data-a="openMod">${ic('open')}Открыть модуль</button><button class="tg2" aria-pressed="${openDoors}" data-a="openDoors">${ic('open')}Открыть все</button><button class="tg2" aria-pressed="${showEdges}" data-a="edges">${ic('edge')}Кромка в 3D</button><button class="tg2" aria-pressed="${showDrill}" data-a="drill">${ic('drill')}Присадка</button></div>${showDrill ? drillSum(p) : ''}`;
+}
+function drillSum(p) {
+  const o = cur(); if (!o || !p) return '';
+  const c = Core.productDrill(p, o).plan.counts, pf = drillProfiles().find(x => x.id === o.drillId);
+  const l = [[c.confirmat, 'конфирмат', 'confirmat'], [c.minifix, 'минификс', 'minifix'], [c.hinge, 'петли', 'cup'], [c.shelfSupport, 'полкодерж.', 'pin'], [c.leg, 'опоры', 'leg']].filter(x => x[0]);
+  return `<div class="drsum"><span class="mute">${E(pf ? pf.name : 'Правила заказа')}:</span>${l.map(([n, t, k]) => `<span><span class="hdot" style="background:${HOLE[k][1]}"></span>${t} ${n}</span>`).join('') || '<span class="mute">нет соединений</span>'}</div>`;
 }
 function liveScene() {
   const o = cur(); if (!o) return;
@@ -1617,7 +1710,9 @@ function manualPart(o, p, i, d, j) {
     <button class="rb" data-a="dupPart:${i}:${j}" aria-label="Копировать деталь">${ic('copy')}</button><button class="rb del" data-a="delPart:${i}:${j}" aria-label="Удалить деталь">${ic('trash')}</button></div>`;
   if (!open) return row;
   const n = (k, t) => { const v = getP(o, q + k); return `<label>${t}<input id="f-${E(q + k)}" data-b="${E(q + k)}" type="text" inputmode="decimal" data-t="n" value="${E(v ?? '')}" class="${k !== 'pos.x' && k !== 'pos.y' && k !== 'pos.z' && !(+v > 0) ? 'bad' : ''}"></label>`; };
-  return row + `<div class="pform"><div class="g6">
+  const hs = holesFor(o, p.id, d.id, 1, +d.length);
+  const holes = hs.length ? `<details class="pholes"><summary>Присадка: ${hs.length} отв.</summary>${partSvg(+d.length, +d.width, hs, d.edges, 220)}${holeTable(hs)}</details>` : '';
+  return row + `<div class="pform">${holes}<div class="g6">
       <div class="s3">${inp(q + 'name', 'Деталь', o)}</div><div class="s1">${n('quantity', 'Кол-во')}</div>
       <div class="s2">${sel(q + 'pos.o', 'Положение', o, [['v', 'Вертикально'], ['h', 'Горизонтально'], ['f', 'Фронтально']])}</div>
       <div class="s2">${n('length', 'Длина, мм')}</div><div class="s2">${n('width', 'Ширина, мм')}</div>
@@ -1799,14 +1894,15 @@ function pickCard(o) {
   const lb = lbls[(picked.k || 1) - 1] || lbls[0] || {};
   const m = o.materials.find(m => m.id === p.materialID) || {};
   const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
-  const L = +p.length, W = +p.width, sc = 140 / Math.max(L, W), w = L * sc, h = W * sc;
-  const ed = (on, x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? 'var(--hl)' : 'currentColor'}" stroke-width="${on ? 4 : 1.5}"/>`;
-  const pv = `<svg viewBox="-24 -22 ${w + 48} ${h + 40}" aria-hidden="true" style="color:var(--ink)">${ed(p.edges.l1, 0, 0, w, 0)}${ed(p.edges.l2, 0, h, w, h)}${ed(p.edges.w1, 0, 0, 0, h)}${ed(p.edges.w2, w, 0, w, h)}
-    <text x="${w / 2}" y="-8" text-anchor="middle" font-size="13" fill="currentColor">${num(L)}</text><text x="${w + 6}" y="${h / 2 + 4}" font-size="13" fill="currentColor">${num(W)}</text></svg>`;
+  const L = +p.length, W = +p.width;
+  // Отверстия этой детали по правилам присадки заказа.
+  const hs = holesFor(o, p.productId, p.id, picked.k, L);
+  const pv = partSvg(L, W, hs, p.edges, 140);
   const edges = ['l1', 'l2', 'w1', 'w2'].filter(k => p.edges[k]).map(k => ({ l1: 'Д1', l2: 'Д2', w1: 'Ш1', w2: 'Ш2' })[k] + ' ' + band(p.edges[k])).join(', ') || 'без кромки';
   return `<div class="pick"><h3>${E(p.partName || p.name)}</h3><div class="pv">${pv}</div>
     <div class="mute">${E(p.name.split(': ')[0])} · № ${lb.no || '—'} (${lb.k || 1}/${lb.of || p.quantity})</div>
     <div><b>${num(L)} × ${num(W)} мм</b> · ${E(m.name || '—')}${lb.sheet ? ` · лист ${lb.sheet} из ${lb.sheets}` : ''}</div>
+    ${hs.length ? `<details class="pholes"><summary>Присадка: ${hs.length} отв.</summary>${holeTable(hs)}</details>` : ''}
     <div class="mute" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Кромка ${edgeDots(p)}<span>${E([...new Set(['l1', 'l2', 'w1', 'w2'].filter(k => p.edges[k]).map(k => band(p.edges[k])))].join(', '))}</span></div>
     <div style="grid-column:1/-1;display:flex;justify-content:end"><button class="ghost" data-a="unpick">Снять выделение</button></div></div>`;
 }
@@ -1814,10 +1910,10 @@ function pickCard(o) {
 let scn = null;
 const openMods = new Set();
 function sceneData(o) {
-  const sc = Core.scene(o, { open: openDoors, openIds: openMods });
+  const sc = Core.scene(o, { open: openDoors, openIds: openMods, holes: showDrill ? (selProd ? new Set([selProd]) : 'all') : null });
   const items = sc.items.filter(b => !(noFacades && FACADE.has(b.role)));
   const decor = sc.decor.filter(b => !(noFacades && b.role === 'handle'));
-  scn.items = items.concat(decor); scn.dims = showDims ? sc.dims : [];
+  scn.items = items.concat(decor); scn.dims = showDims ? sc.dims : []; scn.holes = sc.holes || [];
 }
 // Вращение, щипок, колесо и касания для холста 3D. Одиночное касание ждёт чуть-чуть, чтобы отличить двойное.
 function attachViewer(c, v, draw0, onTap, onDouble) {
@@ -1848,7 +1944,7 @@ const hitAt = (faces, x, y) => [...faces].reverse().find(f => f.b.partId && inPo
 function initScene(o) {
   const c = document.getElementById('c3'); if (!c) return;
   scn = { c, items: [], faces: [], dims: [] }; sceneData(o);
-  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims, selProd); };
+  const draw = () => { scn.faces = draw3d(c, scn.items, view, picked, scn.dims, selProd, showDrill && selProd ? selProd : null, [], scn.holes); };
   draw(); new ResizeObserver(draw).observe(c);
   attachViewer(c, view, draw,
     // Одно касание: выбрать модуль и сразу открыть его редактирование.
@@ -2026,7 +2122,7 @@ function depthOrder(boxes, v, tf) {
   return out;
 }
 function hexRgb(h) { const n = parseInt((h || '#cccccc').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links = []) {
+function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links = [], marks = []) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   if (!w) return [];
   c.width = w * dpr; c.height = h * dpr;
@@ -2111,6 +2207,20 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
     for (const f of faces) if (isSel(f.b)) { g.beginPath(); f.pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(255,138,42,.55)'; g.fill(); g.strokeStyle = '#ffd2a8'; g.lineWidth = 1.5; g.stroke(); }
   }
   g.globalAlpha = 1;
+  // Отверстия присадки: кружки в плоскости сверления, поверх модели.
+  if (marks.length) {
+    g.save(); g.lineWidth = 0.8;
+    const U = { x: ['y', 'z'], y: ['x', 'z'], z: ['x', 'y'] };
+    for (const mk of marks) {
+      const r = Math.max(mk.d / 2, 4), [a, b] = U[mk.ax] || U.z, P = [];
+      for (let i = 0; i < 12; i++) { const p = { x: mk.x, y: mk.y, z: mk.z }; p[a] += r * Math.cos(i * Math.PI / 6); p[b] += r * Math.sin(i * Math.PI / 6); P.push(tf(p.x, p.y, p.z)); }
+      const C = tf(mk.x, mk.y, mk.z), big = Math.max(...P.map(q => Math.hypot(q[0] - C[0], q[1] - C[1])));
+      g.globalAlpha = hasSel && !(mk.partId === pick.partId && mk.n === pick.k) ? 0.3 : 0.95;
+      g.beginPath(); if (big < 2.4) g.arc(C[0], C[1], 2.4, 0, 7); else P.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+      g.fillStyle = (HOLE[mk.kind] || HOLE.pin)[1]; g.fill(); g.strokeStyle = '#fffaf3'; g.stroke();
+    }
+    g.restore(); g.globalAlpha = 1;
+  }
   // Места крепления: штрих-пунктир между деталями при разлёте.
   if (links.length) {
     g.save(); g.strokeStyle = 'rgba(180,90,30,.85)'; g.fillStyle = 'rgba(180,90,30,.9)'; g.lineWidth = 1.2;
