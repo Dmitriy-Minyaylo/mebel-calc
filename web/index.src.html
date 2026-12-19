@@ -388,6 +388,7 @@ function loadCatalog() {
 function saveCatalog() {
   catalog.updatedAt = Date.now();
   try { localStorage.setItem(LSC, JSON.stringify(catalog)); } catch {}
+  fbCatalog();
   if (db) { clearTimeout(saveCatalog.t); saveCatalog.t = setTimeout(() => db.doc(dbPath + '/_catalog').set(JSON.parse(JSON.stringify({ ...catalog, kind: 'catalog' }))).catch(() => {}), 800); }
 }
 function initCatalog(prev) {
@@ -429,7 +430,7 @@ function loadLocal() { try { return JSON.parse(localStorage.getItem(LS) || '[]')
 function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(orders)); } catch {} }
 const pending = new Map(); let saveTimer = null;
 function touch(o) {
-  o.updatedAt = Date.now(); histRecord(o); saveLocal();
+  o.updatedAt = Date.now(); histRecord(o); saveLocal(); fbPush(o);
   if (db) { pending.set(o.id, o); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
 }
 
@@ -486,9 +487,97 @@ async function flush() {
   writing = false; if (pending.size) flush();
 }
 async function removeOrder(id) {
-  orders = orders.filter(o => o.id !== id); saveLocal();
+  orders = orders.filter(o => o.id !== id); saveLocal(); fbDelete(id);
   if (db) try { await db.doc(dbPath + '/' + id).delete(); } catch {}
 }
+// ---------- синхронизация между устройствами: Firebase (только сайт, вход через Google) ----------
+// Ключи веб-приложения Firebase не секретные: доступ к данным закрывают правила Firestore (users/{uid}).
+const FB_CONFIG = { apiKey: 'AIzaSyCWwzXmuz1o_0qqWBQZOmfrtw7qqIF441g', authDomain: 'my-build-a221188.firebaseapp.com', projectId: 'my-build-a221188',
+  storageBucket: 'my-build-a221188.firebasestorage.app', messagingSenderId: '762432319717', appId: '1:762432319717:web:af5b2524ec67158449240c' };
+const LSF = 'mebel.fb.on';
+const fbAvail = () => !!(window.MEBEL_LIBS && window.MEBEL_LIBS.fbApp);
+const fb = { state: 'off', user: null, err: '', at: 0, unsub: [], timers: new Map(), remoteAt: new Map() };
+function fbLoad() { return fb.loading ||= fbLoad0().catch(e => { fb.loading = null; throw e; }); }
+async function fbLoad0() {
+  for (const k of ['fbApp', 'fbAuth', 'fbStore']) await loadScript(LIBS[k]);
+  firebase.initializeApp(FB_CONFIG);
+  fb.auth = firebase.auth(); fb.fs = firebase.firestore();
+  fb.auth.onAuthStateChanged(u => { if (u) fbStart(u); else { fbStop(); if (fb.state === 'loading' && !fb.signing) { fb.state = 'off'; render(); } } });
+  fb.auth.getRedirectResult().catch(e => fbFail(e));
+  return true;
+}
+function fbFail(e) {
+  const c = (e && e.code) || '';
+  fb.err = c === 'auth/unauthorized-domain' ? 'Адрес сайта не добавлен в Firebase: Authentication → Settings → Authorized domains.'
+    : c === 'auth/operation-not-allowed' ? 'В Firebase не включён вход через Google: Authentication → Sign-in method.'
+    : c === 'permission-denied' ? 'Firestore не пускает: проверьте правила (Rules) из инструкции.'
+    : c === 'auth/network-request-failed' || c === 'unavailable' ? 'Нет связи с сервером. Заказы сохраняются на устройстве и уйдут, когда появится интернет.'
+    : 'Ошибка синхронизации: ' + (c || (e && e.message) || 'неизвестно');
+  fb.state = 'error'; render();
+}
+// Окно входа Google должно открыться прямо из нажатия (иначе Safari его блокирует), поэтому библиотеку грузим заранее.
+async function fbSignIn() {
+  fb.err = '';
+  if (!fb.auth) { fb.state = 'loading'; render(); try { await fbLoad(); } catch { return fbFail({ code: 'auth/network-request-failed' }); } }
+  const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+  fb.signing = true; const go = fb.auth.signInWithPopup(pr);
+  fb.state = 'loading'; render();
+  try { await go; fb.signing = false; }
+  catch (e) {
+    fb.signing = false;
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) { try { await fb.auth.signInWithRedirect(pr); return; } catch (e2) { return fbFail(e2); } }
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') { fb.state = 'off'; return render(); }
+    fbFail(e);
+  }
+}
+async function fbSignOut() { try { localStorage.removeItem(LSF); await fb.auth.signOut(); } catch {} fbStop(); fb.state = 'off'; render(); toast('Вы вышли. Заказы остались на этом устройстве'); }
+function fbStop() { fb.unsub.forEach(f => { try { f(); } catch {} }); fb.unsub = []; fb.user = null; if (fb.state === 'in') fb.state = 'off'; }
+const fbUser = () => fb.fs.collection('users').doc(fb.user.uid);
+const fbPack = o => ({ data: JSON.stringify(o), updatedAt: +o.updatedAt || Date.now() });
+function fbStart(u) {
+  fbStop(); fb.user = u; fb.state = 'in'; fb.err = ''; localStorage.setItem(LSF, '1');
+  let first = true;
+  fb.unsub.push(fbUser().collection('orders').onSnapshot(snap => {
+    let changed = false;
+    snap.docChanges().forEach(ch => {
+      if (ch.doc.metadata.hasPendingWrites) return;
+      const d = ch.doc.data() || {}, id = ch.doc.id; fb.remoteAt.set(id, +d.updatedAt || 0);
+      const i = orders.findIndex(x => x.id === id), l = orders[i];
+      if (d.deleted) { if (l && (l.updatedAt || 0) <= (d.updatedAt || 0)) { orders.splice(i, 1); if (curId === id) curId = null; changed = true; } return; }
+      let r; try { r = JSON.parse(d.data); } catch { return; }
+      if (!l) { orders.push(r); changed = true; } else if ((r.updatedAt || 0) > (l.updatedAt || 0)) { orders[i] = r; changed = true; }
+    });
+    const wasFirst = first;
+    if (first) { first = false; orders.forEach(o => { if (!fb.remoteAt.has(o.id) || (o.updatedAt || 0) > fb.remoteAt.get(o.id)) fbPush(o, true); }); }
+    fb.at = Date.now();
+    if (changed) { saveLocal(); render(); } else if (wasFirst && !cur()) render();
+  }, fbFail));
+  fb.unsub.push(fbUser().collection('meta').doc('catalog').onSnapshot(doc => {
+    if (doc.metadata.hasPendingWrites) return;
+    const d = doc.exists ? doc.data() : null;
+    if (d && (+d.updatedAt || 0) > ((catalog && catalog.updatedAt) || 0)) { try { catalog = JSON.parse(d.data); localStorage.setItem(LSC, JSON.stringify(catalog)); render(); } catch {} }
+    else if (catalog && (!d || (catalog.updatedAt || 0) > (+d.updatedAt || 0))) fbCatalog();
+  }, fbFail));
+  render();
+}
+// Изменения уходят на сервер через 0,8 с после последней правки (без сети Firestore держит их в очереди).
+function fbPush(o, now) {
+  if (fb.state !== 'in' || !o || !o.id) return;
+  clearTimeout(fb.timers.get(o.id));
+  fb.timers.set(o.id, setTimeout(() => { fbUser().collection('orders').doc(o.id).set(fbPack(o)).then(() => { fb.at = Date.now(); }).catch(fbFail); }, now ? 0 : 800));
+}
+function fbDelete(id) { if (fb.state === 'in') fbUser().collection('orders').doc(id).set({ deleted: true, updatedAt: Date.now() }).catch(fbFail); }
+function fbCatalog() { if (fb.state !== 'in' || !catalog) return; clearTimeout(fb.ct); fb.ct = setTimeout(() => fbUser().collection('meta').doc('catalog').set({ data: JSON.stringify(catalog), updatedAt: +catalog.updatedAt || Date.now() }).catch(fbFail), 800); }
+function syncCard() {
+  if (!fbAvail()) return '';
+  if (!fb.auth && !fb.pre) { fb.pre = true; setTimeout(() => fbLoad().catch(() => { fb.pre = false; }), 300); }
+  const t = fb.at ? new Date(fb.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  const body = fb.state === 'in' ? `<p class="mute" style="margin:0 0 6px">Вход: <b>${E(fb.user.email || fb.user.displayName || 'Google')}</b>. Заказы и справочник одинаковые на всех устройствах, где вы вошли этим аккаунтом${t ? ` · обновлено в ${t}` : ''}. Токен Telegram не синхронизируется.</p><div class="bar"><button data-a="fbOut">Выйти</button></div>`
+    : fb.state === 'loading' ? '<p class="mute" style="margin:0">Подключаюсь…</p>'
+    : `<p class="mute" style="margin:0 0 6px">Войдите одним Google-аккаунтом на iPhone, iPad и компьютере: заказы и справочник будут одни и те же.</p>${fb.err ? `<p class="warn" style="margin:0 0 6px">${E(fb.err)}</p>` : ''}<div class="bar"><button class="pri" data-a="fbIn">Войти через Google</button></div>`;
+  return `<div class="card sync"><h3 style="margin:0 0 4px">${fb.state === 'in' ? '☁︎ Синхронизация включена' : 'Синхронизация между устройствами'}</h3>${body}</div>`;
+}
+
 async function connectCloud() {
   if (!window.claude || !claude.use) return;
   try {
@@ -773,6 +862,8 @@ const actions = {
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Копия заказов' }); localStorage.setItem(LSB, Date.now()); render(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     await save(backupName(), backupBlob()); localStorage.setItem(LSB, Date.now()); render();
   },
+  fbIn: () => fbSignIn(),
+  fbOut: () => fbSignOut(),
   backupLoad: () => $('#impf').click(),
   appUpdate: async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); },
   manKind: (i, k) => { const o = cur(), p = o.products[i]; if (k === 'wall') p.kind = 'wallCabinet'; else delete p.kind; touch(o); render(); },
@@ -941,8 +1032,8 @@ function renderList() {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
     return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
-  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div>${backupCard()}`
-    : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>` + backupCard();
+  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div>${syncCard()}${backupCard()}`
+    : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>` + syncCard() + backupCard();
 }
 
 // ---------- календарь заказов ----------
@@ -2242,6 +2333,7 @@ const fromHash = () => { if (Core.parseQr(location.hash) && openPart(location.ha
 render();
 fromHash();
 addEventListener('hashchange', fromHash);
+if (fbAvail() && localStorage.getItem(LSF) === '1') { fb.state = 'loading'; fbLoad().catch(() => { fb.state = 'error'; fb.err = 'Нет связи с сервером. Заказы сохраняются на устройстве.'; render(); }); }
 connectCloud().then(() => { if (!picked) fromHash(); });
 }
 </script>
