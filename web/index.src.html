@@ -97,7 +97,7 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .stage .rb.on{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .stage .views{position:absolute;right:10px;top:10px;display:flex;gap:6px}
 @media(min-width:1000px){.ws:has(#rpop .pop) .planbox{padding-right:min(420px,40%)}}
-@media(min-width:601px){.ws:has(#rpop .pop) .stage .views{right:auto;left:10px}.ws:has(#rpop .pop):has(#lpop .pop) .stage .views{left:auto;right:10px;z-index:7}}
+@media(min-width:601px){.ws:has(#rpop .pop) .stage .views{right:auto;left:10px}.ws:has(#rpop .pop):has(#lpop .pop) .stage .views{display:none}}
 .stage .views button{min-height:40px;padding:6px 12px;background:rgba(255,252,246,.85);font-size:14px}
 .stage .views button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
@@ -299,12 +299,17 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .meas .chips{margin:0}.meas .chips button{background:#3a3128;color:#fff;border-color:#4a3f33}.meas .chips button[aria-pressed=true]{background:#fff;color:#2a231d;border-color:#fff}
 .meas .rb{background:#3a3128;color:#fff;border-color:#4a3f33}
 .meas .mwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.meas .mbox{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}.meas .mbox img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-touch-callout:none}
+.meas .mbox{position:relative;transform-origin:0 0;touch-action:none;user-select:none;-webkit-user-select:none}.meas .mbox img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-touch-callout:none}
 .meas .mbox .nop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#bba;background:#2b241d}
 .meas svg.mov{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .meas .msheet{background:#fffaf3;color:var(--ink);padding:10px 12px;margin:0;min-height:64px;align-items:center}
 .meas .msheet .chips button{background:var(--zone2);color:var(--ink);border-color:var(--line)}.meas .msheet .chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .meas .msheet .rb{background:transparent;color:var(--ink);border-color:var(--line)}
+
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.path button{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;min-height:48px;border-radius:12px;font-size:14px;line-height:1.15}
+.path button b{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--zone2);font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.path button.ok b{background:#3f8f5a;color:#fff;box-shadow:none}.path button span{display:flex;flex-direction:column;min-width:0}.path button i{font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -2477,7 +2482,8 @@ function vSurvey(o) {
         <button class="rb" data-a="ptDel:${E(p.id)}" aria-label="Удалить точку ${i + 1}">${ic('trash')}</button></div>`; }).join('') || '<p class="mute" style="margin:0 0 6px">Пока нет. Отметьте точку на фото или добавьте кнопкой.</p>'}
     <div class="chips">${[['water', '+ Вода'], ['sewer', '+ Канализация'], ['power', '+ Розетка'], ['light', '+ Выключатель'], ['boiler', '+ Бойлер'], ['pipe', '+ Труба']].map(([k, t]) => `<button data-a="ptAdd:${k}">${t}</button>`).join('')}</div>
     ${hits.length ? `<h3>Попадает на мебель</h3><div class="warn" style="font-size:14px">${hits.map(h => E(Core.hitText(h))).join('<br>')}</div><p class="mute" style="margin:6px 0 0">Вырезы попадут в PDF для производства. Можно сдвинуть модуль отступом в окне модуля.</p>`
-      : pts(o).length && o.products.length ? '<p class="mute">Ни одна точка не попадает в детали мебели.</p>' : ''}`;
+      : pts(o).length && o.products.length ? '<p class="mute">Ни одна точка не попадает в детали мебели.</p>' : ''}
+    ${o.products.length ? '' : '<div class="bar"><button class="pri" data-a="panel:add">Дальше: мебель на эту стену</button></div>'}`;
 }
 document.addEventListener('change', e => { const el = e.target.closest('[data-photo]'); if (!el) return; const fs = [...el.files]; el.value = ''; addPhotos(fs); });
 
@@ -2543,17 +2549,57 @@ function drawEd(focusV) {
   el.innerHTML = `<div class="mtop"><button class="rb" data-m="close" aria-label="Готово, закрыть фото">${ic('x')}</button><b>Фото ${idx}</b>
       <div class="chips seg" role="group" aria-label="Инструмент"><button data-m="tool:a" aria-pressed="${ed.tool === 'a'}">↔ Размер</button><button data-m="tool:p" aria-pressed="${ed.tool === 'p'}">● Точка</button></div>
       <div class="chips" role="group" aria-label="Цвет">${Object.entries(MK).map(([k, [t, c]]) => `<button data-m="kind:${k}" aria-pressed="${ed.kind === k}"><i class="cdot" style="background:${c}"></i>${t}</button>`).join('')}</div>
-      <span style="flex:1"></span><button class="rb" data-m="undo" aria-label="Убрать последнюю отметку">${ic('undo')}</button><button class="rb" data-m="delPhoto" aria-label="Удалить фото">${ic('trash')}</button></div>
+      <span style="flex:1"></span><button class="hide" data-m="zoom0" style="min-height:40px;background:#3a3128;color:#fff;border-color:#4a3f33">Весь кадр</button><button class="rb" data-m="undo" aria-label="Убрать последнюю отметку">${ic('undo')}</button><button class="rb" data-m="delPhoto" aria-label="Удалить фото">${ic('trash')}</button></div>
     <div class="mwrap"><div class="mbox">${url ? `<img src="${url}" alt="Фото стены ${idx}" draggable="false">` : '<div class="nop">Фото хранится на устройстве, где его сделали. Отметки видны.</div>'}
       <svg class="mov" viewBox="0 0 ${ARW} ${H}" font-family="Inter,sans-serif">${marksSVG(o, ph, ed.sel)}</svg></div></div>
     <div class="msheet crow">${edSheet(o, ph)}</div>`;
   const wrap = el.querySelector('.mwrap'), box = el.querySelector('.mbox'), r = wrap.getBoundingClientRect();
   const k = Math.min((r.width - 16) / ph.w, (r.height - 16) / ph.h); box.style.width = ph.w * k + 'px'; box.style.height = ph.h * k + 'px';
+  const br = box.getBoundingClientRect(); ed.base = { left: br.left, top: br.top, w: br.width, h: br.height };
+  edZoom();
   bindEd(el.querySelector('svg.mov'), o, ph);
   if (focusV) { const v = el.querySelector('[data-mv="v"]'); if (v) v.focus(); }
 }
+// Увеличение фото: двумя пальцами (щипок и сдвиг), колесом мыши; если рисуете Pencil — одним пальцем фото двигается.
+function edZoom() {
+  const box = $('#meas .mbox'); if (!box || !ed) return;
+  const z = ed.z ||= { s: 1, x: 0, y: 0 };
+  if (z.s <= 1.001) { z.s = 1; z.x = 0; z.y = 0; }
+  else { const B = ed.base; z.x = Math.min(B.w * 0.4, Math.max(B.w * (0.6 - z.s), z.x)); z.y = Math.min(B.h * 0.4, Math.max(B.h * (0.6 - z.s), z.y)); }
+  box.style.transform = z.s === 1 ? '' : `translate(${z.x}px,${z.y}px) scale(${z.s})`;
+  const rb = $('#meas [data-m="zoom0"]'); if (rb) rb.classList.toggle('hide', z.s === 1);
+}
+function zoomAt(cx, cy, s1) {
+  const z = ed.z ||= { s: 1, x: 0, y: 0 }, B = ed.base; s1 = Math.min(6, Math.max(1, s1));
+  const ux = (cx - B.left - z.x) / z.s, uy = (cy - B.top - z.y) / z.s;
+  z.x = cx - B.left - ux * s1; z.y = cy - B.top - uy * s1; z.s = s1; edZoom();
+}
 function bindEd(sv, o, ph) {
   const H = ARW * ph.h / ph.w;
+  const touches = new Map(); let pinch = null;
+  const pinchStart = () => { const [a, b] = [...touches.values()]; const z = ed.z ||= { s: 1, x: 0, y: 0 };
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: z.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x0: z.x, y0: z.y }; };
+  sv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen') ed.pen = true;
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { if (drag && drag.line) drag.line.remove(); drag = null; pinchStart(); e.stopImmediatePropagation(); }
+    else if (ed.pen) { pinch = { pan: true, sx: e.clientX, sy: e.clientY, x0: (ed.z || {}).x || 0, y0: (ed.z || {}).y || 0 }; e.stopImmediatePropagation(); }
+  }, true);
+  sv.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch) return; e.stopImmediatePropagation();
+    const z = ed.z ||= { s: 1, x: 0, y: 0 };
+    if (pinch.pan) { if (z.s > 1) { z.x = pinch.x0 + e.clientX - pinch.sx; z.y = pinch.y0 + e.clientY - pinch.sy; edZoom(); } return; }
+    if (touches.size < 2) return;
+    const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, B = ed.base;
+    const s1 = Math.min(6, Math.max(1, pinch.s0 * d / pinch.d0)), ux = (pinch.mx - B.left - pinch.x0) / pinch.s0, uy = (pinch.my - B.top - pinch.y0) / pinch.s0;
+    z.s = s1; z.x = mx - B.left - ux * s1; z.y = my - B.top - uy * s1; edZoom();
+  }, true);
+  const tEnd = e => { if (!touches.has(e.pointerId)) return; touches.delete(e.pointerId); if (pinch) { e.stopImmediatePropagation(); if (!touches.size) pinch = null; else if (!pinch.pan && touches.size < 2) pinch = null; } };
+  sv.addEventListener('pointerup', tEnd, true); sv.addEventListener('pointercancel', tEnd, true);
+  sv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, ((ed.z || {}).s || 1) * Math.exp(-e.deltaY * 0.002)); }, { passive: false });
   const at = e => { const r = sv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
   const dist = (m, x, y) => { // расстояние в долях ширины
     const X = x, Y = y * H / ARW;
@@ -2604,6 +2650,7 @@ document.addEventListener('click', e => {
   const o = cur(), ph = edPh(); if (!ph) return;
   const [a, v] = b.dataset.m.split(':');
   if (a === 'close') { ed = null; drawEd(); render(); return; }
+  if (a === 'zoom0') { ed.z = { s: 1, x: 0, y: 0 }; edZoom(); return; }
   if (a === 'tool') ed.tool = v;
   if (a === 'kind') { ed.kind = v; ed.sel = null; }
   if (a === 'mkind') { const m = ph.marks.find(x => x.id === ed.sel); if (m) { m.kind = v; ed.kind = v; touch(o); } }
@@ -2722,10 +2769,21 @@ function vViyar(o) {
 }
 
 // ---------- документы ----------
+// Путь заказа от замера до монтажа: где мы и что дальше.
+function pathStrip(o) {
+  const ph = photosOf(o).length, P = (o.layout.points || []).length, n = o.products.length, w = Core.layoutWarnings(o).length, s = Core.scheduleOf(o);
+  const st = [['survey', 'Замер', ph || P, ph ? `фото ${ph}, точек ${P}` : P ? `точек ${P}` : 'фото и выводы', 'panel:survey'],
+    ['proj', 'Проект', n && !w, n ? `модулей ${n}${w ? `, замечаний ${w}` : ''}` : 'мебель на стене', n ? 'panel:list' : 'panel:add'],
+    ['kp', 'КП', !!s.done.prepay, s.done.prepay ? 'предоплата есть' : 'цена клиенту', 'pdfClient'],
+    ['prod', 'Цех', false, 'PDF и этикетки', 'pdfProd'],
+    ['viyar', 'Viyar', false, 'файлы порезки', viyarFiles(o).length > 1 ? 'viyarAll' : 'viyar:0'],
+    ['mont', 'Монтаж', !!s.done.install, s.install ? fdate(s.install) : 'дата в «Клиент»', 'tab:client']];
+  return `<div class="path" role="list" aria-label="Путь заказа">${st.map(([k, t, ok, sub, a], i) => `<button role="listitem" data-a="${a}" class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : i + 1}</b><span>${t}<i>${E(sub)}</i></span></button>`).join('')}</div>`;
+}
 function vDocs(o) {
-  return `<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
+  return `${pathStrip(o)}<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
   <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>
-  <h2>Для производства</h2><p class="mute">Детализация по материалам с кромкой, фурнитура и схемы раскроя листов.</p>
+  <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
   ${vViyar(o)}
