@@ -679,3 +679,19 @@ test('верхний шкаф с подъёмником: фасады друг �
   // «Деталями» подъёмный фасад остаётся подъёмным.
   const man = Core.manualize(b.parts).filter(p => p.lift); assert.strictEqual(man.length, 2);
 });
+
+test('КП под ключ: обещанное без цены, комплектации меняют материалы, а заказ не трогают', () => {
+  const o = order(); o.materials.push({ ...o.materials[0], id: 'lux', name: 'Премиум фасад', pricePerSheet: 9000 }); o.services = [{ id: 's', name: 'Доставка', unit: 'order', price: 0 }]; o.laborCost = 0;
+  const of = Core.offerOf(o); assert.strictEqual(of.mode, 'key'); assert.strictEqual(of.tiers.length, 0); assert.strictEqual(o.offer.tiers.length, 3);
+  assert.deepStrictEqual(Core.offerGaps(o, Core.estimate(o)), ['Доставка', 'Сборка и монтаж']);
+  o.services[0].price = 500; o.laborCost = 2000; assert.deepStrictEqual(Core.offerGaps(o, Core.estimate(o)), []);
+  o.company.inc.lift = true; assert.deepStrictEqual(Core.offerGaps(o, Core.estimate(o)), ['Подъём на этаж']);
+  const was = JSON.stringify(o), base = Core.estimate(o).total, t = Core.tierOrder(o, { name: 'Премиум', facadeID: 'lux', bodyID: '', extra: 1000, note: 'Доводчики' });
+  assert.strictEqual(JSON.stringify(o), was); assert.ok(t.products.filter(p => p.source === 'template').every(p => p.params.facadeMaterialID === 'lux'));
+  assert.ok(Core.estimate(t).services.some(v => v.name === 'Доводчики' && v.cost === 1000)); assert.ok(Core.estimate(t).total > base);
+  assert.strictEqual(Core.estimate(Core.tierOrder(o, { name: 'Как в заказе', facadeID: 'нет такого', bodyID: '', extra: '' })).total, base);
+  // Изделие «деталями»: фасады и корпус меняются отдельно, задняя стенка и дно ящика остаются.
+  const m = { ...o, products: [{ id: 'm', name: 'М', source: 'manual', quantity: 1, hardware: [], parts: [['Дверь', 'door'], ['Бок', 'side'], ['Задняя стенка', 'back'], ['Ящик: дно', 'drawerBox']].map(([name, role], i) => ({ id: 'p' + i, name, role, length: 500, width: 300, quantity: 1, materialID: 'chip', edges: Core.edges() })) }] };
+  assert.deepStrictEqual(Core.tierOrder(m, { facadeID: 'lux', bodyID: 'chip' }).products[0].parts.map(d => d.materialID), ['lux', 'chip', 'chip', 'chip']);
+  assert.deepStrictEqual(Core.tierOrder(m, { facadeID: '', bodyID: 'lux' }).products[0].parts.map(d => d.materialID), ['chip', 'lux', 'chip', 'chip']);
+});
