@@ -105,6 +105,11 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .pick .pv svg{width:150px;height:auto;display:block}
 .toast{pointer-events:none;position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:18px;font-size:15px;z-index:9;max-width:min(90vw,560px);width:max-content;text-align:center}
 .hide{display:none!important}
+.nwh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nw{display:grid;gap:8px}.nw button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:16px;min-height:56px}.nw button svg{width:24px;height:24px;flex:none;color:var(--acc)}.nw button span{display:flex;flex-direction:column}.nw button small{color:var(--mute);font-size:12.5px;font-weight:400}
+.cabnav button.pri{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.cabnav .pri svg{width:18px;height:18px}
+@media(max-width:600px){.cabnav{gap:5px}.cabnav button{flex:1 1 auto;justify-content:center;padding:6px 7px;font-size:13.5px}.cabnav button:not(.pri) svg{display:none}.setnav button{padding:6px 7px;font-size:13.5px}.list .o{padding:14px 12px}}
+nav.cabnav button[aria-pressed=true]{background:var(--zone2);color:var(--acc);border-color:var(--acc)}
+.list .o>span:first-child{min-width:0;flex:1}
 dialog{border:1px solid var(--line);border-radius:22px;padding:18px;max-width:440px;width:calc(100% - 28px);background:var(--zone);color:var(--ink)}
 dialog::backdrop{background:rgba(42,35,29,.45)}
 dialog video{width:100%;border-radius:14px;background:#000;display:block}
@@ -726,7 +731,7 @@ const actions = {
   open: id => { curId = id; tab = 'project'; picked = null; selProd = null; planWall = 1; const o = cur(); panel = o && o.products.length ? null : 'room'; render(); scrollTo(0, 0); },
   edit: id => { curId = id; tab = 'client'; panel = null; picked = null; selProd = null; render(); },
   delOrderId: id => { const o = orders.find(x => x.id === id); ask(`Удалить заказ ${o ? o.number : ''}${o && o.customer.name ? ' · ' + o.customer.name : ''}? Это нельзя отменить.`, 'Удалить', async () => { await removeOrder(id); render(); toast('Заказ удалён'); }); },
-  cab: k => { curId = null; if (k === 'setup') screen = setScreen; else if (['rules', 'catalog', 'settings'].includes(k)) screen = setScreen = k; else { screen = 'list'; listView = k; } render(); scrollTo(0, 0); },
+  cab: k => { curId = null; if (k === 'setup') screen = setScreen; else if (['rules', 'catalog', 'sync', 'settings'].includes(k)) screen = setScreen = k; else { screen = 'list'; listView = k; } render(); scrollTo(0, 0); },
   rulesSel: i => { rulesSel = +i; render(); },
   drillJoint: v => { const p = drillProfiles()[rulesSel]; if (!p) return; p.joint = v; saveCatalog(); render(); },
   drillMain: () => { const p = drillProfiles()[rulesSel]; if (!p) return; catalog.drillActive = p.id; saveCatalog(); render(); toast(`«${p.name}» — основной для новых заказов`); },
@@ -765,6 +770,22 @@ const actions = {
   },
   tgPick: i => { settings.tg.chat = tgChats[i][0]; saveSettings(); render(); toast('Группа выбрана: ' + tgChats[i][1]); },
   toDeadline: () => { const o = cur(); o.schedule.install = Core.deadline(o); touch(o); render(); },
+  newPick: () => newPick(),
+  newBy: k => {
+    $('#dlg').close();
+    if (k === 'bazis') return actions.bazis('new');
+    if (k === 'file') return actions.backupLoad();
+    if (k === 'copy') {
+      const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
+      const o = JSON.parse(JSON.stringify(last)); o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+      o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey;
+      o.products.forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
+      orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
+    }
+    actions.new();
+    if (k === 'photo') { panel = 'survey'; render(); }
+    if (k === 'set') { panel = 'add'; libG = null; render(); }
+  },
   new: () => {
     const prev = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
     const o = Core.newOrder(prev, catalog);
@@ -1049,7 +1070,7 @@ function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); 
 function render() {
   const fa = document.activeElement && document.activeElement.id;
   const o = cur();
-  if (screen === 'catalog') { renderCatalog(); } else if (screen === 'rules') { renderRules(); } else if (screen === 'settings') { renderSettings(); } else if (!o) { renderList(); } else {
+  if (screen === 'catalog') { renderCatalog(); } else if (screen === 'rules') { renderRules(); } else if (screen === 'sync') { renderSync(); } else if (screen === 'settings') { renderSettings(); } else if (!o) { renderList(); } else {
     ensureOrder(o);
     est = Core.estimate(o);
     const nParts = est.parts.reduce((a, p) => a + p.quantity, 0), nSheets = est.materials.reduce((a, m) => a + m.sheets, 0);
@@ -1078,7 +1099,7 @@ const LSB = 'mebel.backup.at';
 function backupCard() {
   const at = +localStorage.getItem(LSB) || 0, days = at ? Math.floor((Date.now() - at) / 864e5) : null, need = orders.length && (days === null || days >= 7);
   return `<div class="card bk"><h3 style="margin:0 0 4px">Копия заказов</h3>
-    <p class="mute" style="margin:0 0 6px">${db ? 'Заказы хранятся в вашем аккаунте Claude.' : 'Заказы хранятся только в этом браузере: на другом устройстве их не видно, а при очистке Safari они пропадут.'} Сохраните копию в файл или отправьте её на iPad или iPhone (AirDrop, Telegram, почта) и откройте там кнопкой «Загрузить из файла». Токен Telegram в файл не попадает.</p>
+    <p class="mute" style="margin:0 0 6px">${fbAvail() && fb.state === 'in' ? 'Заказы уже синхронизируются через ваш Google-аккаунт. Файл — запасная копия на всякий случай или чтобы передать заказы без входа.' : db ? 'Заказы хранятся в вашем аккаунте Claude.' : 'Заказы хранятся только в этом браузере: на другом устройстве их не видно, а при очистке Safari они пропадут.'} Сохраните копию в файл или отправьте её на iPad или iPhone (AirDrop, Telegram, почта) и откройте там кнопкой «Загрузить из файла». Токен Telegram в файл не попадает.</p>
     <p class="${need ? 'warn' : 'mute'}" style="margin:0 0 6px">${at ? `Последняя копия: ${new Date(at).toLocaleDateString('ru-RU')}${days >= 7 ? ` (${days} дн. назад)` : ''}` : orders.length ? 'Копии ещё не было' : ''}</p>
     <div class="bar"><button class="pri" data-a="backupSave">${ic('save')} Сохранить в файл</button>${navigator.canShare ? `<button data-a="backupShare">${ic('send')} Отправить на устройство</button>` : ''}<button data-a="backupLoad">${ic('upload')} Загрузить из файла</button></div></div>`;
 }
@@ -1101,11 +1122,11 @@ async function backupImport(file) {
   render(); toast(`Загружено: новых заказов ${add}, обновлено ${upd}`);
 }
 const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['setup', 'settings', 'Настройки']];
-const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['settings', 'Telegram']];
+const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['sync', 'Данные'], ['settings', 'Telegram']];
 function cabTop(t) {
   const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? listView : set ? 'setup' : screen;
-  $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button><button class="pri" data-a="new">+ Заказ</button></div>`;
-  return `<nav class="cabnav" aria-label="Кабинет">${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>` +
+  $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>`;
+  return `<nav class="cabnav" aria-label="Кабинет"><button class="pri" data-a="newPick">${ic('plus')}Заказ</button>${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>` +
     (set ? `<div class="seg setnav" role="tablist" aria-label="Настройки">${SETNAV.map(([v, n]) => `<button role="tab" data-a="cab:${v}" aria-pressed="${screen === v}">${n}</button>`).join('')}</div>` : '');
 }
 function renderList() {
@@ -1120,8 +1141,8 @@ function renderList() {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
     return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
-  }).join('')}</div>`) + `<div class="list" style="margin-top:14px"><button class="o" data-a="bazis:new"><span><b>Открыть файл Базиса</b><span class="mute">Спецификация XML из Базис-Мебельщика: блоки, детали, кромка, фурнитура и операции станут заказом</span></span>${ic('docs')}</button><button class="o" data-a="catalog"><span><b>Справочник</b><span class="mute">Материалы, кромка, фурнитура и услуги с ценами: вбили один раз, новые заказы берут их отсюда</span></span>${ic('book')}</button></div>${syncCard()}${backupCard()}`
-    : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="new">+ Новый заказ</button><button data-a="bazis:new">Открыть файл Базиса (XML)</button></div></div>` + syncCard() + backupCard();
+  }).join('')}</div>`)
+    : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="newPick">+ Новый заказ</button></div></div>` + syncCard() + backupCard();
 }
 
 // ---------- календарь заказов ----------
@@ -1168,6 +1189,28 @@ function vSchedule(o) {
     <div class="bar">${dl && !sc.install ? '<button class="ghost" data-a="toDeadline">Поставить монтаж на срок готовности</button>' : ''}<span class="mute">${tgReady() ? (settings.tg.auto ? 'Отметки «готово» и дата монтажа сами уходят в группу Telegram.' : 'Кнопка-самолётик отправляет этап в группу Telegram.') : 'Telegram не подключён: шестерёнка на главном экране.'}</span></div>`;
 }
 
+// Настройки → Синхронизация: вход Google и копия заказов в файл.
+function renderSync() {
+  $('#dock').classList.add('hide');
+  const nav = cabTop('Кабинет мебельщика');
+  const m = $('#main'); m.className = 'list-v';
+  m.innerHTML = nav + syncCard() + backupCard();
+}
+// «+ Заказ»: как начать.
+const NEW_WAYS = [
+  ['blank', 'edit', 'Вручную', 'Пустой заказ: задаёте стену и собираете модули'],
+  ['photo', 'survey', 'С фото замера', 'Фото стены, размеры и точки выводов прямо на снимке'],
+  ['set', 'sofa', 'Из готового набора', 'Кухня, купе, прихожая: набор целиком, потом правите размеры'],
+  ['bazis', 'docs', 'Из Базиса', 'Файл спецификации XML: детали, кромка, фурнитура и операции'],
+  ['copy', 'copy', 'Как прошлый заказ', 'Те же модули и материалы, новый клиент и срок'],
+  ['file', 'upload', 'Из файла копии', 'Заказы с другого устройства (AirDrop, Telegram, почта)']
+];
+function newPick() {
+  const d = $('#dlg'), last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  d.innerHTML = `<div class="nwh"><h3 style="margin:0">Новый заказ</h3><button class="rb" id="nwx" aria-label="Закрыть">${ic('x')}</button></div>
+    <div class="nw">${NEW_WAYS.filter(w => w[0] !== 'copy' || last).map(([k, i, t, sub]) => `<button data-a="newBy:${k}">${ic(i)}<span><b>${t}</b><small>${k === 'copy' ? E(`Заказ ${last.number}${last.customer.name ? ' · ' + last.customer.name : ''}: те же модули и материалы`) : sub}</small></span></button>`).join('')}</div>`;
+  $('#nwx').onclick = () => d.close(); d.showModal();
+}
 function renderSettings() {
   $('#dock').classList.add('hide');
   const nav = cabTop('Кабинет мебельщика');
