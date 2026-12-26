@@ -318,7 +318,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .ver{min-height:32px;padding:4px 12px;font-size:13px;color:var(--mute);background:var(--zone);white-space:nowrap;flex:none}.ver.try{color:var(--acc);border-color:var(--acc)}
 .vers{scroll-margin-top:calc(var(--toph,76px) + 12px)}.vers h3{margin:0 0 10px}.vers p{margin:10px 0 6px}.vers ul{margin:6px 0 12px;padding-left:20px}.vers li{margin:4px 0}.vers details+details,.vers h3+details{border-top:1px solid var(--line)}
 .vnow{display:flex;align-items:center;gap:14px}.vnow>b{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;line-height:1;color:var(--acc)}.vnow strong,.vnow small{display:block}.vnow small,.vers summary small{color:var(--mute);font-size:13px}
-.vers summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:44px;padding:6px 0;line-height:1.25;color:var(--ink);list-style:none}.vers summary::-webkit-details-marker{display:none}.vers summary b{color:var(--acc)}.vers details ul{margin-left:52px;padding-left:18px}.vers summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center}.vers details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.vers summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:44px;padding:6px 0;line-height:1.25;color:var(--ink);list-style:none}.vers summary::-webkit-details-marker{display:none}.vers summary b{color:var(--acc)}.vers .vb{margin-left:52px}.vers .vb ul{padding-left:18px}.vers p+h3,.vers .vold{margin-top:18px}.vers .vp summary{grid-template-columns:minmax(0,1fr) 14px}.vers summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center}.vers details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
@@ -1291,15 +1291,16 @@ async function backupImport(file) {
 }
 // ---------- номер версии и история обновлений (versions.js) ----------
 const isSite = () => !!window.MEBEL_BUILD;
-const verBody = x => `<ul>${x.items.map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
+const verItems = p => `<ul>${p.items.map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
 function versionCard() {
   const [now, ...old] = VERSIONS;
   return `<div class="card vers" id="vers"><h3>Версия приложения</h3>
-    <div class="vnow"><b>${now.v}</b><span><strong>${E(now.title)}</strong><small>${now.date} · ${isSite() ? 'сайт' : 'пробная версия'}</small></span></div>
-    <p class="mute">${isSite() ? 'Это сайт для работы. Новое сначала появляется в пробной версии, у неё номер может быть больше.' : 'Это пробная версия: новое появляется здесь раньше, чем на сайте. Заказы здесь свои, с сайтом они не общие.'}</p>
-    ${verBody(now)}
-    <h3>Что было раньше</h3>
-    ${old.map(x => `<details><summary><b>${x.v}</b><span>${E(x.title)}</span><small>${x.date}</small></summary>${verBody(x)}</details>`).join('')}</div>`;
+    <div class="vnow"><b>${now.v}</b><span><strong>${E(now.title)}</strong><small>${isSite() ? 'Сайт' : 'Пробная версия'} · изменения от ${now.date}, ${now.time}</small></span></div>
+    <p class="mute">${isSite() ? 'Это сайт для работы. Новое сначала появляется в пробной версии. Если время изменений там позже, на сайте этого ещё нет.' : 'Это пробная версия. Если время изменений здесь позже, чем на сайте, там этого ещё нет. Заказы здесь свои, с сайтом они не общие.'}</p>
+    <h3>Что нового</h3>
+    ${now.parts.map(p => `<details class="vp"><summary><span>${E(p.title)}</span></summary>${verItems(p)}</details>`).join('')}
+    <h3 class="vold">Прошлые версии</h3>
+    ${old.map(x => `<details><summary><b>${x.v}</b><span>${E(x.title)}</span><small>${x.date}</small></summary><div class="vb">${x.parts.map(p => (x.parts.length > 1 ? `<b>${E(p.title)}</b>` : '') + verItems(p)).join('')}</div></details>`).join('')}</div>`;
 }
 const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['setup', 'settings', 'Настройки']];
 const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['sync', 'Данные'], ['settings', 'Telegram']];
