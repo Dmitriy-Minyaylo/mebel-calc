@@ -564,6 +564,8 @@ const Core = (() => {
       decor.push({ role: 'shadow', x: c.ox + 25, y: Math.max(0, c.oy - 40), z: -40, dx: c.W + 30, dy: c.H + (c.kind === 'wallCabinet' ? 30 : 0), dz: 1 });
     });
     maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
+    // Выводы воды, канализация, розетки, бойлер — препятствия на стене из замера.
+    if (!opts.noPoints) wallPoints(order).forEach(pt => decor.push(pointBox(pt)));
     floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
     if (opts.noRoom) return { items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
@@ -581,13 +583,76 @@ const Core = (() => {
     return { items, decor, holes, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
   }
 
+  // ---------- замер: точки на стене ----------
+  /** Виды точек: размер по умолчанию (ширина × высота × вылет от стены, мм) и цвет как на фото замера. */
+  const POINT_KINDS = {
+    water: { name: 'Вода', w: 24, h: 24, d: 70, color: '#2f6fd0' },
+    sewer: { name: 'Канализация', w: 50, h: 50, d: 80, color: '#6f7780' },
+    power: { name: 'Розетка', w: 80, h: 80, d: 20, color: '#d23c3c' },
+    light: { name: 'Выключатель', w: 80, h: 80, d: 15, color: '#e07a3c' },
+    boiler: { name: 'Бойлер / прибор', w: 460, h: 970, d: 460, color: '#f3f3f1' },
+    pipe: { name: 'Труба / стояк', w: 110, h: 2700, d: 110, color: '#a9b0b8' },
+    other: { name: 'Другое', w: 100, h: 100, d: 50, color: '#8a5a2b' }
+  };
+  /** Точка с размерами по умолчанию; x, y — центр точки от левого угла стены и от пола. */
+  const pointOf = p => { const k = POINT_KINDS[p.kind] || POINT_KINDS.other;
+    const n = v => (v === '' || v == null || !Number.isFinite(+v) || +v <= 0 ? null : +v);
+    return { ...p, x: +p.x || 0, y: +p.y || 0, w: n(p.w) || k.w, h: n(p.h) || k.h, d: n(p.d) || k.d, color: k.color, kindName: k.name }; };
+  /** Точки этой стены: у угловой кухни у каждой точки своя стена (1 или 2). */
+  function wallPoints(order) {
+    const L = layoutOf(order), wn = L.wallN || 1;
+    return (L.points || []).filter(p => p && (+p.wall || 1) === wn).map(pointOf);
+  }
+  const pointBox = pt => ({ role: 'point', kind: pt.kind, pointId: pt.id, color: pt.color, x: pt.x - pt.w / 2, y: Math.max(0, pt.y - pt.h / 2), z: 0, dx: pt.w, dy: pt.h, dz: pt.d });
+  const ROLE_RU = { side: 'боковину', partition: 'перегородку', shelf: 'полку', bottom: 'дно', top: 'крышу', back: 'заднюю стенку', rail: 'планку', plinth: 'цоколь',
+    drawerBox: 'ящик', drawerFront: 'фасад ящика', door: 'дверь', rod: 'штангу' };
+  /** Что из мебели попадает на выводы и приборы на стене. Для каждой детали — где вырезать (от левого и нижнего края детали, мм). */
+  function pointHits(order) {
+    const L = layoutOf(order), out = [];
+    const walls = L.corner ? [1, 2] : [0];
+    for (const n of walls) {
+      const o = n ? wallOrder(order, n) : order, pts = wallPoints(o);
+      if (!pts.length || !o.products.length) continue;
+      const sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) });
+      for (const pt of pts) {
+        const P = pointBox(pt);
+        // Ящик за каждым фасадом ящика: по ширине корпуса, по высоте фасада, в глубину на длину направляющих.
+        for (const b of sc.items.filter(b => b.role === 'drawerFront')) {
+          const m = sc.modules.find(c => c.productId === b.productId && b.x >= c.ox - 2 && b.x <= c.ox + c.W + 2); if (!m) continue;
+          const slide = Math.max(250, Math.floor((m.D - 30) / 50) * 50), z0 = m.D - slide;
+          const ox = Math.min(P.x + P.dx, m.ox + m.W - 30) - Math.max(P.x, m.ox + 30), oy = Math.min(P.y + P.dy, b.y + b.dy - 25) - Math.max(P.y, b.y + 15);
+          if (ox <= 0.5 || oy <= 0.5 || z0 >= P.z + P.dz) continue;
+          const fit = Math.floor((m.D - P.dz - 20) / 50) * 50, pr = order.products.find(p => p.id === b.productId) || {};
+          out.push({ pointId: pt.id, point: pt, wall: n, productId: b.productId, product: pr.name || 'Модуль', partId: b.partId, part: 'Ящик', role: 'drawerBox',
+            slide, fit: fit >= 250 ? fit : 0, cx: 0, cy: 0, cw: 0, ch: 0, mx: Math.round(pt.x - m.ox), my: Math.round(pt.y - m.oy) });
+        }
+        for (const b of sc.items) {
+          if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'drawerBox') continue;
+          const ox = Math.min(P.x + P.dx, b.x + b.dx) - Math.max(P.x, b.x), oy = Math.min(P.y + P.dy, b.y + b.dy) - Math.max(P.y, b.y);
+          if (ox <= 0.5 || oy <= 0.5 || b.z >= P.z + P.dz) continue;
+          const m = sc.modules.find(c => c.productId === b.productId && b.x >= c.ox - 1 && b.x <= c.ox + c.W + 1) || {};
+          const pr = order.products.find(p => p.id === b.productId) || {};
+          out.push({ pointId: pt.id, point: pt, wall: n, productId: b.productId, product: pr.name || 'Модуль', partId: b.partId, part: b.name, role: b.role,
+            // Центр выреза в детали от её левого и нижнего края (вид спереди) и размер выреза с запасом 10 мм на сторону.
+            cx: Math.round(pt.x - b.x), cy: Math.round(pt.y - b.y), cw: Math.round(pt.w + 20), ch: Math.round(pt.h + 20),
+            mx: Math.round(pt.x - (m.ox || 0)), my: Math.round(pt.y - (m.oy || 0)) });
+        }
+      }
+    }
+    return out;
+  }
+  const hitText = h => h.role === 'drawerBox' ? `${h.point.kindName} (${Math.round(h.point.x)}/${Math.round(h.point.y)}) мешает ящику «${h.product}» — ${h.fit ? `направляющие ${h.fit} мм вместо ${h.slide}` : 'нужен П-образный ящик или полка вместо ящика'}` :
+    `${h.point.name || h.point.kindName} (${Math.round(h.point.x)}/${Math.round(h.point.y)}) попадает в ${ROLE_RU[h.role] || 'деталь «' + h.part + '»'} «${h.product}»` +
+    (h.role === 'back' || h.role === 'shelf' || h.role === 'bottom' || h.role === 'side' || h.role === 'partition' || h.role === 'top'
+      ? ` — вырез ${h.cw}×${h.ch} мм, центр ${h.cx} от левого и ${h.cy} от нижнего края детали` : ' — сдвиньте модуль или уберите деталь');
+
   /** Заказ одной стены угловой кухни (1 — стартовая, 2 — боковая) для чертежа и подсчёта места. */
   function wallOrder(order, n) {
     const L = layoutOf(order);
     if (!L.corner) return order;
-    if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2), layout: { ...L, corner: false } };
+    if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2), layout: { ...L, corner: false, wallN: 1 } };
     const left = L.start !== 'right';
-    const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth };
+    const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth, wallN: 2 };
     return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
   }
   /** Проверка расстановки: модули длиннее стены, верхние над пеналами, выше потолка. */
@@ -610,6 +675,7 @@ const Core = (() => {
       const topU = Math.max(0, ...up.map(u => u.oy + u.H)), topT = Math.max(0, ...tall.map(t => t.oy + t.H));
       if (Math.max(topU, topT) > +L.wallHeight + 1) out.push(`Модули ${nm} выше потолка на ${Math.round(Math.max(topU, topT) - L.wallHeight)} мм`);
     }
+    for (const h of pointHits(order)) out.push(hitText(h));
     return [...new Set(out)];
   }
   /** Сцена заказа. С углом модули второй стены строятся как отдельная стена и поворачиваются на 90°. */
@@ -746,6 +812,74 @@ const Core = (() => {
   }
 
 
+  // ---------- порезка на Viyar ----------
+  /** Толщина кромки, мм: из поля thickness или из названия («ПВХ 2 мм», «ABS 0,8»). */
+  function bandThickness(b) {
+    if (!b) return 0;
+    if (+b.thickness > 0) return +b.thickness;
+    const m = /(\d+(?:[.,]\d+)?)\s*(?:мм|mm)?\s*$/i.exec(String(b.name || '').replace(/(\d)\s*[хx×]\s*(\d)/g, '$1x$2').split(/\s+/).filter(t => /\d/.test(t)).pop() || '');
+    const v = m ? parseFloat(m[1].replace(',', '.')) : 0;
+    return v > 0 && v <= 3 ? v : 0;
+  }
+  /** Файл импорта деталей для онлайн-порезки Viyar (vp.viyar.ua → Деталі → Імпорт з текстового файлу), один файл на материал.
+   *  Колонки: довжина; ширина; к-сть; кромка В, Н, Л, П (индекс 0/1/2…); текстура; назва. Размеры пильные: кромку толщиной от minSub мм вычитаем.
+   *  В нашей детали длина (Д1, Д2 — стороны по длине) идёт вдоль текстуры, у Viyar «В/Н» — длинные стороны, «Л/П» — короткие. */
+  function viyarFile(order, materialID, opts = {}) {
+    const minSub = opts.minSub ?? 1, sep = opts.sep || ';';
+    const mat = order.materials.find(m => m.id === materialID); if (!mat) return null;
+    const parts = allParts(order).filter(p => p.materialID === materialID);
+    if (!parts.length) return null;
+    const bands = [...new Set(parts.flatMap(p => [p.edges.l1, p.edges.l2, p.edges.w1, p.edges.w2]).filter(Boolean))]
+      .map(id => order.edgeBands.find(b => b.id === id)).filter(Boolean).sort((a, b) => bandThickness(a) - bandThickness(b));
+    const idx = Object.fromEntries(bands.map((b, i) => [b.id, i + 1]));
+    const codes = {}; order.products.forEach((p, i) => { codes[p.id] = String(i + 1); });
+    const sub = id => { const t = bandThickness(order.edgeBands.find(b => b.id === id)); return id && t >= minSub ? t : 0; };
+    const clean = s => String(s || '').replace(/[;,"\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const f = v => { const r = Math.round(v * 10) / 10; return String(r); };
+    const rows = new Map();
+    for (const p of parts) {
+      const e = p.edges, L = +p.length - sub(e.w1) - sub(e.w2), W = +p.width - sub(e.l1) - sub(e.l2);
+      const name = clean(`${codes[p.productId] || ''} ${p.partName || p.name}`);
+      const cells = [f(L), f(W), null, idx[e.l1] || 0, idx[e.l2] || 0, idx[e.w1] || 0, idx[e.w2] || 0, mat.hasGrain ? '+' : '-', name];
+      const key = cells.filter((_, i) => i !== 2).join('|');
+      if (rows.has(key)) rows.get(key)[2] += p.quantity; else rows.set(key, Object.assign(cells, { 2: p.quantity }));
+    }
+    const lines = ['Довжина', 'Ширина', 'К-сть', 'В', 'Н', 'Л', 'П', 'Текстура', 'Назва'].join(sep);
+    const text = [lines, ...[...rows.values()].map(r => r.join(sep))].join('\r\n') + '\r\n';
+    return { material: mat, text, rows: rows.size, pieces: parts.reduce((a, p) => a + p.quantity, 0),
+      bands: bands.map((b, i) => ({ index: i + 1, name: b.name, thickness: bandThickness(b), sub: bandThickness(b) >= minSub })) };
+  }
+  /** Текст → байты Windows-1251 (так сохраняет CSV Excel в Украине); символы вне кодировки — «?». */
+  function cp1251(text) {
+    const out = new Uint8Array(text.length), extra = { 'Ё': 0xA8, 'ё': 0xB8, 'Є': 0xAA, 'є': 0xBA, 'І': 0xB2, 'і': 0xB3, 'Ї': 0xAF, 'ї': 0xBF, 'Ґ': 0xA5, 'ґ': 0xB4, '№': 0xB9, '«': 0xAB, '»': 0xBB, '–': 0x96, '—': 0x97, '×': 0x78 };
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i), ch = text[i];
+      out[i] = c < 128 ? c : c >= 0x410 && c <= 0x44F ? c - 0x350 : extra[ch] ?? 63;
+    }
+    return out;
+  }
+  /** ZIP без сжатия: несколько файлов одной загрузкой (имена в UTF-8). */
+  function zip(files) {
+    const crcT = zip.t || (zip.t = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+    const crc = d => { let c = 0xFFFFFFFF; for (const b of d) c = crcT[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const enc = s => new TextEncoder().encode(s);
+    const chunks = [], central = []; let off = 0;
+    const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const f of files) {
+      const name = enc(f.name), data = f.data instanceof Uint8Array ? f.data : enc(String(f.data)), c = crc(data);
+      const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+      const local = new Uint8Array([...u32(0x04034b50), ...common]);
+      chunks.push(local, name, data);
+      central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+      off += local.length + name.length + data.length;
+    }
+    const cSize = central.reduce((a, x) => a + x.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cSize), ...u32(off), ...u16(0)]);
+    const all = [...chunks, ...central, end], out = new Uint8Array(all.reduce((a, x) => a + x.length, 0)); let p = 0;
+    all.forEach(x => { out.set(x, p); p += x.length; });
+    return out;
+  }
+
   // ---------- график заказа ----------
   // Срок считается в рабочих днях (пн–пт). Праздники не исключаются: при военном положении в Украине они рабочие.
   const STAGES = [['measure', 'Замер'], ['prepay', 'Предоплата'], ['install', 'Монтаж'], ['close', 'Сдача']];
@@ -796,6 +930,7 @@ const Core = (() => {
   return { uid, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
+    POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

@@ -311,3 +311,34 @@ test('правка деталей шаблона: размер, кол-во, к�
   params.over = { [shelf.id]: { role: 'shelf', removed: true } };
   assert.ok(!Core.buildTemplate(params, o, pid).parts.some(d => d.id === shelf.id));
 });
+
+test('замер: вывод воды попадает в заднюю стенку и полку тумбы', () => {
+  const base = { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, shelves: 1, doors: 2, drawers: 0, plinthHeight: 0 };
+  const o = order({ products: [{ id: 'p1', name: 'Тумба', source: 'template', quantity: 1, params: base, hardware: [], parts: [] }],
+    layout: { ...Core.DEFAULT_LAYOUT, wallLength: 1600, points: [{ id: 'w1', kind: 'water', x: 300, y: 525 }, { id: 'pw', kind: 'power', x: 1200, y: 900 }] } });
+  const hits = Core.pointHits(o);
+  assert.ok(hits.some(h => h.role === 'back' && h.pointId === 'w1'));
+  assert.ok(!hits.some(h => h.pointId === 'pw'));
+  const back = hits.find(h => h.role === 'back');
+  assert.strictEqual(back.cw, 44);
+  assert.ok(Core.layoutWarnings(o).some(t => /Вода.*заднюю стенку/.test(t)));
+  const sc = Core.scene(o);
+  assert.strictEqual(sc.decor.filter(b => b.role === 'point').length, 2);
+});
+
+test('Viyar: пильные размеры, индексы кромки, cp1251 и zip', () => {
+  const thin = { id: 'e', name: 'ПВХ 0,8 мм', pricePerMeter: 25 }, thick = { id: 'f', name: 'ПВХ 2 мм', pricePerMeter: 40 };
+  assert.strictEqual(Core.bandThickness(thin), 0.8);
+  assert.strictEqual(Core.bandThickness({ name: 'Кромка ABS шоколад 23x0,8мм' }), 0.8);
+  const o = order({ edgeBands: [thin, thick], products: [{ id: 'p', name: 'Полки', source: 'manual', quantity: 1, hardware: [], parts: [
+    { id: 'a', name: 'Полка', length: 800, width: 300, quantity: 2, materialID: 'chip', edges: { l1: 'f', l2: null, w1: 'e', w2: 'e' } },
+    { id: 'b', name: 'Полка', length: 800, width: 300, quantity: 1, materialID: 'chip', edges: { l1: 'f', l2: null, w1: 'e', w2: 'e' } }] }] });
+  const v = Core.viyarFile(o, 'chip');
+  const lines = v.text.trim().split('\r\n');
+  assert.strictEqual(lines.length, 2);
+  assert.strictEqual(lines[1], '800;298;3;2;0;1;1;-;1 Полка');
+  assert.deepStrictEqual(v.bands.map(b => b.index + ':' + b.thickness), ['1:0.8', '2:2']);
+  assert.deepStrictEqual([...Core.cp1251('Дно і')], [0xC4, 0xED, 0xEE, 0x20, 0xB3]);
+  const z = Core.zip([{ name: 'а.csv', data: 'x' }]);
+  assert.strictEqual(z[0], 0x50); assert.strictEqual(z.length, 30 + 6 + 1 + 46 + 6 + 22);
+});

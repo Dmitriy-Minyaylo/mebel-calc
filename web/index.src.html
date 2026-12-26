@@ -97,7 +97,7 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .stage .rb.on{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .stage .views{position:absolute;right:10px;top:10px;display:flex;gap:6px}
 @media(min-width:1000px){.ws:has(#rpop .pop) .planbox{padding-right:min(420px,40%)}}
-@media(min-width:601px){.ws:has(#rpop .pop) .stage .views{right:auto;left:10px}.ws:has(#rpop .pop):has(#lpop .pop) .stage .views{left:auto;right:10px;z-index:7}}
+@media(min-width:601px){.ws:has(#rpop .pop) .stage .views{right:auto;left:10px}.ws:has(#rpop .pop):has(#lpop .pop) .stage .views{display:none}}
 .stage .views button{min-height:40px;padding:6px 12px;background:rgba(255,252,246,.85);font-size:14px}
 .stage .views button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
@@ -286,6 +286,30 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 #pdf .lb{height:142px;border:1px dashed #bbb;padding:10px;display:flex;gap:10px;overflow:hidden}
 #pdf .lb img{width:110px;height:110px;flex:none}
 #pdf .lb b{font-size:15px;display:block}#pdf .lb .sz{font-size:17px;font-weight:600}#pdf .lb div{font-size:10.5px;line-height:1.35;color:#333}
+
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:6px 0 4px}
+.pth{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;padding:0;border:1px solid var(--line);background:var(--zone2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pth img{width:100%;height:100%;object-fit:cover}.pth .pn{position:absolute;left:0;right:0;bottom:0;background:rgba(30,20,10,.6);color:#fff;font-size:12px;padding:2px 6px}
+.pth .nop{font-size:12px;color:var(--mute);padding:6px;text-align:center}
+.padd{flex-direction:column;gap:4px;color:var(--acc);font-size:13px;border-style:dashed}.padd svg{width:28px;height:28px}
+.ptrow{align-items:flex-end}.pdot{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;margin-bottom:5px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.cdot{display:inline-block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.7);margin-right:5px;vertical-align:-1px;font-style:normal}
+.meas{position:fixed;inset:0;z-index:60;background:#1f1a15;display:flex;flex-direction:column;color:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.meas .mtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;background:#2b241d}.meas .mtop b{font-size:16px}
+.meas .chips{margin:0}.meas .chips button{background:#3a3128;color:#fff;border-color:#4a3f33}.meas .chips button[aria-pressed=true]{background:#fff;color:#2a231d;border-color:#fff}
+.meas .rb{background:#3a3128;color:#fff;border-color:#4a3f33}
+.meas .mwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.meas .mbox{position:relative;transform-origin:0 0;touch-action:none;user-select:none;-webkit-user-select:none}.meas .mbox img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-touch-callout:none}
+.meas .mbox .nop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#bba;background:#2b241d}
+.meas svg.mov{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.meas .msheet{background:#fffaf3;color:var(--ink);padding:10px 12px;margin:0;min-height:64px;align-items:center}
+.meas .msheet .chips button{background:var(--zone2);color:var(--ink);border-color:var(--line)}.meas .msheet .chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.meas .msheet .rb{background:transparent;color:var(--ink);border-color:var(--line)}
+
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.path button{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;min-height:48px;border-radius:12px;font-size:14px;line-height:1.15}
+.path button b{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--zone2);font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.path button.ok b{background:#3f8f5a;color:#fff;box-shadow:none}.path button span{display:flex;flex-direction:column;min-width:0}.path button i{font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -312,6 +336,8 @@ const num2 = v => (Math.round(v * 100) / 100).toLocaleString('ru-RU');
 const rub2 = (v, o = cur()) => { const t = (Math.round(v * 100) / 100).toLocaleString('ru-RU', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); return (o && o.currency === 'USD') ? '$' + t : t + ' ₴'; };
 const LS = 'mebel.orders.v1';
 const IC = {
+  survey: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   client: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>',
   materials: '<path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',
   products: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
@@ -925,6 +951,11 @@ const actions = {
   json: () => save(`Заказ_${fname()}.json`, JSON.stringify(cur(), null, 1)),
   importJson: () => $('#imp').click(),
   bazis: mode => { bzMode = mode; $('#bzf').click(); },
+  photo: id => openPhoto(id),
+  viyar: i => { const o = cur(), f = viyarFiles(o)[+i]; if (f) save(viyarName(o, f), new Blob([Core.cp1251(f.text)], { type: 'text/csv' })); },
+  viyarAll: () => { const o = cur(), fs = viyarFiles(o); save(`Viyar_${fname()}.zip`, new Blob([Core.zip(fs.map(f => ({ name: viyarName(o, f), data: Core.cp1251(f.text) })))], { type: 'application/zip' })); },
+  ptAdd: k => { const o = cur(); addPoint(o, k); touch(o); render(); },
+  ptDel: id => { const o = cur(); o.layout.points = pts(o).filter(p => p.id !== id); photosOf(o).forEach(ph => { ph.marks = ph.marks.filter(m => m.pointId !== id); }); touch(o); render(); },
   bazisDrop: () => { const o = cur(); delete o.bazis; touch(o); render(); },
 };
 document.addEventListener('click', e => {
@@ -1404,7 +1435,7 @@ function presetIcon(kind, pr) {
 // ---------- экран «Проект»: визуализация + боковая панель ----------
 // Слева — организационное (клиент, цены, раскрой, смета, КП), справа — построение и всё про модули.
 const LPOPS = [['client', 'Клиент', 'Клиент и сроки'], ['materials', 'Цены', 'Материалы и цены'], ['cut', 'Раскрой', 'Раскрой листов'], ['est', 'Смета', 'Смета и цена'], ['docs', 'КП', 'КП, PDF и Базис']];
-const RPOPS = [['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
+const RPOPS = [['survey', 'Замер', 'Замер по фото'], ['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
 const narrow = () => innerWidth < 760;
 const planOrder = o => o.layout.corner ? Core.wallOrder(o, planWall) : o;
 const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}" data-k="${k}" aria-pressed="${on}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.scene}</svg>${t}</button>`;
@@ -1439,7 +1470,7 @@ function vStage(o) {
     <div class="views">${[['plan', 'Стена'], ['mod', 'Модуль'], ['front', 'Спереди'], ['iso', '3D'], ['top', 'Сверху']].map(([k, t]) => `<button data-a="view:${k}" aria-pressed="${curView === k}">${t}</button>`).join('')}</div>
     ${plan ? '' : `<div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div>`}</div>`;
 }
-function vPanel(o) { return ({ room: vRoom, add: vAdd, mod: vMod, list: vList })[panel](o); }
+function vPanel(o) { return ({ survey: vSurvey, room: vRoom, add: vAdd, mod: vMod, list: vList })[panel](o); }
 function renderPanel() {
   const o = cur(), el = $('#rpop'); if (!o || !el) return;
   const pb = el.querySelector('.pb'), st = pb ? pb.scrollTop : 0, same = el.dataset.k === (panel || '');
@@ -1667,6 +1698,15 @@ function planSVG(o) {
     g += `<text x="${m.ox + m.W / 2}" y="${Y(m.oy + m.H) + fs * 1.4}" font-size="${fs}" text-anchor="middle" fill="${on ? '#b35a17' : '#8a5a2b'}" font-weight="600">${codes[m.productId] || ''}</text></g>`;
   });
   handles.forEach(b => { g += `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="#5c4a3a" pointer-events="none"/>`; });
+  // Точки из замера: выводы воды, розетки, приборы — с координатами от левого угла и от пола.
+  Core.wallPoints(o).forEach(pt => {
+    const n = (o.layout.points || []).findIndex(p => p.id === pt.id) + 1, r = Math.max(pt.w, pt.h) < fs * 1.2;
+    const bx = pt.x - pt.w / 2, by = Math.max(0, pt.y - pt.h / 2);
+    g += r ? `<circle cx="${pt.x}" cy="${Y(pt.y)}" r="${fs * 0.7}" fill="${pt.color}" stroke="#fff" stroke-width="${sw}"/>`
+      : `<rect x="${bx}" y="${Y(by + pt.h)}" width="${pt.w}" height="${pt.h}" fill="${pt.color}" fill-opacity="${pt.kind === 'boiler' ? 0.85 : 0.5}" stroke="${pt.kind === 'boiler' ? '#777' : pt.color}" stroke-width="${sw}"/>`;
+    g += `<line x1="${pt.x}" x2="${pt.x}" y1="${Y(pt.y)}" y2="${WH}" stroke="${pt.color}" stroke-width="${sw * 0.7}" stroke-dasharray="${fs / 4} ${fs / 5}" pointer-events="none"/>
+      <text x="${pt.x + fs * 0.7}" y="${Y(pt.y) - fs * 0.6}" font-size="${fs * 1.05}" font-weight="700" fill="${pt.color === '#f3f3f1' ? '#555' : pt.color}" stroke="#fff" stroke-width="${sw * 1.5}" paint-order="stroke" pointer-events="none">${n}: ${num(pt.x)}/${num(pt.y)}</text>`;
+  });
   // Цепочки размеров.
   const chain = (segs, y, up) => {
     let out = '';
@@ -2326,6 +2366,7 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
     const t = Math.round(d.label).toLocaleString('ru-RU'), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(t).width + 12;
     g.fillStyle = 'rgba(255,250,243,.92)'; g.fillRect(mx - tw / 2, my - 10, tw, 20); g.fillStyle = '#5a3d22'; g.fillText(t, mx, my);
   }
+  faces.tf = tf;
   return faces;
 }
 
@@ -2369,13 +2410,383 @@ async function scanQr() {
   tick();
 }
 
+// ---------- замер по фото ----------
+// Фото стены → стрелки размеров пальцем или Apple Pencil (цвет по смыслу, как у замерщиков) и точки выводов.
+// Размеры стрелок можно отправить в длину стены, высоту потолка или в координаты точки; точки — это препятствия в 3D и вырезы в деталях.
+const MK = { wall: ['Стена', '#8e2fa8'], water: ['Вода', '#2f6fd0'], power: ['Электрика', '#d23c3c'], other: ['Другое', '#3a2f26'] };
+const PK_OF_MK = { water: 'water', power: 'power', wall: 'other', other: 'other' };
+const MK_OF_PK = k => k === 'water' || k === 'sewer' ? 'water' : k === 'power' || k === 'light' ? 'power' : k === 'boiler' || k === 'pipe' ? 'wall' : 'other';
+const photoUrl = new Map();
+let idbP = null;
+function idb() { return idbP ||= new Promise((res, rej) => { const r = indexedDB.open('mebel-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function photoPut(id, url) {
+  photoUrl.set(id, url);
+  try { const d = await idb(); await new Promise((res, rej) => { const t = d.transaction('p', 'readwrite'); t.objectStore('p').put(url, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  catch (e) { console.warn('Фото не сохранилось в памяти браузера', e); }
+}
+async function photoGet(id) {
+  if (photoUrl.has(id)) return photoUrl.get(id);
+  try { const d = await idb(); const url = await new Promise((res, rej) => { const r = d.transaction('p').objectStore('p').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });
+    photoUrl.set(id, url || ''); return url; } catch { photoUrl.set(id, ''); return null; }
+}
+const photosOf = o => (o && o.survey && o.survey.photos) || [];
+let photosBusy = false;
+async function photosLoad(o) { const miss = photosOf(o).filter(p => !photoUrl.has(p.id)); if (!miss.length || photosBusy) return; photosBusy = true; try { await Promise.all(miss.map(p => photoGet(p.id))); } finally { photosBusy = false; } render(); if (ed) drawEd(); }
+// Фото уменьшаем до 1600 px по длинной стороне (JPEG): хватает, чтобы читать размеры, и память устройства не забивается.
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
+      res({ url: c.toDataURL('image/jpeg', 0.8), w, h }); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Не удалось открыть фото')); };
+    im.src = u;
+  });
+}
+async function addPhotos(files) {
+  const o = cur(); if (!o || !files.length) return;
+  o.survey ||= { photos: [] }; let last = null;
+  for (const f of files) {
+    try { const r = await shrinkPhoto(f), id = Core.uid(); await photoPut(id, r.url); o.survey.photos.push({ id, w: r.w, h: r.h, name: f.name || '', marks: [] }); last = id; }
+    catch (e) { toast(e.message); }
+  }
+  touch(o); render(); if (last) openPhoto(last);
+}
+const pts = o => (o.layout.points ||= []);
+const ptNo = (o, id) => pts(o).findIndex(p => p.id === id) + 1;
+const ptLabel = (o, p) => `${ptNo(o, p.id)}. ${(Core.POINT_KINDS[p.kind] || Core.POINT_KINDS.other).name}`;
+function addPoint(o, kind, extra = {}) {
+  const K = Core.POINT_KINDS[kind] || Core.POINT_KINDS.other;
+  const p = { id: Core.uid(), kind, x: '', y: kind === 'pipe' ? Math.round(+o.layout.wallHeight / 2 || 1350) : '', wall: 1, ...extra };
+  if (kind === 'boiler' || kind === 'pipe' || kind === 'other') { p.w = K.w; p.h = kind === 'pipe' ? +o.layout.wallHeight || K.h : K.h; }
+  pts(o).push(p); return p;
+}
+function vSurvey(o) {
+  const ph = photosOf(o), L = o.layout, q = 'layout.';
+  if (ph.some(p => !photoUrl.has(p.id))) setTimeout(() => photosLoad(o), 0);
+  const hits = Core.pointHits(o);
+  const kinds = Object.entries(Core.POINT_KINDS).map(([k, v]) => [k, v.name]);
+  return `<p class="mute" style="margin:8px 0">Фото стены → стрелки размеров пальцем или Pencil → точки выводов. Всё попадёт в 3D, на чертёж стены и в PDF для цеха и монтажа.</p>
+    <div class="phgrid">${ph.map((p, i) => { const u = photoUrl.get(p.id); const n = p.marks.filter(m => m.t === 'a').length;
+      return `<button class="pth" data-a="photo:${E(p.id)}" aria-label="Фото ${i + 1}, размеров ${n}">${u ? `<img src="${u}" alt="">` : `<span class="nop">${photoUrl.has(p.id) ? 'фото на другом устройстве' : '…'}</span>`}<span class="pn">${i + 1} · ${n} разм.</span></button>`; }).join('')}
+      <label class="pth padd">${ic('cam')}<span>Фото стены</span><input type="file" accept="image/*" multiple class="hide" data-photo="1"></label></div>
+    <h3>Стена</h3>
+    <div class="grid">${stp(q + 'wallLength', L.corner ? 'Стена 1, мм' : 'Длина, мм', o, 10)}${stp(q + 'wallHeight', 'Потолок, мм', o, 10)}${L.corner ? stp(q + 'wall2Length', 'Стена 2, мм', o, 10) : ''}</div>
+    <h3>Точки на стене <span class="mute" style="font-weight:400;font-size:12px">центр: X от левого угла, Y от пола</span></h3>
+    ${pts(o).map((p, i) => { const P = Core.pointOf(p), big = p.kind === 'boiler' || p.kind === 'pipe' || p.kind === 'other'; const b = `layout.points.${i}.`;
+      return `<div class="crow ptrow"><span class="pdot" style="background:${P.color};color:${p.kind === 'boiler' ? '#333' : '#fff'}">${i + 1}</span>
+        <label class="grow">Что<select data-b="${b}kind" data-t="s">${kinds.map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label style="width:64px">X<input data-b="${b}x" data-t="n" inputmode="decimal" value="${E(p.x ?? '')}"></label><label style="width:64px">Y<input data-b="${b}y" data-t="n" inputmode="decimal" value="${E(p.y ?? '')}"></label>
+        ${big ? `<label style="width:56px">Ш<input data-b="${b}w" data-t="n" inputmode="decimal" value="${E(p.w ?? '')}"></label><label style="width:56px">В<input data-b="${b}h" data-t="n" inputmode="decimal" value="${E(p.h ?? '')}"></label>` : ''}
+        ${L.corner ? `<label style="width:58px">Стена<select data-b="${b}wall" data-t="n">${[1, 2].map(n => `<option value="${n}" ${(+p.wall || 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+        <button class="rb" data-a="ptDel:${E(p.id)}" aria-label="Удалить точку ${i + 1}">${ic('trash')}</button></div>`; }).join('') || '<p class="mute" style="margin:0 0 6px">Пока нет. Отметьте точку на фото или добавьте кнопкой.</p>'}
+    <div class="chips">${[['water', '+ Вода'], ['sewer', '+ Канализация'], ['power', '+ Розетка'], ['light', '+ Выключатель'], ['boiler', '+ Бойлер'], ['pipe', '+ Труба']].map(([k, t]) => `<button data-a="ptAdd:${k}">${t}</button>`).join('')}</div>
+    ${hits.length ? `<h3>Попадает на мебель</h3><div class="warn" style="font-size:14px">${hits.map(h => E(Core.hitText(h))).join('<br>')}</div><p class="mute" style="margin:6px 0 0">Вырезы попадут в PDF для производства. Можно сдвинуть модуль отступом в окне модуля.</p>`
+      : pts(o).length && o.products.length ? '<p class="mute">Ни одна точка не попадает в детали мебели.</p>' : ''}
+    ${o.products.length ? '' : '<div class="bar"><button class="pri" data-a="panel:add">Дальше: мебель на эту стену</button></div>'}`;
+}
+document.addEventListener('change', e => { const el = e.target.closest('[data-photo]'); if (!el) return; const fs = [...el.files]; el.value = ''; addPhotos(fs); });
+
+// Редактор размеров на фото: полноэкранное окно поверх приложения.
+let ed = null;
+function openPhoto(id) { ed = { pid: id, tool: (ed && ed.tool) || 'a', kind: (ed && ed.kind) || 'wall', sel: null }; drawEd(); }
+const edPh = () => { const o = cur(); return o && ed ? photosOf(o).find(p => p.id === ed.pid) : null; };
+const ARW = 1000;
+function marksSVG(o, ph, selId, k = 1) {
+  const H = ARW * ph.h / ph.w, fs = 30 * k, sw = 5 * k;
+  let g = '';
+  for (const m of ph.marks) {
+    const col = (MK[m.kind] || MK.other)[1], on = m.id === selId;
+    if (m.t === 'p') {
+      const p = pts(o).find(x => x.id === m.pointId); if (!p) continue;
+      const P = Core.pointOf(p), x = m.x1 * ARW, y = m.y1 * H, r = 22 * k;
+      g += `<g data-mk="${m.id}"><circle cx="${x}" cy="${y}" r="${r + (on ? 8 : 0)}" fill="${on ? '#fff' : 'none'}" fill-opacity=".5" stroke="${on ? '#e0782a' : '#fff'}" stroke-width="${sw}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${P.color}" stroke="#fff" stroke-width="${sw * 0.6}"/>
+        <text x="${x}" y="${y + fs * 0.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${p.kind === 'boiler' ? '#333' : '#fff'}">${ptNo(o, p.id)}</text>
+        ${p.x !== '' && p.y !== '' ? `<text x="${x + r * 1.3}" y="${y - r * 0.9}" font-size="${fs * 0.9}" font-weight="700" fill="${P.color}" stroke="#fff" stroke-width="${sw * 1.2}" paint-order="stroke">${num(+p.x || 0)}/${num(+p.y || 0)}</text>` : ''}</g>`;
+      continue;
+    }
+    const x1 = m.x1 * ARW, y1 = m.y1 * H, x2 = m.x2 * ARW, y2 = m.y2 * H, L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, ah = 26 * k, aw = 11 * k;
+    const head = (x, y, d) => `<polygon points="${x},${y} ${x - d * ux * ah - uy * aw},${y - d * uy * ah + ux * aw} ${x - d * ux * ah + uy * aw},${y - d * uy * ah - ux * aw}" fill="${col}"/>`;
+    let ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, nx = Math.sin(ang * Math.PI / 180), ny = -Math.cos(ang * Math.PI / 180), tx = mx + nx * fs * 0.55, ty = my + ny * fs * 0.55;
+    const t = m.v ? num(m.v) : '?';
+    g += `<g data-mk="${m.id}">${on ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-opacity=".8" stroke-width="${sw * 4}" stroke-linecap="round"/>` : ''}
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}"/>${head(x2, y2, 1)}${head(x1, y1, -1)}
+      <text x="${tx}" y="${ty}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${m.v ? col : '#e0782a'}" stroke="#fff" stroke-width="${sw * 1.3}" paint-order="stroke" transform="rotate(${ang} ${tx} ${ty})">${t}</text>
+      ${on ? `<circle cx="${x1}" cy="${y1}" r="${16 * k}" fill="#fff" stroke="#e0782a" stroke-width="${sw}"/><circle cx="${x2}" cy="${y2}" r="${16 * k}" fill="#fff" stroke="#e0782a" stroke-width="${sw}"/>` : ''}</g>`;
+  }
+  return g;
+}
+const LINKS = o => [['', '—'], ['layout.wallLength', o.layout.corner ? 'Длина стены 1' : 'Длина стены'], ['layout.wallHeight', 'Высота потолка'], ...(o.layout.corner ? [['layout.wall2Length', 'Длина стены 2']] : []),
+  ...pts(o).flatMap(p => [[`pt:${p.id}:x`, `${ptLabel(o, p)}: X от угла`], [`pt:${p.id}:y`, `${ptLabel(o, p)}: Y от пола`]])];
+function applyLink(o, m) {
+  if (!m.to || !(+m.v > 0)) return;
+  const pm = /^pt:([^:]+):([xy])$/.exec(m.to);
+  if (pm) { const p = pts(o).find(x => x.id === pm[1]); if (p) p[pm[2]] = +m.v; }
+  else if (m.to.startsWith('layout.')) setP(o, m.to, +m.v);
+}
+function edSheet(o, ph) {
+  const m = ph.marks.find(x => x.id === ed.sel);
+  if (!m) return `<span class="mute">${ed.tool === 'a' ? 'Проведите пальцем или Pencil от края до края размера. Касание стрелки — выбрать.' : 'Коснитесь вывода воды, розетки или прибора на фото.'}</span>`;
+  if (m.t === 'p') {
+    const i = pts(o).findIndex(x => x.id === m.pointId), p = pts(o)[i]; if (!p) return '';
+    return `<span class="pdot" style="background:${Core.pointOf(p).color}">${i + 1}</span>
+      <label>Что<select data-mv="kind">${Object.entries(Core.POINT_KINDS).map(([k, v]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
+      <label>X от угла<input data-mv="x" inputmode="decimal" value="${E(p.x ?? '')}" style="width:84px"></label><label>Y от пола<input data-mv="y" inputmode="decimal" value="${E(p.y ?? '')}" style="width:84px"></label>
+      <button class="rb" data-m="del" aria-label="Удалить точку">${ic('trash')}</button>`;
+  }
+  return `<label>Размер, мм<input data-mv="v" inputmode="decimal" value="${E(m.v || '')}" style="width:96px;font-size:20px;font-weight:700"></label>
+    <label class="grow">Куда<select data-mv="to">${LINKS(o).map(([v, t]) => `<option value="${E(v)}" ${m.to === v ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>
+    <div class="chips" style="margin:0">${Object.entries(MK).map(([k, [t, c]]) => `<button data-m="mkind:${k}" aria-pressed="${m.kind === k}" aria-label="Цвет: ${t}"><i class="cdot" style="background:${c}"></i>${t}</button>`).join('')}</div>
+    <button class="rb" data-m="del" aria-label="Удалить стрелку">${ic('trash')}</button>`;
+}
+function drawEd(focusV) {
+  let el = $('#meas');
+  const o = cur(), ph = edPh();
+  if (!ed || !ph) { ed = null; if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'meas'; el.className = 'meas'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Размеры на фото'); document.body.appendChild(el); }
+  const url = photoUrl.get(ph.id), H = ARW * ph.h / ph.w, idx = photosOf(o).indexOf(ph) + 1;
+  el.innerHTML = `<div class="mtop"><button class="rb" data-m="close" aria-label="Готово, закрыть фото">${ic('x')}</button><b>Фото ${idx}</b>
+      <div class="chips seg" role="group" aria-label="Инструмент"><button data-m="tool:a" aria-pressed="${ed.tool === 'a'}">↔ Размер</button><button data-m="tool:p" aria-pressed="${ed.tool === 'p'}">● Точка</button></div>
+      <div class="chips" role="group" aria-label="Цвет">${Object.entries(MK).map(([k, [t, c]]) => `<button data-m="kind:${k}" aria-pressed="${ed.kind === k}"><i class="cdot" style="background:${c}"></i>${t}</button>`).join('')}</div>
+      <span style="flex:1"></span><button class="hide" data-m="zoom0" style="min-height:40px;background:#3a3128;color:#fff;border-color:#4a3f33">Весь кадр</button><button class="rb" data-m="undo" aria-label="Убрать последнюю отметку">${ic('undo')}</button><button class="rb" data-m="delPhoto" aria-label="Удалить фото">${ic('trash')}</button></div>
+    <div class="mwrap"><div class="mbox">${url ? `<img src="${url}" alt="Фото стены ${idx}" draggable="false">` : '<div class="nop">Фото хранится на устройстве, где его сделали. Отметки видны.</div>'}
+      <svg class="mov" viewBox="0 0 ${ARW} ${H}" font-family="Inter,sans-serif">${marksSVG(o, ph, ed.sel)}</svg></div></div>
+    <div class="msheet crow">${edSheet(o, ph)}</div>`;
+  const wrap = el.querySelector('.mwrap'), box = el.querySelector('.mbox'), r = wrap.getBoundingClientRect();
+  const k = Math.min((r.width - 16) / ph.w, (r.height - 16) / ph.h); box.style.width = ph.w * k + 'px'; box.style.height = ph.h * k + 'px';
+  const br = box.getBoundingClientRect(); ed.base = { left: br.left, top: br.top, w: br.width, h: br.height };
+  edZoom();
+  bindEd(el.querySelector('svg.mov'), o, ph);
+  if (focusV) { const v = el.querySelector('[data-mv="v"]'); if (v) v.focus(); }
+}
+// Увеличение фото: двумя пальцами (щипок и сдвиг), колесом мыши; если рисуете Pencil — одним пальцем фото двигается.
+function edZoom() {
+  const box = $('#meas .mbox'); if (!box || !ed) return;
+  const z = ed.z ||= { s: 1, x: 0, y: 0 };
+  if (z.s <= 1.001) { z.s = 1; z.x = 0; z.y = 0; }
+  else { const B = ed.base; z.x = Math.min(B.w * 0.4, Math.max(B.w * (0.6 - z.s), z.x)); z.y = Math.min(B.h * 0.4, Math.max(B.h * (0.6 - z.s), z.y)); }
+  box.style.transform = z.s === 1 ? '' : `translate(${z.x}px,${z.y}px) scale(${z.s})`;
+  const rb = $('#meas [data-m="zoom0"]'); if (rb) rb.classList.toggle('hide', z.s === 1);
+}
+function zoomAt(cx, cy, s1) {
+  const z = ed.z ||= { s: 1, x: 0, y: 0 }, B = ed.base; s1 = Math.min(6, Math.max(1, s1));
+  const ux = (cx - B.left - z.x) / z.s, uy = (cy - B.top - z.y) / z.s;
+  z.x = cx - B.left - ux * s1; z.y = cy - B.top - uy * s1; z.s = s1; edZoom();
+}
+function bindEd(sv, o, ph) {
+  const H = ARW * ph.h / ph.w;
+  const touches = new Map(); let pinch = null;
+  const pinchStart = () => { const [a, b] = [...touches.values()]; const z = ed.z ||= { s: 1, x: 0, y: 0 };
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: z.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x0: z.x, y0: z.y }; };
+  sv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen') ed.pen = true;
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { if (drag && drag.line) drag.line.remove(); drag = null; pinchStart(); e.stopImmediatePropagation(); }
+    else if (ed.pen) { pinch = { pan: true, sx: e.clientX, sy: e.clientY, x0: (ed.z || {}).x || 0, y0: (ed.z || {}).y || 0 }; e.stopImmediatePropagation(); }
+  }, true);
+  sv.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch) return; e.stopImmediatePropagation();
+    const z = ed.z ||= { s: 1, x: 0, y: 0 };
+    if (pinch.pan) { if (z.s > 1) { z.x = pinch.x0 + e.clientX - pinch.sx; z.y = pinch.y0 + e.clientY - pinch.sy; edZoom(); } return; }
+    if (touches.size < 2) return;
+    const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, B = ed.base;
+    const s1 = Math.min(6, Math.max(1, pinch.s0 * d / pinch.d0)), ux = (pinch.mx - B.left - pinch.x0) / pinch.s0, uy = (pinch.my - B.top - pinch.y0) / pinch.s0;
+    z.s = s1; z.x = mx - B.left - ux * s1; z.y = my - B.top - uy * s1; edZoom();
+  }, true);
+  const tEnd = e => { if (!touches.has(e.pointerId)) return; touches.delete(e.pointerId); if (pinch) { e.stopImmediatePropagation(); if (!touches.size) pinch = null; else if (!pinch.pan && touches.size < 2) pinch = null; } };
+  sv.addEventListener('pointerup', tEnd, true); sv.addEventListener('pointercancel', tEnd, true);
+  sv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, ((ed.z || {}).s || 1) * Math.exp(-e.deltaY * 0.002)); }, { passive: false });
+  const at = e => { const r = sv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const dist = (m, x, y) => { // расстояние в долях ширины
+    const X = x, Y = y * H / ARW;
+    if (m.t === 'p') return Math.hypot(m.x1 - X, m.y1 * H / ARW - Y);
+    const ax = m.x1, ay = m.y1 * H / ARW, bx = m.x2, by = m.y2 * H / ARW, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((X - ax) * dx + (Y - ay) * dy) / L2)); return Math.hypot(ax + t * dx - X, ay + t * dy - Y);
+  };
+  let drag = null;
+  sv.addEventListener('pointerdown', e => {
+    if (e.button > 0) return; e.preventDefault(); sv.setPointerCapture(e.pointerId);
+    const [x, y] = at(e), selM = ph.marks.find(m => m.id === ed.sel);
+    // Тянем конец выбранной стрелки или выбранную точку.
+    if (selM) {
+      const ends = selM.t === 'p' ? [['1', selM.x1, selM.y1]] : [['1', selM.x1, selM.y1], ['2', selM.x2, selM.y2]];
+      const hit = ends.find(([, ex, ey]) => Math.hypot(ex - x, (ey - y) * H / ARW) < 0.035);
+      if (hit) { drag = { mode: 'end', m: selM, end: hit[0] }; return; }
+    }
+    const near = ph.marks.map(m => [m, dist(m, x, y)]).filter(([, d]) => d < 0.025).sort((a, b) => a[1] - b[1])[0];
+    if (near) { ed.sel = near[0].id; drawEd(); return; }
+    if (ed.tool === 'p') {
+      const p = addPoint(o, PK_OF_MK[ed.kind]); const m = { id: Core.uid(), t: 'p', kind: ed.kind, x1: x, y1: y, pointId: p.id };
+      ph.marks.push(m); ed.sel = m.id; touch(o); render(); drawEd(); const f = $('#meas [data-mv="x"]'); if (f) f.focus(); return;
+    }
+    drag = { mode: 'new', x0: x, y0: y, line: null };
+  });
+  sv.addEventListener('pointermove', e => {
+    if (!drag) return; const [x, y] = at(e);
+    if (drag.mode === 'end') { drag.m['x' + drag.end] = x; drag.m['y' + drag.end] = y; drag.moved = true; sv.innerHTML = marksSVG(o, ph, ed.sel); return; }
+    if (!drag.line) { drag.line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); drag.line.setAttribute('stroke', MK[ed.kind][1]); drag.line.setAttribute('stroke-width', 5); sv.appendChild(drag.line); }
+    drag.line.setAttribute('x1', drag.x0 * ARW); drag.line.setAttribute('y1', drag.y0 * H); drag.line.setAttribute('x2', x * ARW); drag.line.setAttribute('y2', y * H);
+    drag.x = x; drag.y = y;
+  });
+  const up = () => {
+    const d = drag; drag = null; if (!d) return;
+    if (d.mode === 'end') { if (d.moved) touch(o); drawEd(); return; }
+    if (d.x == null || Math.hypot(d.x - d.x0, (d.y - d.y0) * H / ARW) < 0.03) { ed.sel = null; drawEd(); return; }
+    const m = { id: Core.uid(), t: 'a', kind: ed.kind, x1: d.x0, y1: d.y0, x2: d.x, y2: d.y, v: '', to: '' };
+    // Стрелка от точки выводов: размер сразу идёт в её X (горизонтальная) или Y (вертикальная).
+    const horiz = Math.abs(d.x - d.x0) > Math.abs(d.y - d.y0) * H / ARW;
+    const pm = ph.marks.filter(x => x.t === 'p').map(x => [x, Math.min(Math.hypot(x.x1 - d.x0, (x.y1 - d.y0) * H / ARW), Math.hypot(x.x1 - d.x, (x.y1 - d.y) * H / ARW))]).filter(([, r]) => r < 0.08).sort((a, b) => a[1] - b[1])[0];
+    if (pm) m.to = `pt:${pm[0].pointId}:${horiz ? 'x' : 'y'}`;
+    ph.marks.push(m); ed.sel = m.id; touch(o); drawEd(true);
+  };
+  sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#meas [data-m]'); if (!b || !ed) return;
+  const o = cur(), ph = edPh(); if (!ph) return;
+  const [a, v] = b.dataset.m.split(':');
+  if (a === 'close') { ed = null; drawEd(); render(); return; }
+  if (a === 'zoom0') { ed.z = { s: 1, x: 0, y: 0 }; edZoom(); return; }
+  if (a === 'tool') ed.tool = v;
+  if (a === 'kind') { ed.kind = v; ed.sel = null; }
+  if (a === 'mkind') { const m = ph.marks.find(x => x.id === ed.sel); if (m) { m.kind = v; ed.kind = v; touch(o); } }
+  if (a === 'undo') { const m = ph.marks.pop(); if (m && m.t === 'p') o.layout.points = pts(o).filter(p => p.id !== m.pointId); ed.sel = null; touch(o); render(); }
+  if (a === 'del') { const m = ph.marks.find(x => x.id === ed.sel); if (m) { ph.marks = ph.marks.filter(x => x !== m); if (m.t === 'p') o.layout.points = pts(o).filter(p => p.id !== m.pointId); } ed.sel = null; touch(o); render(); }
+  if (a === 'delPhoto') return ask('Удалить это фото со всеми размерами на нём? Точки на стене останутся.', 'Удалить', () => { o.survey.photos = photosOf(o).filter(p => p !== ph); ed = null; touch(o); drawEd(); render(); });
+  drawEd();
+});
+document.addEventListener('input', e => {
+  const el = e.target.closest('#meas [data-mv]'); if (!el || !ed) return;
+  const o = cur(), ph = edPh(), m = ph && ph.marks.find(x => x.id === ed.sel); if (!m) return;
+  const k = el.dataset.mv, val = k === 'kind' || k === 'to' ? el.value : (parseFloat(String(el.value).replace(',', '.').replace(/\s/g, '')) || '');
+  if (m.t === 'p') { const p = pts(o).find(x => x.id === m.pointId); if (!p) return; p[k] = val; if (k === 'kind') m.kind = MK_OF_PK(val); }
+  else { m[k] = val; applyLink(o, m); }
+  touch(o); const sv = $('#meas svg.mov'); if (sv) sv.innerHTML = marksSVG(o, ph, ed.sel);
+  if (k === 'kind' || k === 'to') drawEd();
+});
+document.addEventListener('change', e => { if (e.target.closest('#meas [data-mv]') && ed) render(); });
+addEventListener('resize', () => { if (ed) drawEd(); });
+// Фото с размерами как картинка для PDF и КП.
+function photoBlock(o, ph, w) {
+  const h = Math.round(w * ph.h / ph.w), url = photoUrl.get(ph.id);
+  return `<div style="position:relative;width:${w}px;height:${h}px;border-radius:6px;overflow:hidden;background:#eee">${url ? `<img src="${url}" alt="" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px">` : ''}
+    <svg width="${w}" height="${h}" viewBox="0 0 ${ARW} ${ARW * ph.h / ph.w}" style="position:absolute;left:0;top:0" font-family="Inter,sans-serif">${marksSVG(o, ph, null, 1.1)}</svg></div>`;
+}
+
+// ---------- сборочные листы модулей (как «Складальне креслення» в Базисе) ----------
+const EDGE_SH = (o, id) => { if (!id) return '—'; const b = o.edgeBands.find(x => x.id === id); const t = Core.bandThickness(b); return t ? num(t) : '+'; };
+/** Разнесённый 3D-вид модуля с номерами позиций деталей. Номер позиции — порядок детали в списке модуля. */
+function asmShot(o, p, w, h) {
+  if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(thumbCv); }
+  thumbCv.style.cssText = `position:fixed;left:-4000px;top:0;width:${w}px;height:${h}px`;
+  const parts = Core.productParts(p, o), pos = new Map(parts.map((d, i) => [d.id, i + 1]));
+  const boxes = parts.flatMap(d => { const m = o.materials.find(m => m.id === d.materialID) || {};
+    return Core.partGeo(d, o).map((g, k) => ({ ...g, role: d.role, name: d.name, partId: d.id, n: k + 1, color: m.color || '#ccc', edges: d.edges, pl: +d.length })); });
+  if (!boxes.length) return '';
+  const off = explodeOffsets(boxes);
+  const bx = boxes.map(b => { const f = off.get(b) || { x: 0, y: 0, z: 0 }; return { ...b, x: b.x + f.x * 0.55, y: b.y + f.y * 0.55, z: b.z + f.z * 0.55 }; });
+  try {
+    const was = showEdges; showEdges = false; const faces = draw3d(thumbCv, bx, { yaw: -0.62, pitch: 0.42, zoom: 0.98 }); showEdges = was;
+    const tf = faces.tf; if (!tf) return thumbCv.toDataURL('image/png');
+    const g = thumbCv.getContext('2d'), seen = new Set(), anchors = [];
+    for (const b of bx) { if (seen.has(b.partId)) continue; seen.add(b.partId); const [x, y] = tf(b.x + b.dx / 2, b.y + b.dy / 2, b.z + b.dz / 2); anchors.push({ x, y, n: pos.get(b.partId) }); }
+    const cx = w / 2, colL = [], colR = [];
+    anchors.forEach(a => (a.x < cx ? colL : colR).push(a));
+    const place = (col, X) => { col.sort((a, b) => a.y - b.y); const gap = Math.min(30, (h - 30) / Math.max(1, col.length)); let y = Math.max(16, (h - gap * (col.length - 1)) / 2);
+      // Выносы по порядку сверху вниз, не ближе gap друг к другу.
+      col.forEach((a, i) => { a.ly = Math.max(y, Math.min(a.y, h - 16 - gap * (col.length - 1 - i))); y = a.ly + gap; a.lx = X; }); };
+    place(colL, 18); place(colR, w - 18);
+    g.save(); g.lineWidth = 0.8; g.strokeStyle = '#222'; g.font = '600 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const a of colL.concat(colR)) {
+      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.lx + (a.lx < cx ? 12 : -12), a.ly); g.stroke();
+      g.beginPath(); g.arc(a.x, a.y, 1.8, 0, 7); g.fillStyle = '#222'; g.fill();
+      g.beginPath(); g.arc(a.lx, a.ly, 11, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.fillStyle = '#111'; g.fillText(a.n, a.lx, a.ly + 0.5);
+    }
+    g.restore();
+    return thumbCv.toDataURL('image/png');
+  } catch (e) { console.warn(e); return ''; }
+}
+function asmBlocks(o, e, hits) {
+  const out = [], mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
+  o.products.forEach((p, i) => {
+    const parts = Core.productParts(p, o); if (!parts.length) return;
+    const code = String(i + 1), img = asmShot(o, p, 430, 360), front = frontSVG(o, p, true);
+    const pr = p.source === 'template' ? p.params : p.fromParams;
+    const size = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм` : '';
+    out.push(`<!--pg--><h2 style="margin-top:0">Модуль ${code}. ${E(p.name)}${p.quantity > 1 ? ` — ${p.quantity} шт.` : ''}</h2><p style="margin:0 0 6px">${size} · складальне креслення</p>
+      <div style="display:flex;gap:10px;align-items:flex-start"><img src="${img}" alt="" style="width:430px;height:360px;border:1px solid #ddd;border-radius:6px">${front ? `<div style="width:250px">${front}</div>` : ''}</div>`);
+    const ph = hits.filter(h => h.productId === p.id);
+    const cut = d => ph.filter(h => h.partId === d.id && h.role !== 'drawerBox').map(h => `вырез ${h.cw}×${h.ch}, центр ${h.cx}/${h.cy}`).join('; ');
+    for (let k = 0; k < parts.length; k += 26) {
+      out.push(`<h3 style="margin:6px 0 4px">Специфікація на панелі${k ? ' (продолжение)' : ''}</h3><table style="font-size:11.5px"><thead><tr><th>Поз</th><th>Деталь</th><th>Материал</th><th class="n">Шт</th><th class="n">Длина</th><th class="n">Ширина</th><th>Кромка Д1/Д2/Ш1/Ш2</th><th>Примечание</th></tr></thead><tbody>
+        ${parts.slice(k, k + 26).map((d, j) => `<tr><td>${k + j + 1}</td><td>${E(d.name)}</td><td>${E(mat(d.materialID))}</td><td class="n">${(+d.quantity || 0) * (p.quantity || 1)}</td><td class="n">${num(+d.length)}</td><td class="n">${num(+d.width)}</td>
+          <td>${['l1', 'l2', 'w1', 'w2'].map(s => EDGE_SH(o, d.edges && d.edges[s])).join(' / ')}</td><td>${E(cut(d))}</td></tr>`).join('')}</tbody></table>`);
+    }
+    const hw = Core.productHardware(p, o);
+    const c = o.company || {};
+    out.push(`<div style="display:flex;gap:12px;align-items:flex-end;margin-top:6px">
+      <div style="flex:1">${hw.length ? `<h3 style="margin:0 0 4px">Специфікація на кріплення, фурнітуру</h3><table style="font-size:11.5px"><tbody>${hw.map((h, j) => `<tr><td>${j + 1}</td><td>${E(h.name)}</td><td class="n">${num2((+h.quantity || 0) * (p.quantity || 1))} ${h.kind === 'rod' ? 'м' : h.kind === 'drawerSlides' ? 'пар' : 'шт.'}</td></tr>`).join('')}</tbody></table>` : ''}</div>
+      <table style="width:250px;font-size:12px;border:1.5px solid #111"><tbody>
+        <tr><td colspan="2" style="font-size:15px;font-weight:700;text-align:center">${E(o.number || '')}.${code}</td></tr>
+        <tr><td colspan="2" style="text-align:center">${E(p.name)}</td></tr>
+        <tr><td colspan="2" style="text-align:center;font-weight:600">Складальне креслення</td></tr>
+        <tr><td>Кількість у виробі</td><td class="n">${p.quantity || 1}</td></tr>
+        <tr><td>Деталей</td><td class="n">${parts.reduce((a, d) => a + (+d.quantity || 0), 0) * (p.quantity || 1)}</td></tr>
+        <tr><td>Розробив</td><td>${E(c.name || '')}</td></tr><tr><td>Дата</td><td>${E(o.date || '')}</td></tr></tbody></table></div>`);
+  });
+  return out;
+}
+/** Монтаж: чертёж стены с точками, вырезы, точки и фото замера. */
+function surveyBlocks(o, hits) {
+  const out = [], P = o.layout.points || [];
+  if (o.products.length) (o.layout.corner ? [1, 2] : [0]).forEach(n => { const wo = n ? Core.wallOrder(o, n) : o; if (!wo.products.length && !Core.wallPoints(wo).length) return;
+    out.push(`<!--pg--><h2>Чертёж ${n ? 'стены ' + n : 'стены'} для монтажа</h2><div style="width:694px;height:400px">${planSVG(wo).replace('<svg ', '<svg width="694" height="400" ')}</div>`); });
+  const dh = hits.filter(h => h.role === 'drawerBox'); hits = hits.filter(h => h.role !== 'drawerBox');
+  if (dh.length) out.push(`<h2>Ящики и выводы</h2><p style="color:#b4412f">${dh.map(h => E(Core.hitText(h))).join('<br>')}</p>`);
+  if (hits.length) out.push(`<h2>Вырезы под выводы</h2><table style="font-size:12px"><thead><tr><th>Модуль</th><th>Деталь</th><th>Что</th><th class="n">Вырез, мм</th><th class="n">Центр от левого края</th><th class="n">от нижнего края</th></tr></thead><tbody>
+    ${hits.map(h => `<tr><td>${o.products.findIndex(p => p.id === h.productId) + 1}. ${E(h.product)}</td><td>${E(h.part)}</td><td>${(o.layout.points || []).findIndex(p => p.id === h.pointId) + 1}. ${E(h.point.kindName)}</td><td class="n">${h.cw}×${h.ch}</td><td class="n">${h.cx}</td><td class="n">${h.cy}</td></tr>`).join('')}</tbody></table>
+    <p style="color:#555;font-size:12px;margin:4px 0">Размеры выреза с запасом 10 мм на сторону. Центр — от левого и нижнего края детали, вид спереди.</p>`);
+  if (P.length) out.push(`<h2>Точки на стене (замер)</h2><table style="font-size:12px"><thead><tr><th>№</th><th>Что</th>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">X центра от левого угла</th><th class="n">Y центра от пола</th><th class="n">Размер</th></tr></thead><tbody>
+    ${P.map((p, i) => { const q = Core.pointOf(p); return `<tr><td>${i + 1}</td><td>${E(q.kindName)}</td>${o.layout.corner ? `<td>${+p.wall || 1}</td>` : ''}<td class="n">${p.x === '' ? '—' : num(q.x)}</td><td class="n">${p.y === '' ? '—' : num(q.y)}</td><td class="n">${num(q.w)}×${num(q.h)}</td></tr>`; }).join('')}</tbody></table>`);
+  photosOf(o).forEach((ph, i) => { const w = ph.h > ph.w ? Math.round(560 * ph.w / ph.h) : 694; out.push(`<h2>Фото замера ${i + 1}</h2>${photoBlock(o, ph, Math.min(694, w))}`); });
+  return out;
+}
+
+// ---------- порезка на Viyar ----------
+function viyarFiles(o) { return o.materials.map(m => Core.viyarFile(o, m.id)).filter(Boolean); }
+const viyarName = (o, f) => `Viyar_${fname()}_${f.material.name.replace(/[^\p{L}\p{N}]+/gu, '_')}.csv`;
+function vViyar(o) {
+  const fs = viyarFiles(o);
+  if (!fs.length) return '';
+  return `<h2>Порезка на Viyar</h2><p class="mute">Файл на каждый материал для vp.viyar.ua: «Обробка ДСП» → выбрать плиту → «Деталі» → «Імпорт з текстового файлу». Размеры пильные: кромку 1 мм и толще вычли, тонкую Viyar учитывает сам.</p>
+    <div class="list">${fs.map((f, i) => `<button class="o" data-a="viyar:${i}"><span><b>${E(f.material.name)}</b><span class="mute">${f.pieces} дет., строк ${f.rows}${f.bands.length ? ' · кромка: ' + f.bands.map(b => `${b.index} = ${E(b.name)}`).join(', ') : ''}</span></span>${ic('save')}</button>`).join('')}</div>
+    ${fs.length > 1 ? `<div class="bar"><button class="pri" data-a="viyarAll">Все материалы одним архивом (ZIP)</button></div>` : ''}
+    <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`;
+}
+
 // ---------- документы ----------
+// Путь заказа от замера до монтажа: где мы и что дальше.
+function pathStrip(o) {
+  const ph = photosOf(o).length, P = (o.layout.points || []).length, n = o.products.length, w = Core.layoutWarnings(o).length, s = Core.scheduleOf(o);
+  const st = [['survey', 'Замер', ph || P, ph ? `фото ${ph}, точек ${P}` : P ? `точек ${P}` : 'фото и выводы', 'panel:survey'],
+    ['proj', 'Проект', n && !w, n ? `модулей ${n}${w ? `, замечаний ${w}` : ''}` : 'мебель на стене', n ? 'panel:list' : 'panel:add'],
+    ['kp', 'КП', !!s.done.prepay, s.done.prepay ? 'предоплата есть' : 'цена клиенту', 'pdfClient'],
+    ['prod', 'Цех', false, 'PDF и этикетки', 'pdfProd'],
+    ['viyar', 'Viyar', false, 'файлы порезки', viyarFiles(o).length > 1 ? 'viyarAll' : 'viyar:0'],
+    ['mont', 'Монтаж', !!s.done.install, s.install ? fdate(s.install) : 'дата в «Клиент»', 'tab:client']];
+  return `<div class="path" role="list" aria-label="Путь заказа">${st.map(([k, t, ok, sub, a], i) => `<button role="listitem" data-a="${a}" class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : i + 1}</b><span>${t}<i>${E(sub)}</i></span></button>`).join('')}</div>`;
+}
 function vDocs(o) {
-  return `<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
+  return `${pathStrip(o)}<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
   <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>
-  <h2>Для производства</h2><p class="mute">Детализация по материалам с кромкой, фурнитура и схемы раскроя листов.</p>
+  <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
+  ${vViyar(o)}
   <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
   <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
   <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
@@ -2419,6 +2830,7 @@ async function makePdf0(kind, o, e) {
   let body = newPage();
   const limit = 1123 - 48 - 70;
   for (const html of blocks) {
+    if (html.startsWith('<!--pg-->') && body.children.length) body = newPage();
     const div = document.createElement('div'); div.innerHTML = html; body.appendChild(div);
     if (body.offsetTop + body.scrollHeight > limit && body.children.length > 1) { body.removeChild(div); body = newPage(); body.appendChild(div); }
   }
@@ -2498,7 +2910,12 @@ function clientBlocks(o, e) {
 }
 
 function prodBlocks(o, e) {
-  const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>`];
+  const hits = Core.pointHits(o);
+  const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>
+    <p>Модулей: ${o.products.length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>`];
+  const img = o.products.length ? shot(o, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  if (img) out.push(`<h2>Общий вид</h2><img src="${img}" alt="" style="width:694px;height:400px;display:block;border-radius:8px">`);
+  const asm = asmBlocks(o, e, hits);
   const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
   o.materials.forEach(m => {
     const ps = e.parts.filter(p => p.materialID === m.id); if (!ps.length) return;
@@ -2514,7 +2931,7 @@ function prodBlocks(o, e) {
   o.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, k) => {
     out.push(`<h2>Раскрой: ${E(m.name)}, лист ${k + 1}</h2><div style="width:690px">${sheetSVG(s, o, true)}</div>`);
   }));
-  return out;
+  return out.concat(asm, surveyBlocks(o, hits));
 }
 
 // импорт файла заказа
