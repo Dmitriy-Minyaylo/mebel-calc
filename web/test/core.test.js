@@ -342,3 +342,53 @@ test('Viyar: пильные размеры, индексы кромки, cp1251 
   const z = Core.zip([{ name: 'а.csv', data: 'x' }]);
   assert.strictEqual(z[0], 0x50); assert.strictEqual(z.length, 30 + 6 + 1 + 46 + 6 + 22);
 });
+
+const kitchen = (extra = {}) => order({ layout: { ...Core.DEFAULT_LAYOUT, wallLength: 2000 }, products: [
+  { id: 'a', name: 'Мойка', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, kind: 'baseCabinet', width: 800, height: 720, depth: 560, shelves: 0, sink: true } },
+  { id: 'b', name: 'Тумба', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, kind: 'baseCabinet', width: 600, height: 720, depth: 560, shelves: 1 } }], ...extra });
+
+test('кухня: столешница, фартук, мойка и смеситель входят в цену', () => {
+  const zero = Core.estimate(kitchen());
+  assert.deepStrictEqual(zero.kitchen.map(k => [k.key, k.quantity]), [['countertop', 1.4], ['apron', 1.4], ['sink', 1], ['tap', 1]]);
+  assert.ok(zero.warnings.includes('Не указана цена: Столешница'));
+  const kitchenPrices = { countertop: 1000, apron: 500, sink: 2000, tap: 1500 };
+  const full = Core.estimate(kitchen({ kitchenPrices, markupPercent: 50 }));
+  assert.strictEqual(full.kitchenCost, 1400 + 700 + 2000 + 1500);
+  assert.strictEqual(full.total, Math.round((zero.costPrice + 5600) * 1.5));
+  // Свои метры и «у клиента».
+  const own = Core.estimate(kitchen({ kitchenPrices, kitchen: { countertop: { qty: 3 }, sink: { off: true }, tap: { off: true } } }));
+  assert.strictEqual(own.kitchenCost, 3000 + 700);
+  assert.ok(!Core.estimate(kitchen({ kitchen: { sink: { off: true } } })).warnings.some(w => /Мойка/.test(w)));
+  assert.deepStrictEqual(Core.estimate(kitchen({ layout: { ...Core.DEFAULT_LAYOUT, noTop: true } })).kitchen, []);
+});
+
+test('навесы верхних шкафов и конфирматы ящиков', () => {
+  const q = (p, kind, o = order()) => (Core.buildTemplate({ ...wardrobe, ...p }, o).hardware.find(h => h.kind === kind) || {}).quantity || 0;
+  assert.strictEqual(q({ kind: 'wallCabinet', height: 720, depth: 300 }, 'hanger'), 2);
+  assert.strictEqual(q({ kind: 'baseCabinet', height: 720 }, 'hanger'), 0);
+  const base = { kind: 'baseCabinet', width: 600, height: 720, depth: 560, shelves: 0, doors: 0 };
+  assert.strictEqual(q({ ...base, drawers: 3 }, 'confirmat') - q({ ...base, drawers: 0 }, 'confirmat'), 24);
+  assert.strictEqual(q({ ...base, drawers: 3 }, 'confirmat', order({ drill: Core.DRILL_PROFILES()[1] })), 24);
+});
+
+test('сторона петель: по умолчанию, у глухого угла и по выбору', () => {
+  assert.deepStrictEqual(Core.hingeSides({}, 1), [true]);
+  assert.deepStrictEqual(Core.hingeSides({}, 3), [true, false, false]);
+  assert.deepStrictEqual(Core.hingeSides({ blind: 550 }, 1), [false]);
+  const params = { ...wardrobe, kind: 'baseCabinet', width: 400, height: 720, depth: 560, shelves: 0, doors: 1, hinges: ['r'] };
+  const o = order({ products: [{ id: 'p', name: 'Тумба', source: 'template', quantity: 1, hardware: [], params }] });
+  const handle = Core.scene(o).decor.find(b => b.role === 'handle');
+  assert.ok(handle.x < 100, 'петли справа — ручка слева');
+  assert.ok(Core.productDrill(o.products[0], o).plan.holes.filter(h => h.kind === 'cup').every(h => h.x > 300));
+});
+
+test('проверка размеров', () => {
+  const w = p => { const pr = { id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, ...p } }; return Core.sizeWarnings(pr, order({ products: [pr] })); };
+  assert.deepStrictEqual(w({}), []);
+  const big = w({ width: 1500, height: 2700, doors: 1 });
+  assert.ok(big.some(t => /дверь 1496 × 2626 шире 600/.test(t)));
+  assert.ok(big.some(t => /полка 1466 мм прогнётся/.test(t)));
+  assert.ok(w({ width: 1500, doors: 3 }).some(t => /двери 2 не на что повесить петли справа/.test(t)));
+  assert.ok(w({ kind: 'baseCabinet', width: 600, height: 720, doors: 0, shelves: 0, drawers: 6 }).some(t => /ниже короба/.test(t)));
+  assert.ok(Core.layoutWarnings(order({ products: [{ id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, width: 1500, doors: 1 } }] })).some(t => /шире 600/.test(t)));
+});

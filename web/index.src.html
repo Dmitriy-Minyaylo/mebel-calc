@@ -206,6 +206,9 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .sumchip.warnc{background:#b4412f}
 .pwarn{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 200px);background:#fbe9e4;color:#8f2f20;border:1.5px solid #e7b3a8;border-radius:16px;padding:8px 12px;font-size:13.5px;text-align:left;min-height:44px}
 .ws .center{position:relative}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(48px,76px) minmax(60px,92px);gap:8px;align-items:end;max-width:460px;padding:6px 0;border-bottom:1px solid var(--line)}.krow>span{align-self:center;font-weight:600}.krow label{font-size:12px;min-width:0}.krow input:not([type=checkbox]){min-height:36px;padding:5px 8px;font-size:14px;margin-top:3px;width:100%}.krow input:disabled{opacity:.45}.krow .kc{position:relative;cursor:pointer;min-width:max-content}.kc input{position:absolute;opacity:0;width:1px;height:1px}.kc span{display:flex;align-items:center;height:36px;padding:0 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--zone);color:var(--ink);font-size:13px;white-space:nowrap}.kc input:checked+span{border-color:var(--ok);background:#eef5e9}.kc input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}@media(max-width:600px){.krow{grid-template-columns:auto 1fr 1fr}.krow>span{grid-column:1/-1}}
+.szw{border:1px solid #e7b3a8;background:#fdf2ef;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px;display:grid;gap:4px}
+input.pr:placeholder-shown{border-color:#c8402c!important;background:#fbdcd5!important;box-shadow:inset 0 0 0 1px #c8402c}input.pr::placeholder{color:#b3261e;opacity:1;font-weight:800;font-size:17px;text-align:center}.nopr{display:inline-block;padding:2px 9px;border-radius:9px;background:#c8402c;color:#fff;font-weight:700;white-space:nowrap}
 .gapcard{border-color:#e7b3a8;background:#fdf2ef}.gapcard b{color:#8f2f20;font-size:16px}
 .bk .bar button{display:flex;align-items:center;gap:6px}.bk .bar svg{width:18px;height:18px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fffaf3;padding:8px 8px 8px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:94vw}
@@ -456,6 +459,7 @@ function initCatalog(prev) {
     for (const m of prev.materials || []) { const x = c.materials.find(y => y.name === m.name); if (x) Object.assign(x, m, { id: x.id }); else c.materials.push(JSON.parse(JSON.stringify(m))); }
     for (const b of prev.edgeBands || []) { const x = c.edgeBands.find(y => y.name === b.name); if (x) x.pricePerMeter = b.pricePerMeter; else c.edgeBands.push(JSON.parse(JSON.stringify(b))); }
     Object.assign(c.hardwarePrices, prev.hardwarePrices || {});
+    Object.assign(c.kitchenPrices, prev.kitchenPrices || {});
   }
   return c;
 }
@@ -471,6 +475,8 @@ function autoPrices(o) {
   for (const b of o.edgeBands || []) if (!+b.pricePerMeter) { const c = catalog.edgeBands.find(x => lc(x.name) === lc(b.name)); if (c && +c.pricePerMeter) { b.pricePerMeter = c.pricePerMeter; n++; } }
   o.hardwarePrices ||= {};
   for (const [k, v] of Object.entries(catalog.hardwarePrices || {})) if (!+o.hardwarePrices[k] && +v) { o.hardwarePrices[k] = v; n++; }
+  o.kitchenPrices ||= {};
+  for (const [k, v] of Object.entries(catalog.kitchenPrices || {})) if (!+o.kitchenPrices[k] && +v) { o.kitchenPrices[k] = v; n++; }
   const hl = new Map((catalog.hardwareList || []).filter(h => +h.price).map(h => [lc(h.name), +h.price]));
   for (const p of o.products || []) for (const h of p.hardware || []) if (!+h.unitPrice && hl.has(lc(h.name))) { h.unitPrice = hl.get(lc(h.name)); n++; }
   for (const v of o.services || []) if (!+v.price) { const c = catalog.services.find(x => lc(x.name) === lc(v.name)); if (c && +c.price) { v.price = c.price; n++; } }
@@ -487,6 +493,7 @@ function ensureOrder(o) {
   const pf = profs.find(x => x.id === o.drillId); if (pf && JSON.stringify(o.drill || null) !== JSON.stringify(pf)) o.drill = JSON.parse(JSON.stringify(pf));
   o.layout = Core.layoutOf(o);
   o.schedule = Core.scheduleOf(o);
+  o.kitchenPrices ||= {}; o.kitchen ||= {}; for (const k of Object.keys(Core.KITCHEN)) o.kitchen[k] ||= {};
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
   return o;
 }
@@ -675,8 +682,10 @@ document.addEventListener('click', e => { document.querySelectorAll('details.ome
 // ---------- привязка полей ----------
 function getP(obj, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], obj); }
 function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], obj); t[last] = v; }
+// Поля цен: пустая или нулевая цена показывается красным полем с «!» (класс pr, срабатывает на пустое поле и при вводе).
+const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^(services|hardwareList)\.\d+\.price$/;
 const inp = (path, label, o, type = 'text', extra = '') => {
-  const v = getP(o, path);
+  const pr = PRICE.test(path), v0 = getP(o, path), v = pr && !+v0 ? '' : v0; if (pr) extra += ' class="pr" placeholder="!"';
   return `<label>${E(label)}<input id="f-${E(path)}" data-b="${E(path)}" ${type === 'number' ? 'type="text" inputmode="decimal" data-t="n"' : 'type="' + type + '"'} value="${E(v ?? '')}" ${extra}></label>`;
 };
 const sel = (path, label, o, opts) => {
@@ -837,6 +846,7 @@ const actions = {
     o.materials.forEach(m => { const c = catalog.materials.find(x => x.name === m.name); if (c) { Object.assign(m, c, { id: m.id }); n++; } });
     o.edgeBands.forEach(b => { const c = catalog.edgeBands.find(x => x.name === b.name); if (c) { b.pricePerMeter = c.pricePerMeter; n++; } });
     o.hardwarePrices = { ...o.hardwarePrices, ...catalog.hardwarePrices };
+    for (const [k, v] of Object.entries(catalog.kitchenPrices || {})) if (+v) (o.kitchenPrices ||= {})[k] = v;
     const hl = new Map((catalog.hardwareList || []).map(h => [h.name.trim().toLowerCase(), h.price]));
     o.products.forEach(p => (p.hardware || []).forEach(h => { const v = hl.get(String(h.name).trim().toLowerCase()); if (v != null) { h.unitPrice = v; n++; } }));
     o.services = (o.services || []).filter(s => !catalog.services.some(c => c.name === s.name)).concat(JSON.parse(JSON.stringify(catalog.services)));
@@ -847,6 +857,7 @@ const actions = {
     o.materials.forEach(m => { const c = catalog.materials.find(x => x.name === m.name); if (c) Object.assign(c, JSON.parse(JSON.stringify(m)), { id: c.id }); else catalog.materials.push({ ...JSON.parse(JSON.stringify(m)), id: Core.uid() }); });
     o.edgeBands.forEach(b => { const c = catalog.edgeBands.find(x => x.name === b.name); if (c) c.pricePerMeter = b.pricePerMeter; else catalog.edgeBands.push({ ...b, id: Core.uid() }); });
     Object.assign(catalog.hardwarePrices, o.hardwarePrices);
+    catalog.kitchenPrices ||= {}; for (const [k, v] of Object.entries(o.kitchenPrices || {})) if (+v) catalog.kitchenPrices[k] = v;
     (o.services || []).forEach(s => { const c = catalog.services.find(x => x.name === s.name); if (c) Object.assign(c, { unit: s.unit, price: s.price }); else catalog.services.push({ ...s, id: Core.uid() }); });
     saveCatalog(); toast('Цены заказа сохранены в справочник');
   },
@@ -962,7 +973,13 @@ const actions = {
   unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); renderPanel(); },
   scan: () => scanQr(),
   pdfLabels: () => makePdf('labels'),
-  pdfClient: () => makePdf('client'),
+  pdfClient: () => {
+    // Пустые цены и детали вне раскроя занижают итог: сначала показываем, чего не хватает.
+    const o = cur(), e = Core.estimate(o), g = missingInPrice(e);
+    if (!e.parts.length || !g.length) return makePdf('client');
+    ask(`Цена в КП будет занижена. Не посчитано: ${g.join(', ')}.`, 'Заполнить цены', () => { tab = 'est'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, ['Всё равно собрать', () => makePdf('client')]);
+  },
+  hinge: (i, k) => { const o = cur(), p = o.products[i], t = p.source === 'template' ? p.params : p, n = doorCount(o, p), s = Core.hingeSides(Core.hingeSrc(p), n); s[k] = !s[k]; t.hinges = s.map(x => x ? 'l' : 'r'); touch(o); render(); },
   pdfProd: () => makePdf('prod'),
   csv: () => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur())),
   csvCopy: () => copy(Core.partsCSV(cur())),
@@ -1055,6 +1072,7 @@ function gapCard(o, e) {
   e.edges.forEach(x => { if (!+x.edgeBand.pricePerMeter) { const i = o.edgeBands.indexOf(x.edgeBand); if (i >= 0) rows.push(inp(`edgeBands.${i}.pricePerMeter`, `${x.edgeBand.name}, за м`, o, 'number')); } });
   const kinds = new Set(e.hardware.filter(h => !+h.unitPrice && h.kind && h.kind !== 'other').map(h => h.kind));
   kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, k === 'rod' ? HWS(k) : `${HWS(k)}, шт`, o, 'number')));
+  e.kitchen.forEach(k => { if (!k.off && !k.unitPrice) rows.push(inp(`kitchenPrices.${k.key}`, `${k.name}, за ${k.unit === 'м' ? 'м' : 'шт'}`, o, 'number')); });
   const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
   return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
     <div class="crow">${rows.map(r => cw(140, r)).join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
@@ -1062,7 +1080,24 @@ function gapCard(o, e) {
 }
 function priceGaps(e) {
   return [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
-    ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name)];
+    ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
+}
+// Всё, чего нет в цене: позиции без цены, детали без материала и детали больше листа.
+const missingInPrice = e => [...new Set([...priceGaps(e), ...e.cutting.missingMaterial.map(p => `${p.name} (нет материала)`), ...e.cutting.unplaced.map(p => `${p.name} (больше листа)`)])];
+const doorCount = (o, p) => p.source === 'template' ? (p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || ''))).length;
+// Сторона петель каждой двери: касание меняет сторону, ручка в 3D, на чертеже и в КП переезжает следом.
+function hingeRow(o, p, i) {
+  const n = doorCount(o, p); if (!n) return '';
+  return `<div style="grid-column:1/-1"><span class="fl">Петли</span><div class="chips">${Core.hingeSides(Core.hingeSrc(p), n).map((l, k) => `<button data-a="hinge:${i}:${k}" aria-label="Дверь ${k + 1}: петли ${l ? 'слева' : 'справа'}, поменять сторону">${n > 1 ? k + 1 + ': ' : ''}${l ? '← слева' : 'справа →'}</button>`).join('')}</div></div>`;
+}
+// Столешница, фартук, мойка, смеситель: метры из проекта, свои метры и цена, или «у клиента» — тогда в цену не входит.
+function kitchenCard(o, e) {
+  if (!e.kitchen.length) return '';
+  return `<h2>Столешница и мойка</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
+  ${e.kitchen.map(k => { const q = `kitchen.${k.key}.`; return `<div class="krow"><span>${k.name}</span>
+    <label class="kc"><input type="checkbox" id="f-${q}off" data-b="${q}off" data-t="b" ${k.off ? 'checked' : ''}><span>У клиента</span></label>
+    <label>${k.unit === 'м' ? 'Метров' : 'Штук'}<input id="f-${q}qty" data-b="${q}qty" data-t="n" type="text" inputmode="decimal" value="${+(o.kitchen[k.key] || {}).qty > 0 ? E(o.kitchen[k.key].qty) : ''}" placeholder="${num2(k.auto)}" ${k.off ? 'disabled' : ''}></label>
+    <label>${k.unit === 'м' ? 'За м' : 'За шт'}, ${sym()}<input id="fk-kitchenPrices.${k.key}" data-b="kitchenPrices.${k.key}" data-t="n" type="text" inputmode="decimal" value="${+k.unitPrice ? E(k.unitPrice) : ''}" ${k.off ? 'placeholder="—" disabled' : 'class="pr" placeholder="!"'}></label></div>`; }).join('')}`;
 }
 function sumChip() { const g = est ? priceGaps(est).length : 0, c = $('.sumchip'); if (c) { c.classList.toggle('warnc', !!g); c.setAttribute('aria-label', g ? `Итог занижен: нет цены у ${g} позиций. Открыть смету` : 'Итого, открыть смету'); } const w = $('#pwarn'); if (w) { w.classList.toggle('hide', !g); const n = w.querySelector('b'); if (n) n.textContent = g; } }
 function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); const s = $('#sum'); if (s) s.textContent = rub(est.total); sumChip(); }
@@ -1225,7 +1260,7 @@ function renderSettings() {
 }
 
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
-const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник' })[k] || Core.HW[k] || k;
+const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник', hanger: 'Навес' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
 const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
@@ -1313,6 +1348,7 @@ function vMaterials(o) {
   ${priceEditor(o)}`;
 }
 function priceEditor(o) {
+  o.kitchenPrices ||= {};
   const hw = Object.keys(Core.HW).filter(k => k !== 'other');
   // Компактные строки: у каждого поля своя ширина по содержимому, на узком экране ряд переносится.
   const f = (w, html) => html.replace('<label>', `<label style="flex:0 0 ${w}px">`);
@@ -1335,6 +1371,8 @@ function priceEditor(o) {
   <button data-a="addEdge">+ Кромка</button>
   <h2>Фурнитура</h2><p class="mute">Цена за штуку, ${sym()} (направляющие за пару, штанга за метр). Подставляется в изделия из шаблона.</p>
   <div class="crow">${hw.map(k => f(84, inp(`hardwarePrices.${k}`, HWS(k), o, 'number'))).join('')}</div>
+  <h2>Столешница и мойка</h2><p class="mute">Цена за метр столешницы и фартука, за штуку мойки и смесителя.</p>
+  <div class="crow">${Object.entries(Core.KITCHEN).map(([k, d]) => f(84, inp(`kitchenPrices.${k}`, `${d.name}${d.unit === 'м' ? ', м' : ''}`, o, 'number'))).join('')}</div>
   <h2>Услуги</h2><p class="mute">Количество считается само: по листам, метрам реза или кромки, деталям, модулям или одной суммой за заказ.</p>
   ${(o.services || []).map((v, i) => `<div class="crow"><label class="grow" style="flex-basis:100px;max-width:150px">Услуга<input id="f-services.${i}.name" data-b="services.${i}.name" value="${E(v.name ?? '')}"></label>${f(108, sel(`services.${i}.unit`, 'Считать', o, Object.entries(Core.SERVICE_UNITS)))}${v.unit === 'qty' ? f(70, inp(`services.${i}.qty`, 'Кол-во', o, 'number')) : ''}${f(70, inp(`services.${i}.price`, 'Цена, ' + sym(), o, 'number'))}${del('delSvc:' + i)}</div>`).join('')}
   <button data-a="addSvc">+ Услуга</button>`;
@@ -1349,7 +1387,7 @@ function renderCatalog() {
   <p class="mute">Из файла берутся цены материалов (цена за м² пересчитывается в цену листа), кромки, фурнитуры по названию и операций (резка, кромкование, присадка). При открытии файла Базиса как заказа или для сверки цены тоже попадают сюда. В заказах пустые цены подставляются из справочника сами.</p>
   ${priceEditor(catalog)}
   <h2>Фурнитура по названию</h2><p class="mute">Цены конкретных позиций. Кнопка «Взять цены из справочника» в заказе подставляет их по совпадению названия.</p>
-  ${(catalog.hardwareList || []).map((h, i) => `<div class="crow"><label class="grow" style="max-width:380px">Название<input id="f-hardwareList.${i}.name" data-b="hardwareList.${i}.name" value="${E(h.name ?? '')}"></label><label style="flex:0 0 86px">Цена, ${sym()}<input id="f-hardwareList.${i}.price" data-b="hardwareList.${i}.price" type="text" inputmode="decimal" data-t="n" value="${E(h.price ?? '')}"></label><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`).join('')}
+  ${(catalog.hardwareList || []).map((h, i) => `<div class="crow"><label class="grow" style="max-width:380px">Название<input id="f-hardwareList.${i}.name" data-b="hardwareList.${i}.name" value="${E(h.name ?? '')}"></label><label style="flex:0 0 86px">Цена, ${sym()}<input id="f-hardwareList.${i}.price" data-b="hardwareList.${i}.price" class="pr" placeholder="!" type="text" inputmode="decimal" data-t="n" value="${+h.price ? E(h.price) : ''}"></label><button class="rb del" data-a="delHwl:${i}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`).join('')}
   <button data-a="addHwl">+ Позиция</button>`;
 }
 
@@ -1847,6 +1885,7 @@ function vProduct(o, p, i) {
       ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
       ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}
       ${pp.doors > 1 ? `<div style="grid-column:1/-1"><span class="fl">Двери</span><div class="chips"><button aria-pressed="${pp.doorType !== 'sliding'}" data-a="doorType:${i}:hinged">Распашные</button><button aria-pressed="${pp.doorType === 'sliding'}" data-a="doorType:${i}:sliding">Купе</button></div></div>` : ''}
+      ${hingeRow(o, p, i)}
       ${pp.kind === 'baseCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}</div>` : ''}
       ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
       ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
@@ -1861,12 +1900,14 @@ function vProduct(o, p, i) {
     ${extraHw(o, p, i)}`;
   } else {
     body = `<span class="fl">Где стоит</span><div class="chips"><button aria-pressed="${p.kind !== 'wallCabinet'}" data-a="manKind:${i}:floor">На полу</button><button aria-pressed="${p.kind === 'wallCabinet'}" data-a="manKind:${i}:wall">Навесное</button></div>
+      ${hingeRow(o, p, i)}
       <h3 style="display:flex;align-items:center">Детали: ${p.parts.length}<button class="hint" data-a="hint:pos" aria-expanded="${hintOpen === 'pos'}" aria-label="Как задаётся положение">?</button></h3>
       ${hintOpen === 'pos' ? '<div class="hintx">Коснитесь детали, чтобы открыть её поля, она подсветится в 3D. Положение X, Y, Z в мм от левого нижнего заднего угла изделия. Вертикально: бок, стойка. Горизонтально: дно, полка. Фронтально: фасад, задняя стенка. Красным отмечены нулевые размеры.</div>' : ''}
       ${p.parts.map((d, j) => manualPart(o, p, i, d, j)).join('')}
       <div class="bar"><button data-a="addPart:${i}">${ic('plus')} Деталь</button></div>${extraHw(o, p, i, true)}`;
   }
-  return `<section class="card">${head}${body}</section>`;
+  const ws = Core.sizeWarnings(p, o).map(w => w.replace(/^«.*?»: /, ''));
+  return `<section class="card">${head}${ws.length ? `<div class="szw" role="status">${ws.map(w => `<div class="warn">${E(w[0].toUpperCase() + w.slice(1))}</div>`).join('')}</div>` : ''}${body}</section>`;
 }
 
 // Деталь ручного изделия: строка «Боковина · 800 × 560 · 2 шт», по касанию раскрываются поля.
@@ -1946,7 +1987,7 @@ function extraHw(o, p, i, manual) {
     const q = `products.${i}.hardware.${j}.`, v = k => E(getP(o, q + k) ?? '');
     return `<div class="hwr"><div class="hwn"><input id="f-${q}name" data-b="${q}name" value="${v('name')}" aria-label="Название"><select id="f-${q}kind" data-b="${q}kind" data-t="s" aria-label="Вид">${Object.entries(Core.HW).map(([k, t]) => `<option value="${k}" ${h.kind === k ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></div>
       <input id="f-${q}quantity" data-b="${q}quantity" type="text" inputmode="decimal" data-t="n" value="${v('quantity')}" aria-label="Количество">
-      <input id="f-${q}unitPrice" data-b="${q}unitPrice" type="text" inputmode="decimal" data-t="n" value="${+h.unitPrice > 0 ? v('unitPrice') : ''}" placeholder="${+(o.hardwarePrices || {})[h.kind] > 0 ? num(o.hardwarePrices[h.kind]) : 'прайс'}" aria-label="Цена, пусто — из прайса">
+      <input id="f-${q}unitPrice" data-b="${q}unitPrice" type="text" inputmode="decimal" data-t="n" value="${+h.unitPrice > 0 ? v('unitPrice') : ''}" ${+(o.hardwarePrices || {})[h.kind] > 0 ? `placeholder="${num(o.hardwarePrices[h.kind])}"` : 'class="pr" placeholder="!"'} aria-label="Цена, пусто — из прайса">
       <button class="rb del" data-a="delHw:${i}:${j}" aria-label="Удалить" title="Удалить">${ic('trash')}</button></div>`;
   }).join('')}${rows.length ? '<p class="mute" style="font-size:12px;margin:2px 0 6px">Пустая цена берётся из справочника по виду.</p>' : ''}<button class="ghost" data-a="addHw:${i}">+ Фурнитура</button>`;
 }
@@ -1999,19 +2040,21 @@ const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 &
 function vEst(o) {
   const e = est;
   const rows = [
-    ...e.materials.map(m => [m.material.name, `${m.sheets} л. × ${rub(m.material.pricePerSheet)}`, m.cost]),
-    ...e.edges.map(x => [x.edgeBand.name, `${num(x.meters)} м × ${rub(x.edgeBand.pricePerMeter)}`, x.cost]),
-    ...e.hardware.map(h => [h.name, `${num2(h.quantity)} × ${rub2(h.unitPrice)}`, h.cost]),
-    ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost])
+    ...e.materials.map(m => [m.material.name, `${m.sheets} л. × ${rub(m.material.pricePerSheet)}`, m.cost, !+m.material.pricePerSheet]),
+    ...e.edges.map(x => [x.edgeBand.name, `${num(x.meters)} м × ${rub(x.edgeBand.pricePerMeter)}`, x.cost, !+x.edgeBand.pricePerMeter]),
+    ...e.hardware.map(h => [h.name, `${num2(h.quantity)} × ${rub2(h.unitPrice)}`, h.cost, !h.unitPrice]),
+    ...e.kitchen.map(k => [k.name, k.off ? 'у клиента, не входит в цену' : `${num2(k.quantity)} ${k.unit} × ${rub(k.unitPrice)}`, k.cost, !k.off && !k.unitPrice]),
+    ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost, !v.unitPrice])
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
     <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
     <div class="crow" style="flex:0 1 auto;margin:0">${cw(86, inp('laborCost', 'Монтаж, ' + sym(), o, 'number'))}${cw(74, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(80, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const ws = e.warnings.filter(w => !/^Не указана цена/.test(w)).concat(Core.layoutWarnings(o)); return ws.length ? `<div class="card">${ws.map(w => `<div class="warn">${E(w)}</div>`).join('')}</div>` : ''; })()}
+  ${kitchenCard(o, e)}
   <h2>Смета</h2>
   <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td><td class="n">${rub(r[2])}</td></tr>`).join('')}
+  ${rows.map(r => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td><td class="n">${r[3] ? '<span class="nopr">! нет цены</span>' : rub(r[2])}</td></tr>`).join('')}
   ${e.laborCost ? `<tr><td>Монтаж и прочее</td><td></td><td class="n">${rub(e.laborCost)}</td></tr>` : ''}
   ${e.discountAmount ? `<tr><td>Скидка мебельщика ${num(e.discountPercent)} %</td><td class="mute">на плиты, кромку и фурнитуру</td><td class="n">−${rub(e.discountAmount)}</td></tr>` : ''}
   <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
@@ -2067,11 +2110,11 @@ function frontSVG(o, p, forPdf) {
   const rods = built ? built.extras.filter(x => x.role === 'rod') : [];
   const fac = bx.filter(isFac);
   const fc = fac[0] ? fac[0].color : '#ccc';
-  const handle = b => b.role !== 'door'
-    ? `<line x1="${b.x + b.dx / 2 - b.dx * .15}" x2="${b.x + b.dx / 2 + b.dx * .15}" y1="${Y(b.y + b.dy * .75)}" y2="${Y(b.y + b.dy * .75)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`
-    : (() => { const left = fac.filter(f => f.role === 'door').indexOf(b) % 2 === 1 || fac.filter(f => f.role === 'door').length === 1 ? false : true;
-        const hx = left ? b.x + b.dx - b.dx * .1 : b.x + b.dx * .1; const hy = b.dy > 1200 ? b.y + Math.min(b.dy * .55, 1050) : b.y + b.dy * .5;
-        return `<line x1="${hx}" x2="${hx}" y1="${Y(hy - 80)}" y2="${Y(hy + 80)}" stroke="${ink}" stroke-width="${sw * 2.5}" stroke-linecap="round"/>`; })();
+  // Ручка там же, где в 3D: Core.handleBox и сторона петель каждой двери.
+  const isDoor = b => b.role === 'door' || (b.role !== 'drawerFront' && /двер/i.test(b.name || '')), drs = fac.filter(isDoor);
+  const sides = Core.hingeSides(Core.hingeSrc(p), drs.length), kind = Core.kindOf(p);
+  const handle = b => { const h = Core.handleBox(kind, { ...b, role: isDoor(b) ? 'door' : 'drawerFront' }, sides[drs.indexOf(b)]);
+    return `<rect x="${h.x}" y="${Y(h.y + h.dy)}" width="${h.dx}" height="${h.dy}" rx="${Math.min(h.dx, h.dy) / 2}" fill="${ink}"/>`; };
   return `<svg viewBox="${-pad} ${-pad * .6} ${W + pad * 1.6} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Эскиз ${E(p.name)}" style="color:var(--ink)">
     ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" ${manual ? 'fill-opacity="0.55" ' : ''}stroke="${ink}" stroke-width="${sw}"/>`).join('')}
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
@@ -2958,7 +3001,7 @@ function labelBlocks(o, e) {
 // Цена по изделиям для КП: общая сумма делится пропорционально расчёту каждого изделия отдельно (раскрой общий, поэтому точно поделить нельзя).
 function priceSplit(o, total) {
   if (o.products.length < 2) return [];
-  const w = o.products.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0 }).total); } catch { return 1; } });
+  const w = o.products.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0, layout: { ...o.layout, noTop: true } }).total); } catch { return 1; } });
   const S = w.reduce((a, x) => a + x, 0); let left = total;
   return o.products.map((p, i) => { const v = i === o.products.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v]; });
 }
@@ -2989,11 +3032,16 @@ function clientBlocks(o, e) {
     const svg = frontSVG(o, p, true);
     out.push(`<h2>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${svg ? `<div style="width:340px">${svg}</div>` : ''}`);
   });
-  const items = e.total - Math.round(e.laborCost * (1 + (+o.markupPercent || 0) / 100)), split = priceSplit(o, items);
+  // Столешница, фартук, мойка — отдельными строками; что у клиента или без цены, пишем прямо.
+  const mk = 1 + (+o.markupPercent || 0) / 100, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
+  const notIn = e.kitchen.filter(k => k.off).map(k => k.name.toLowerCase()).concat(missingInPrice(e));
+  const items = e.total - Math.round(e.laborCost * mk) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
   out.push(`<h2>Стоимость</h2><table><tbody>
     ${split.length > 1 ? split.map(([p, v]) => `<tr><td>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>Изделия, материалы и фурнитура</td><td class="n">${rub(items)}</td></tr>`}
+    ${kit.map(([k, v]) => `<tr><td>${k.name}, ${num2(k.quantity)} ${k.unit}</td><td class="n">${rub(v)}</td></tr>`).join('')}
     ${e.laborCost ? `<tr><td>Работа, доставка, монтаж</td><td class="n">${rub(e.laborCost * (1 + (+o.markupPercent || 0) / 100))}</td></tr>` : ''}
     <tr><td><b>Итого</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
+    ${notIn.length ? `<p><b>В цену не входит:</b> ${E(notIn.join(', '))}.</p>` : ''}
     <p style="color:#555">Предложение действительно ${E(c.note || 14)} дней. Цвета на эскизе условные.</p>`);
   return out;
 }
@@ -3017,6 +3065,7 @@ function prodBlocks(o, e) {
   });
   if (e.edges.length) out.push(`<h2>Кромка</h2><table><tbody>${e.edges.map(x => `<tr><td>${E(x.edgeBand.name)}</td><td class="n">${num(x.meters)} м</td></tr>`).join('')}</tbody></table>`);
   if (e.hardware.length) out.push(`<h2>Фурнитура</h2><table><tbody>${e.hardware.map(h => `<tr><td>${E(h.name)}</td><td class="n">${num2(h.quantity)} ${h.kind === 'rod' ? 'м' : h.kind === 'drawerSlides' ? 'пар' : 'шт.'}</td></tr>`).join('')}</tbody></table>`);
+  if (e.kitchen.length) out.push(`<h2>Столешница и мойка</h2><table><tbody>${e.kitchen.map(k => `<tr><td>${k.name}${k.off ? ' (у клиента)' : ''}</td><td class="n">${num2(k.quantity)} ${k.unit}</td></tr>`).join('')}</tbody></table>`);
   o.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, k) => {
     out.push(`<h2>Раскрой: ${E(m.name)}, лист ${k + 1}</h2><div style="width:690px">${sheetSVG(s, o, true)}</div>`);
   }));
