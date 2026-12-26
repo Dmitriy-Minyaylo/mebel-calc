@@ -1397,6 +1397,37 @@ const Core = (() => {
     return cut.sheets.reduce((a, s) => a + s.placements.reduce((b, p) => b + 2 * (p.sizeX + p.sizeY), 0), 0) / 1000;
   }
 
+  /** Предложение «под ключ»: что обещаем клиенту. need — по каким строкам сметы видно, что это посчитано в цене. */
+  const OFFER_INC = [
+    { k: 'measure', t: 'Замер', on: true }, { k: 'design', t: 'Проект и 3D', on: true }, { k: 'make', t: 'Изготовление', on: true },
+    { k: 'delivery', t: 'Доставка', on: true, need: /достав/i }, { k: 'install', t: 'Сборка и монтаж', on: true, need: /монтаж|установк/i, labor: true },
+    { k: 'lift', t: 'Подъём на этаж', need: /подъ[её]м на|занос|этаж/i }, { k: 'cut', t: 'Вырезы под мойку и технику' },
+    { k: 'appl', t: 'Установка встроенной техники', need: /техник/i }, { k: 'clean', t: 'Вывоз упаковки и мусора' }
+  ];
+  const TIERS = () => [{ name: 'Эконом' }, { name: 'Стандарт' }, { name: 'Премиум' }].map(x => ({ ...x, facadeID: '', bodyID: '', extra: '', note: '' }));
+  /** Дополняет заказ настройками КП. Условия мастерской лежат в company и переходят в следующие заказы, комплектации — только в этом. */
+  function offerOf(order) {
+    const c = order.company ||= { name: '', phone: '', note: 14 };
+    c.offer = c.offer === 'full' ? 'full' : 'key'; c.inc ||= {};
+    OFFER_INC.forEach(x => { if (typeof c.inc[x.k] !== 'boolean') c.inc[x.k] = !!x.on; });
+    order.offer ||= { tiersOn: false, tiers: TIERS() };
+    return { mode: c.offer, inc: OFFER_INC.filter(x => c.inc[x.k]), tiers: order.offer.tiersOn ? order.offer.tiers : [], prepay: clamp(+c.prepay || 0, 0, 100), warranty: +c.warranty || 0 };
+  }
+  /** Заказ в другой комплектации: свои фасады, корпус и добавка к закупке. Пустое поле — как в заказе. */
+  function tierOrder(order, tier) {
+    const has = id => id && order.materials.some(m => m.id === id), f = has(tier.facadeID) ? tier.facadeID : null, b = has(tier.bodyID) ? tier.bodyID : null;
+    const swap = d => { if (/задн|дно ящ|: дно/i.test(d.name || '') || d.role === 'back') return d;
+      const front = ['door', 'drawerFront', 'blind', 'applFront'].includes(d.role) || /фасад|двер/i.test(d.name || ''), id = front ? f : b; return id ? { ...d, materialID: id } : d; };
+    const products = order.products.map(p => p.source === 'template' ? { ...p, params: { ...p.params, ...(f ? { facadeMaterialID: f } : {}), ...(b ? { bodyMaterialID: b } : {}) } } : { ...p, parts: (p.parts || []).map(swap) });
+    const extra = +tier.extra || 0;
+    return { ...order, products, services: (order.services || []).concat(extra > 0 ? [{ id: 'tier', name: tier.note || `Комплектация «${tier.name}»`, unit: 'order', price: extra }] : []) };
+  }
+  /** Обещано в КП, но в смете без цены: монтаж, доставка и другое. */
+  function offerGaps(order, est) {
+    const o = offerOf(order); if (o.mode !== 'key') return [];
+    return o.inc.filter(x => x.need && !(x.labor && est.laborCost > 0) && !est.services.some(v => v.cost > 0 && x.need.test(v.name))).map(x => x.t);
+  }
+
   /** Услуги по единицам: лист порезки, м реза, м кромкования, деталь, модуль, заказ. */
   const SERVICE_UNITS = { sheet: 'за лист', cut_m: 'за м реза', edge_m: 'за м кромки', part: 'за деталь', module: 'за модуль', order: 'за заказ', qty: 'по количеству' };
   function serviceLines(order, ctx) {
@@ -1622,7 +1653,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,

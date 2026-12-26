@@ -327,6 +327,14 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 #pdf table{font-size:11px}#pdf th,#pdf td{border-bottom:1px solid #ddd;padding:4px 6px;color:#111}
 #pdf .strip{height:10px;background:linear-gradient(90deg,#9a6533,#b98450 55%,#8a5a2b);margin:-48px -50px 30px}
 #pdf .foot{position:absolute;bottom:24px;left:50px;right:50px;font-size:10px;color:#777;display:flex;justify-content:space-between}
+#pdf .kph{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:46px;margin:-8px 0 14px;font-size:12px}#pdf .kph img{max-width:210px;max-height:64px;display:block}#pdf .kph div{text-align:right;line-height:1.5}#pdf .kph b{font-size:15px}
+#pdf .kpp{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:16px;padding:16px 20px;border-radius:10px;background:#f6efe4}#pdf .kpp span{display:block;color:#6b5440}#pdf .kpp strong{font-size:32px;line-height:1.2;white-space:nowrap}#pdf .kpp p{margin:0;font-size:13px;line-height:1.6}
+#pdf .kpt{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pdf .kpt>div{border:1px solid #dccdb9;border-radius:10px;padding:10px 12px 12px;background:#fffdf9}#pdf .kpt img{width:100%;height:auto;display:block;margin-bottom:6px}#pdf .kpt b{display:block;font-size:14px;color:#8a5a2b}#pdf .kpt strong{display:block;font-size:21px;line-height:1.35}#pdf .kpt i{display:block;font-style:normal;color:#555}#pdf .kpt p{margin:5px 0 0;font-size:11.5px}
+#pdf .kpl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 14px;font-size:12.5px}#pdf .kpl span{padding-left:17px;position:relative}#pdf .kpl span::before{content:'✓';position:absolute;left:0;color:#4c8a4a;font-weight:700}#pdf .kpl.dot span::before{content:'•';color:#9a6533}
+.grid.incs{grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:4px 10px;margin:2px 0 6px;max-width:none}.tier .grid{grid-template-columns:1fr 1fr;max-width:none}.logorow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:4px 0 10px}.logorow img{max-width:150px;max-height:52px;display:block}
+@media(max-width:600px){.crow.terms>label{flex:1 1 calc(50% - 8px)!important}}
+.tier{margin:10px 0}.tierh{flex-direction:row!important;justify-content:space-between;gap:10px;font-size:16px}.tier .bar{margin:10px 0 0}
+.gapln{display:flex;gap:8px;align-items:flex-start;color:#a8392a;font-size:13px;margin:4px 0 8px}.gapln .i{flex:none;width:18px;height:18px}.gapln .ghost{min-height:0;padding:0;color:inherit;text-decoration:underline}
 #pdf .lbls{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:-18px -20px 0}
 #pdf .lb{height:142px;border:1px dashed #bbb;padding:10px;display:flex;gap:10px;overflow:hidden}
 #pdf .lb img{width:110px;height:110px;flex:none}
@@ -1044,10 +1052,20 @@ const actions = {
   pdfLabels: () => makePdf('labels'),
   pdfClient: () => {
     // Пустые цены и детали вне раскроя занижают итог: сначала показываем, чего не хватает.
-    const o = cur(), e = Core.estimate(o), g = missingInPrice(e);
+    const o = cur(), e = Core.estimate(o), of = Core.offerOf(o), tiers = of.mode === 'key' ? of.tiers : [];
+    const g = [...new Set([e, ...tiers.map(t => Core.estimate(Core.tierOrder(o, t)))].flatMap(missingInPrice).concat(Core.offerGaps(o, e).map(t => t.toLowerCase())))];
     if (!e.parts.length || !g.length) return makePdf('client');
     ask(`Цена в КП будет занижена. Не посчитано: ${g.join(', ')}.`, 'Заполнить цены', () => { tab = 'est'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, ['Всё равно собрать', () => makePdf('client')]);
   },
+  offerMode: k => { const o = cur(); Core.offerOf(o); o.company.offer = k; touch(o); render(); },
+  tierTake: i => {
+    const o = cur(), t = o.offer.tiers[i], n = Core.tierOrder(o, t); if (!t) return;
+    ask(`Взять в заказ «${t.name}»? Материалы и цена заказа изменятся, в КП останется одна цена. Вернуть можно стрелкой ↶.`, 'Взять', () => {
+      o.products = n.products; o.services = n.services.map(v => v.id === 'tier' ? { ...v, id: Core.uid() } : v); o.offer.tiersOn = false; o.offer.chosen = t.name; touch(o); render(); toast(`В заказе «${t.name}»`);
+    });
+  },
+  logoPick: () => $('#logof').click(),
+  logoDel: () => { delete catalog.logo; saveCatalog(); render(); },
   hinge: (i, k) => { const o = cur(), p = o.products[i], t = p.source === 'template' ? p.params : p, n = doorCount(o, p), s = Core.hingeSides(Core.hingeSrc(p), n); s[k] = !s[k]; t.hinges = s.map(x => x ? 'l' : 'r'); touch(o); render(); },
   pdfProd: () => beforeCut(() => makePdf('prod')),
   csv: () => beforeCut(() => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur()))),
@@ -1485,6 +1503,7 @@ function vClient(o) {
   ${vSchedule(o)}
   <h2>Ваша компания</h2><p class="mute">Печатается в PDF для клиента и переходит в следующие заказы.</p>
   <div class="crow">${cg(170, inp('company.name', 'Название', ensureCompany(o)))}${cw(130, inp('company.phone', 'Телефон', o, 'tel'))}${cw(70, inp('company.note', 'КП, дн.', o, 'number'))}</div>
+  <div class="logorow">${catalog.logo ? `<img src="${E(catalog.logo)}" alt="Логотип мастерской"><button data-a="logoPick">Заменить логотип</button><button class="rb del" data-a="logoDel" aria-label="Убрать логотип" title="Убрать логотип">${ic('trash')}</button>` : '<button data-a="logoPick">Добавить логотип</button><span class="mute">PNG или JPG, печатается вверху КП</span>'}</div>
   <div class="gearrow"><span>Заказ ${E(o.number)}</span><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа" title="Настройки заказа">${ic('gear')}</summary><div class="mn up"><button data-a="dupOrder">${ic('copy')}Копировать заказ</button><button class="del" data-a="delOrder">${ic('trash')}Удалить заказ</button></div></details></div>`;
 }
 function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; return o; }
@@ -3190,8 +3209,35 @@ function pathStrip(o) {
     ['mont', 'Монтаж', !!s.done.install, s.install ? fdate(s.install) : 'дата в «Клиент»', 'tab:client']];
   return `<div class="path" role="list" aria-label="Путь заказа">${st.map(([k, t, ok, sub, a], i) => `<button role="listitem" data-a="${a}" class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : i + 1}</b><span>${t}<i>${E(sub)}</i></span></button>`).join('')}</div>`;
 }
+// КП: «под ключ» продаёт заказ целиком, «подробное» показывает размеры и цену каждого модуля.
+function offerForm(o) {
+  const e = est, of = Core.offerOf(o), key = of.mode === 'key', gaps = Core.offerGaps(o, e);
+  const f = `<div class="chips"><button aria-pressed="${key}" data-a="offerMode:key">Под ключ</button><button aria-pressed="${!key}" data-a="offerMode:full">Подробное</button></div>`;
+  if (!key) return `${f}<p class="mute">Чертежи с размерами, материалы и цена каждого модуля. По такому КП клиент может заказать мебель у других.</p>`;
+  return `${f}<p class="mute">3D, одна цена и всё, что в неё входит. Размеров, чертежей и цен по модулям нет: проект клиент получает вместе с заказом.</p>
+  <h3>Что входит в цену</h3><div class="grid incs">${Core.OFFER_INC.map(x => chk('company.inc.' + x.k, x.t, o)).join('')}</div>
+  ${gaps.length ? `<div class="gapln">${ic('warnI')}<span>Обещано, но в смете нет цены: ${E(gaps.join(', ').toLowerCase())}. <button class="ghost" data-a="tab:est">Открыть смету</button></span></div>` : ''}
+  <h3>Условия</h3><div class="crow terms">${cw(104, inp('company.prepay', 'Предоплата, %', o, 'number'))}${cw(104, inp('company.warranty', 'Гарантия, мес.', o, 'number'))}${cw(104, inp('schedule.termDays', 'Срок, раб. дн.', o, 'number'))}${cw(104, inp('company.note', 'КП, дней', o, 'number'))}</div>
+  <p class="mute">Пустая предоплата или гарантия в КП не попадает. Условия перейдут в следующие заказы.</p>
+  <h3>Комплектации</h3>${chk('offer.tiersOn', 'Три цены на выбор в одном КП', o)}
+  ${of.tiers.length ? tierCards(o, of) : ''}`;
+}
+// Каждая комплектация — тот же проект с другими материалами. Материал из справочника попадает в заказ, когда его выбрали.
+function tierCards(o, of) {
+  const extra = catalog.materials.filter(m => !o.materials.some(x => x.id === m.id || x.name === m.name));
+  of.tiers.forEach(t => ['facadeID', 'bodyID'].forEach(k => { const m = t[k] && !o.materials.some(x => x.id === t[k]) && catalog.materials.find(x => x.id === t[k]); if (m) o.materials.push(JSON.parse(JSON.stringify(m))); }));
+  const opts = [['', 'Как в заказе'], ...o.materials.concat(extra.filter(m => !o.materials.some(x => x.id === m.id))).filter(m => m.kind !== 'ХДФ').map(m => [m.id, m.name])];
+  const es = of.tiers.map(t => Core.estimate(Core.tierOrder(o, t))), same = new Set(es.map(x => x.total)).size === 1;
+  return `${same ? '<p class="mute">Выберите материалы или добавку, пока цены одинаковые.</p>' : ''}
+  ${of.tiers.map((t, i) => { const q = `offer.tiers.${i}.`, g = missingInPrice(es[i]); return `<div class="card tier"><div class="grid"><div class="full tierh"><b>${E(t.name || 'Комплектация ' + (i + 1))}</b><b class="${g.length ? 'warn' : ''}">${rub(es[i].total)}</b></div>
+    ${sel(q + 'facadeID', 'Фасады', o, opts)}${sel(q + 'bodyID', 'Корпус', o, opts)}${inp(q + 'name', 'Название', o)}${inp(q + 'extra', 'Добавка, ' + sym(), o, 'number')}
+    <div class="full">${inp(q + 'note', 'За что добавка, это увидит клиент', o)}</div></div>
+    ${g.length ? `<p class="warn" style="font-size:12px;margin:8px 0 0">Нет цены: ${E(g.join(', '))}</p>` : ''}
+    <div class="bar"><button data-a="tierTake:${i}">Клиент выбрал</button></div></div>`; }).join('')}
+  <p class="mute">Добавка идёт в себестоимость, на неё ставится ваша наценка. «Клиент выбрал» меняет материалы и цену заказа.</p>`;
+}
 function vDocs(o) {
-  return `${pathStrip(o)}<h2>Для клиента</h2><p class="mute">Коммерческое предложение: эскизы с размерами, материалы и итоговая цена без себестоимости.</p>
+  return `${pathStrip(o)}<h2>Для клиента</h2>${offerForm(o)}
   <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>
   <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
@@ -3294,11 +3340,39 @@ function manualDesc(o, p) {
   const mat = main && (o.materials.find(m => m.id === main[0]) || {}).name;
   return `${num(sz('x'))} × ${num(sz('y'))} × ${num(sz('z'))} мм (Ш × В × Г).${mat ? ' Материал: ' + E(mat) + '.' : ''} Деталей: ${n}.`;
 }
+// Шапка КП: логотип и контакты мастерской.
+const kpHead = o => { const c = o.company || {}, t = [c.name, c.phone].filter(Boolean);
+  return catalog.logo || t.length ? `<div class="kph">${catalog.logo ? `<img src="${E(catalog.logo)}" alt="">` : '<span></span>'}<div>${t.map((x, i) => i || t.length === 1 && !c.name ? E(x) : `<b>${E(x)}</b>`).join('<br>')}</div></div>` : ''; };
+/** КП «под ключ»: 3D, цена или три комплектации, что входит, условия. Размеров и цен по модулям нет. */
+function keyBlocks(o, e) {
+  const c = o.company, of = Core.offerOf(o), cust = o.customer, matName = id => (o.materials.find(m => m.id === id) || {}).name || '';
+  const names = q => { const u = k => [...new Set(q.products.filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
+  const pay = total => of.prepay ? Math.round(total * of.prepay / 100) : 0;
+  const li = (a, cls = 'yes') => `<div class="kpl ${cls}">${a.map(t => `<span>${E(t)}</span>`).join('')}</div>`;
+  // С одной ценой КП помещается на один лист, поэтому картинка ниже.
+  const ih = of.tiers.length ? 400 : 300, img = o.products.length ? shot(o, 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  const out = [`${kpHead(o)}<h1>Мебель под ключ</h1><p>Предложение № ${E(o.number)} от ${E(o.date ? fdate(o.date) : '')}${cust.name ? `<br><b>Для кого:</b> ${E(cust.name)}` : ''}${cust.address ? `<br><b>Адрес:</b> ${E(cust.address)}` : ''}</p>${img ? `<img src="${img}" alt="" style="width:694px;height:${ih}px;display:block;border-radius:8px">` : ''}`];
+  if (of.tiers.length) out.push(`<h2>Три комплектации на выбор</h2><div class="kpt">${of.tiers.map(t => { const q = Core.tierOrder(o, t), x = Core.estimate(q), [f, b] = names(q), g = missingInPrice(x);
+    return `<div><img src="${shot(q, 218, 150, false, { yaw: -0.5, pitch: 0.3, zoom: 1.15 })}" alt=""><b>${E(t.name)}</b><strong>${g.length ? 'цена уточняется' : rub(x.total)}</strong>${!g.length && pay(x.total) ? `<i>предоплата ${rub(pay(x.total))}</i>` : ''}${f ? `<p>Фасады: ${E(f)}</p>` : ''}${b ? `<p>Корпус: ${E(b)}</p>` : ''}${t.note ? `<p>${E(t.note)}</p>` : ''}</div>`; }).join('')}</div>`);
+  else { const [f, b] = names(o); out.push(`<div class="kpp"><div><span>Цена под ключ</span><strong>${rub(e.total)}</strong></div>${f || b ? `<p>${f ? `Фасады: ${E(f)}` : ''}${f && b ? '<br>' : ''}${b ? `Корпус: ${E(b)}` : ''}</p>` : ''}</div>`); }
+  if (of.inc.length) out.push(`<h2>Что входит в цену</h2>${li(of.inc.map(x => x.t))}`);
+  // Состав без размеров: одинаковые названия складываются.
+  const set = new Map(); o.products.filter(p => !Core.isFree(p)).forEach(p => { const n = p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name; set.set(n, (set.get(n) || 0) + (+p.quantity || 1)); });
+  const kit = e.kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => k.name), has = [...set].map(([n, q]) => q > 1 ? `${n}, ${q} шт.` : n).concat(kit);
+  if (has.length) out.push(`<h2>Что вы получаете</h2>${li(has, 'dot')}`);
+  const notIn = e.kitchen.filter(k => k.off).map(k => k.name.toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => q.name.toLowerCase()))], of.tiers.length ? [] : missingInPrice(e));
+  if (notIn.length) out.push(`<p><b>В цену не входит:</b> ${E([...new Set(notIn)].join(', '))}.</p>`);
+  const p = pay(e.total), one = !of.tiers.length, term = +o.schedule.termDays || 0;
+  const rows = [term && ['Срок', `${term} рабочих дней ${of.prepay ? 'после предоплаты' : 'после замера'}`], p && ['Предоплата', one ? `${num(of.prepay)} %, ${rub(p)}` : `${num(of.prepay)} % от выбранной комплектации`], p && of.prepay < 100 && ['Остаток', one ? rub(e.total - p) : `${num(100 - of.prepay)} %`],
+    of.warranty && ['Гарантия', `${num(of.warranty)} мес.`], ['Цена действует', `${E(c.note || 14)} дней от даты предложения`]].filter(Boolean);
+  out.push(`<h2>Условия</h2><table><tbody>${rows.map(([a, b]) => `<tr><td style="width:180px;color:#555">${a}</td><td><b>${b}</b></td></tr>`).join('')}</tbody></table><p style="color:#555">Цвета на картинке условные, образцы материалов покажем при встрече.</p>`);
+  return out;
+}
 function clientBlocks(o, e) {
   const c = o.company || {};
+  if (Core.offerOf(o).mode === 'key') return keyBlocks(o, e);
   const mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
-  const out = [`<h1>Коммерческое предложение № ${E(o.number)}</h1>
-    <p>${E(c.name || '')}${c.phone ? ' · ' + E(c.phone) : ''}</p>
+  const out = [`${kpHead(o)}<h1>Коммерческое предложение № ${E(o.number)}</h1>
     <p><b>Клиент:</b> ${E(o.customer.name || '—')}${o.customer.phone ? ', ' + E(o.customer.phone) : ''}<br><b>Адрес:</b> ${E(o.customer.address || '—')}<br><b>Дата:</b> ${E(o.date)}</p>`];
   // Общий вид в 3D и чертёж стены с размерами — то, что клиент понимает сразу.
   const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
@@ -3351,6 +3425,23 @@ function prodBlocks(o, e) {
   }));
   return out.concat(asm, surveyBlocks(o, hits));
 }
+
+// Логотип мастерской: уменьшается и хранится в справочнике один раз для всех заказов.
+const lgf = document.createElement('input'); lgf.type = 'file'; lgf.accept = 'image/*'; lgf.id = 'logof'; lgf.className = 'hide';
+document.body.appendChild(lgf);
+lgf.onchange = () => {
+  const f = lgf.files[0]; lgf.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Не получилось открыть картинку. Подойдёт PNG или JPG'); };
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    const iw = im.naturalWidth || 480, ih = im.naturalHeight || 200, c = document.createElement('canvas'); let k = Math.min(1, 480 / iw, 200 / ih), data;
+    // PNG сохраняет прозрачный фон; тяжёлую картинку уменьшаем дальше, чтобы справочник оставался лёгким.
+    do { c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); data = c.toDataURL('image/png'); k *= 0.8; } while (data.length > 90000 && c.width > 120);
+    catalog.logo = data; saveCatalog(); render(); toast('Логотип добавлен, он появится в КП');
+  };
+  im.src = url;
+};
 
 // импорт файла заказа
 const imp = document.createElement('input'); imp.type = 'file'; imp.accept = '.json,application/json'; imp.id = 'imp'; imp.className = 'hide';
