@@ -1523,21 +1523,52 @@ function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerH
 // Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
 const thumbCache = new Map(); let thumbCv = null;
 // Снимок 3D в картинку: каталог (без комнаты) и КП клиенту (с полом и стенами).
-function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type = 'image/png') {
+function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type = 'image/png', dimOpt = null) {
   if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(thumbCv); }
   thumbCv.style.cssText = `position:fixed;left:-4000px;top:0;width:${w}px;height:${h}px`;
   try {
     const sc = Core.scene(ord, room ? {} : { noRoom: true });
     const boxes = sc.items.concat(sc.decor).filter(b => room || (b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && !(b.role === 'shadow' && b.dy > 2)));
-    const was = showEdges; showEdges = false; draw3d(thumbCv, boxes, v); showEdges = was;
+    const was = showEdges; showEdges = false;
+    if (dimOpt) {
+      // Карточка каталога: схематичные размеры (высота, ширина, глубина) и масштаб, при котором модель с размерами целиком влезает в картинку.
+      const dims = catDims(sc.items, dimOpt.labels);
+      const f = draw3d(thumbCv, boxes, { ...v, zoom: 1 }, null, dims);
+      if (f && f.tf) {
+        const pts = dims.flatMap(d => [d.a, d.b]).map(P => f.tf(...P));
+        const xs = pts.map(P => P[0]), ys = pts.map(P => P[1]), pad = 34;
+        const k = Math.min((w - 2 * pad) / Math.max(1, Math.max(...xs) - Math.min(...xs)), (h - 2 * pad) / Math.max(1, Math.max(...ys) - Math.min(...ys)));
+        draw3d(thumbCv, boxes, { ...v, zoom: Math.min(1.6, k) }, null, dims);
+      }
+    } else draw3d(thumbCv, boxes, v);
+    showEdges = was;
     if (type === 'image/jpeg') { const c2 = document.createElement('canvas'); c2.width = thumbCv.width; c2.height = thumbCv.height; const g = c2.getContext('2d'); g.fillStyle = '#f6efe4'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(thumbCv, 0, 0); return c2.toDataURL(type, 0.9); }
     return thumbCv.toDataURL(type);
   } catch (e) { return ''; }
 }
-function thumbOf(key, ord) {
-  if (thumbCache.has(key)) return thumbCache.get(key);
-  const url = shot(ord, 360, 250, false); thumbCache.set(key, url); return url;
+// Три размерные линии вокруг модели: ширина по низу фасада, высота по левому переднему ребру, глубина по правому боку.
+// labels — размеры из параметров модуля (корпус без выступа фасадов); без них подписи берутся из габарита модели.
+function catDims(items, labels) {
+  const c = items.filter(b => b.partId); if (!c.length) return [];
+  const x0 = Math.min(...c.map(b => b.x)), x1 = Math.max(...c.map(b => b.x + b.dx)), y0 = Math.min(...c.map(b => b.y)), y1 = Math.max(...c.map(b => b.y + b.dy));
+  const z0 = Math.min(...c.map(b => b.z)), z1 = Math.max(...c.map(b => b.z + b.dz)), off = Math.max(x1 - x0, y1 - y0, z1 - z0) * 0.07;
+  const L = labels || { w: x1 - x0, h: y1 - y0, d: z1 - z0 };
+  // Глубина — по верхнему правому ребру, чтобы подпись не сталкивалась с шириной внизу.
+  const dims = [{ a: [x0, y0, z1 + off * 1.4], b: [x1, y0, z1 + off * 1.4], label: L.w }, { a: [x0 - off * 1.6, y0, z1], b: [x0 - off * 1.6, y1, z1], label: L.h }, { a: [x1 + off, y1, z0], b: [x1 + off, y1, z1], label: L.d }];
+  dims.font = '700 21px Inter, system-ui, sans-serif'; return dims;
 }
+function thumbOf(key, ord, labels) {
+  if (thumbCache.has(key)) return thumbCache.get(key);
+  const url = shot(ord, 360, 250, false, undefined, 'image/png', { labels }); thumbCache.set(key, url); return url;
+}
+// Габарит пресета так, как он встанет в заказ (высота и глубина тумб и верхних — из окна «Стена»).
+const presetDims = (o, i) => { const q = presetOrder(o, i).products[0].params; return { w: +q.width, h: +q.height, d: +q.depth }; };
+// Габарит набора: ширина и высота по модели, глубина — самая глубокая из корпусов (без выступа фасадов).
+const setDims = ord => { const it = Core.scene(ord, { noRoom: true }).items.filter(b => b.partId); if (!it.length) return null;
+  const ext = (a, d) => Math.max(...it.map(b => b[a] + b[d])) - Math.min(...it.map(b => b[a]));
+  const dp = Math.max(0, ...ord.products.map(p => +((p.source === 'template' ? p.params : p.fromParams) || {}).depth || 0));
+  return { w: ext('x', 'dx'), h: ext('y', 'dy'), d: dp || ext('z', 'dz') }; };
+const dimTxt = L => `${Math.round(L.h)} × ${Math.round(L.w)} × ${Math.round(L.d)}`;
 function presetOrder(o, i) {
   const [t, k, pr] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
   Object.assign(p.params, pr); p.name = t;
@@ -1550,8 +1581,8 @@ function vAdd(o) {
   const ck = o.materials.map(m => m.color).join(), L = o.layout;
   const wallChips = L.corner ? `<span class="fl" style="margin-top:10px">На какую стену</span><div class="chips">${[1, 2].map(n => `<button data-a="addWall:${n}" aria-pressed="${addWall === n}">Стена ${n}</button>`).join('')}</div>` : '';
   if (!libG) {
-    const cards = [['mods', 'Отдельные модули', PRESETS.length + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1))]]
-      .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', thumbOf(`set:${gi}:0:${ck}`, setOrder(o, g.items[0]))]));
+    const cards = [['mods', 'Отдельные модули', PRESETS.length + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1), presetDims(o, 1))]]
+      .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', (so => thumbOf(`set:${gi}:0:${ck}`, so, setDims(so)))(setOrder(o, g.items[0]))]));
     return `<p class="mute" style="margin:12px 0 10px">Выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
       <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${libImg(img, t)}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
       <button class="lc" data-a="libG:own"><span class="noimg own">${ic('edit')}</span><b>Своё изделие</b><small>нестандарт: по размерам или деталями</small></button></div>`;
@@ -1563,9 +1594,9 @@ function vAdd(o) {
     <button class="lc" data-a="addCustom"><span class="noimg own">${ic('products')}</span><b>По размерам</b><small>Корпус любой ширины, высоты и глубины. Стойки, полки и штанги ставите на чертеже, двери и ящики числом.</small></button>
     <button class="lc" data-a="addManual"><span class="noimg own">${ic('list')}</span><b>Деталями</b><small>Любая конструкция: каждая деталь со своим размером, материалом, кромкой и положением.</small></button></div>
     <p class="mute">Пока рисуете, изделие видно на чертеже и в 3D. Вверху окна «Модуль» кнопки ✓ применить и ✕ отменить.</p>`;
-  if (libG === 'mods') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">Модуль встаёт следующим за предыдущим на этой стене. Высота и глубина берутся из окна «Стена».</p>
-    <div class="lib2">${PRESETS.map(([t, k, pr], i) => `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}`, presetOrder(o, i)), t)}<b>${E(t)}</b><small>${pr.width} мм</small></button>`).join('')}</div>`;
-  return crumb + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg(thumbOf(`set:${g}:${i}:${ck}`, setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small></button>`).join('')}</div>`;
+  if (libG === 'mods') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">Модуль встаёт следующим за предыдущим на этой стене. Размеры: высота × ширина × глубина, мм. Высота и глубина тумб и верхних берутся из окна «Стена».</p>
+    <div class="lib2">${PRESETS.map(([t, k, pr], i) => `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, presetOrder(o, i), presetDims(o, i)), t)}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
+  return crumb + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg((so => thumbOf(`set:${g}:${i}:${ck}`, so, setDims(so)))(setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small></button>`).join('')}</div>`;
 }
 function modCodes(o) {
   const codes = {}; let nb = 0, nu = 0;
@@ -2358,13 +2389,14 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
     g.restore();
   }
   // Размерные линии поверх модели.
-  g.strokeStyle = '#5a3d22'; g.fillStyle = '#5a3d22'; g.lineWidth = 1.2; g.font = '600 13px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const big = !!dims.font, fh = big ? 30 : 20;
+  g.strokeStyle = '#5a3d22'; g.fillStyle = '#5a3d22'; g.lineWidth = big ? 1.8 : 1.2; g.font = dims.font || '600 13px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const d of dims) {
     const A = tf(...d.a), B = tf(...d.b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), nx = -Math.sin(ang) * 6, ny = Math.cos(ang) * 6;
     g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]);
     [A, B].forEach(P => { g.moveTo(P[0] - nx, P[1] - ny); g.lineTo(P[0] + nx, P[1] + ny); }); g.stroke();
     const t = Math.round(d.label).toLocaleString('ru-RU'), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(t).width + 12;
-    g.fillStyle = 'rgba(255,250,243,.92)'; g.fillRect(mx - tw / 2, my - 10, tw, 20); g.fillStyle = '#5a3d22'; g.fillText(t, mx, my);
+    g.fillStyle = 'rgba(255,250,243,.92)'; g.fillRect(mx - tw / 2, my - fh / 2, tw, fh); g.fillStyle = '#5a3d22'; g.fillText(t, mx, my);
   }
   faces.tf = tf;
   return faces;
