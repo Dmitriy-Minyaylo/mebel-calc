@@ -412,6 +412,10 @@ test('цоколь тумб: в деталях, раскрое и цене', () 
   // Угол: цоколь второй стены доходит до первой.
   const c = kitchen({ layout: { ...Core.DEFAULT_LAYOUT, corner: true, wallLength: 2000, wall2Length: 2000 } }); c.products = [c.products[0], { ...c.products[1], wall: 2 }];
   assert.deepStrictEqual(Core.plinthParts(c).map(x => x.length), [800, 700]);
+  // Узкий зазор у угла под планку: цоколь и столешница его накрывают.
+  const m = () => Core.kitchenLines(c).find(k => k.key === 'countertop').auto; assert.strictEqual(m(), 1.4);
+  c.products[1] = { ...c.products[1], gapBefore: 50 };
+  assert.deepStrictEqual(Core.plinthParts(c).map(x => x.length), [800, 750]); assert.strictEqual(Math.round(m() * 100), 145);
 });
 
 test('полки и стойки: по центру и на равные части', () => {
@@ -460,4 +464,56 @@ test('выравнивание в изделии деталями', () => {
   assert.strictEqual(p.parts[post].pos.x, 492);
   assert.deepStrictEqual([p.parts[left].length, p.parts[right].length, p.parts[right].pos.x], [474, 474, 509]);
   assert.strictEqual(Core.alignKind(p.parts[at(/Дно/)]), ''); assert.strictEqual(Core.alignKind(p.parts[at(/Боковина/)]), '');
+});
+
+test('проверка перед распилом', () => {
+  const pr = (params, x = {}) => ({ id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, facadeEdgeID: 'e', ...params }, ...x });
+  const run = (p, x = {}) => Core.checkOrder(order({ products: [].concat(p), ...x })).filter(q => q.level !== 'price');
+  const has = (l, level, re) => assert.ok(l.some(q => q.level === level && re.test(q.text)), JSON.stringify(l));
+  const inner = (shelves, partitions = [], rods = []) => ({ inner: { shelves, partitions, rods } });
+  assert.deepStrictEqual(run(pr({})), []);
+  assert.deepStrictEqual(Core.checkOrder(order())[0].go, { panel: 'add' });
+  // Распил неверный: нет материала, больше листа, нулевой размер, удалённая кромка.
+  has(run(pr({ bodyMaterialID: 'нет' })), 'stop', /материал не выбран/);
+  has(run(pr({ height: 3000 })), 'stop', /Боковина» 3000 × 580 больше листа/);
+  has(run({ id: 'm', name: 'Р', source: 'manual', quantity: 1, hardware: [], parts: [{ id: 'd', name: 'Полка', role: 'other', length: 0, width: 300, quantity: 1, materialID: 'chip', edges: { l1: 'e' } }] }), 'stop', /не задан размер/);
+  const lost = run(pr({ bodyEdgeID: 'старая' })); has(lost, 'stop', /кромки уже нет/); assert.strictEqual(lost[0].go.productId, 'p'); assert.ok(lost[0].go.partId);
+  // Внутри модуля.
+  has(run(pr(inner([{ x: 500, y: 1000 }, { x: 500, y: 1008 }]))), 'warn', /полка на высоте 1000 и полка на высоте 1008 занимают одно место/);
+  has(run(pr({ drawers: 2, ...inner([{ x: 500, y: 300 }]) })), 'warn', /мешает ящикам: они занимают место до 438 мм/);
+  has(run(pr({ drawers: 2, ...inner([], [{ x: 500 }]) })), 'warn', /стойка в 500 мм от левого края мешает ящикам/);
+  has(run(pr({ depth: 250, drawers: 2, shelves: 0 })), 'warn', /мала для ящика/);
+  has(run(pr({ depth: 400, ...inner([], [], [{ x: 500, y: 1700 }]) })), 'warn', /плечики/);
+  // Петля: после сдвига по подсказке замечание уходит.
+  const hinge = y => run(pr(inner([{ x: 500, y }]))).find(q => /петлю/.test(q.text)), h = hinge(1130); assert.ok(h);
+  const [, by, dir] = h.text.match(/на (\d+) мм (ниже|выше)/); assert.ok(!hinge(1130 + (dir === 'выше' ? +by : -by)));
+  // Кромка: ни одной стороны — замечание, у купе профиль; больше двух видов — предел файла Viyar.
+  has(run(pr({ facadeEdgeID: null })), 'warn', /без кромки дверь$/);
+  assert.deepStrictEqual(run(pr({ facadeEdgeID: null, doorType: 'sliding' })), []);
+  // Цена и вырезы не считаются ошибками распила.
+  assert.strictEqual(Core.checkOrder(order({ products: [pr({})] })).filter(q => q.level === 'price').length, 1);
+  const pt = run(pr({}), { layout: { ...Core.DEFAULT_LAYOUT, points: [{ id: 't', kind: 'power', x: 500, y: 1500, w: 80, h: 80 }] } });
+  assert.ok(pt.length && pt.every(q => q.level === 'note'), JSON.stringify(pt));
+});
+
+test('двери и ящики в углу: что они заденут', () => {
+  const m = (id, kind, params, x = {}) => ({ id, name: id, source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, kind, height: 720, depth: 300, shelves: 1, doors: 1, ...params }, ...x });
+  const L = { ...Core.DEFAULT_LAYOUT, corner: true, wallLength: 2800, wall2Length: 1800 };
+  const run = (products, lay = {}) => Core.openingClashes(order({ layout: { ...L, ...lay }, products }));
+  const A = x => m('а', 'wallCabinet', { width: 650, blind: 350, ...x }), B = x => m('б', 'wallCabinet', { width: 800, doors: 2 }, { wall: 2, ...x });
+  // Глухая часть 300 при глубине 300: дверь закрыта фасадом второй стены; по подсказкам замечания уходят.
+  const bad = run([A({ blind: 300 }), B()]);
+  assert.deepStrictEqual(bad.map(q => q.type), ['block', 'block', 'pair']);
+  assert.match(bad[0].text, /^«а» \(В1\): дверь не откроется до конца, упрётся в «б» \(В2\) — сделайте глухую часть \d+ мм$/);
+  const blind = +bad[0].text.match(/часть (\d+)/)[1], gap = +bad[1].text.match(/перед» (\d+)/)[1];
+  const good = run([A({ blind }), B({ gapBefore: gap })]);
+  assert.deepStrictEqual(good.map(q => [q.type, q.productIds]), [['pair', ['а', 'б']]]);
+  // Угол справа — то же самое зеркально.
+  assert.deepStrictEqual(run([A({ blind: 300, blindSide: 'right' }), B()], { start: 'right' }).map(q => q.type), ['block', 'block', 'pair']);
+  // Прямая стена, купе и модули на разной высоте друг другу не мешают.
+  assert.deepStrictEqual(run([A(), B()], { corner: false }), []);
+  assert.deepStrictEqual(run([A(), m('т', 'baseCabinet', { width: 600, depth: 560, doors: 0, drawers: 3 }, { wall: 2 })]), []);
+  // В проверке: «упрётся» нужно решить до распила, «по очереди» — только знать.
+  const lv = Core.checkOrder(order({ layout: L, products: [A({ blind: 300, facadeEdgeID: 'e' }), B()] })).filter(q => /заден|упр/.test(q.text)).map(q => q.level);
+  assert.deepStrictEqual(lv, ['warn', 'warn', 'use']);
 });
