@@ -208,7 +208,8 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .pwarn{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 200px);background:#fbe9e4;color:#8f2f20;border:1.5px solid #e7b3a8;border-radius:16px;padding:8px 12px;font-size:13.5px;text-align:left;min-height:44px}
 .ws .center{position:relative}
 .krow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(48px,76px) minmax(60px,92px);gap:8px;align-items:end;max-width:460px;padding:6px 0;border-bottom:1px solid var(--line)}.krow>span{align-self:center;font-weight:600}.krow label{font-size:12px;min-width:0}.krow input:not([type=checkbox]){min-height:36px;padding:5px 8px;font-size:14px;margin-top:3px;width:100%}.krow input:disabled{opacity:.45}.krow .kc{position:relative;cursor:pointer;min-width:max-content}.kc input{position:absolute;opacity:0;width:1px;height:1px}.kc span{display:flex;align-items:center;height:36px;padding:0 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--zone);color:var(--ink);font-size:13px;white-space:nowrap}.kc input:checked+span{border-color:var(--ok);background:#eef5e9}.kc input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}@media(max-width:600px){.krow{grid-template-columns:auto 1fr 1fr}.krow>span{grid-column:1/-1}}
-.szw{border:1px solid #e7b3a8;background:#fdf2ef;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px;display:grid;gap:4px}
+.szw{border:1px solid #e7b3a8;background:#fdf2ef;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.35;display:grid;gap:8px}
+.szw>div{display:flex;gap:8px;align-items:center;color:#8f2f20}.szw>div.l-use{color:#7a5a12}.szw span{flex:1}.szw button{flex:none;min-height:34px;padding:2px 10px;font-size:12.5px}
 input.pr:placeholder-shown{border-color:#c8402c!important;background:#fbdcd5!important;box-shadow:inset 0 0 0 1px #c8402c}input.pr::placeholder{color:#b3261e;opacity:1;font-weight:800;font-size:17px;text-align:center}.nopr{display:inline-block;padding:2px 9px;border-radius:9px;background:#c8402c;color:#fff;font-weight:700;white-space:nowrap}
 .gapcard{border-color:#e7b3a8;background:#fdf2ef}.gapcard b{color:#8f2f20;font-size:16px}
 .bk .bar button{display:flex;align-items:center;gap:6px}.bk .bar svg{width:18px;height:18px}
@@ -324,7 +325,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .rail button{position:relative}.rail button em{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c8402c;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
 .stchk{border:0;background:none;padding:0 0 0 4px;min-height:0;color:var(--warn);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .chksum{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#fbe9e4;color:#8f2f20}.chksum.fine{background:#e6f2e6;color:#2f6b3f}.chksum+h3{margin-top:16px}.pb>.chk+h3{margin-top:18px}.chksum svg{width:26px;height:26px;flex:none}.chksum b{display:block;font-size:17px}.chksum .mute{display:block;font-size:13px;margin-top:2px}
-.chk{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;border:1px solid var(--line);border-left:5px solid #d99a3d;border-radius:12px;background:var(--zone);padding:4px}.chk.l-stop{border-left-color:#c8402c}.chk.l-price{border-left-color:#b07a45}.chk.l-note{border-left-color:#9aa3ab}
+.chk{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;border:1px solid var(--line);border-left:5px solid #d99a3d;border-radius:12px;background:var(--zone);padding:4px}.chk.l-stop{border-left-color:#c8402c}.chk.l-use{border-left-color:#d8c06a}.chk.l-price{border-left-color:#b07a45}.chk.l-note{border-left-color:#9aa3ab}
 .chk .go{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font-size:14px;line-height:1.35;display:flex;flex-direction:column;gap:3px;font-weight:400}.chk .go i,.chkln i{font-style:normal;color:var(--acc);font-weight:600;font-size:13px}
 .chk .okb{align-self:center;flex:none;min-height:40px;padding:4px 12px;font-size:13px}.chkok summary{cursor:pointer;padding:10px 0;font-weight:600}
 .chkln{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0;background:#fbe9e4;border-color:#e7b3a8;color:#8f2f20;border-radius:14px;text-align:left;font-size:14px}.chkln span{flex:1}.chkln svg{width:20px;height:20px;flex:none}
@@ -1140,14 +1141,14 @@ function kitchenCard(o, e) {
 }
 // ---------- проверка перед распилом ----------
 // Замечания заказа; принятые мастером хранятся текстом: изменится размер — замечание появится снова.
-function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).map(q => ({ ...q, ok: q.level === 'warn' && ok.has(q.text) })); }
+function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).map(q => ({ ...q, ok: (q.level === 'warn' || q.level === 'use') && ok.has(q.text) })); }
 const openIssues = (o, e) => checkList(o, e).filter(q => !q.ok && (q.level === 'stop' || q.level === 'warn'));
 const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d >= 2 && d <= 4 && (h < 10 || h >= 20) ? b : c; };
 const nIssues = n => `${n} ${plural(n, 'замечание', 'замечания', 'замечаний')}`;
-const CHECKS = [['stop', 'Распил выйдет неверным', 'Исправьте до отправки файла'], ['warn', 'Проверьте', 'Если так и задумано, нажмите «Так и надо»'], ['price', 'Цена', 'На распил не влияет, но итог занижен'], ['note', 'Вырезы под выводы', 'Они есть в PDF для производства, в файл Viyar не входят']];
+const CHECKS = [['stop', 'Распил выйдет неверным', 'Исправьте до отправки файла'], ['warn', 'Проверьте', 'Если так и задумано, нажмите «Так и надо»'], ['use', 'Открываются по очереди', 'В углу так бывает почти всегда. На распил не влияет'], ['price', 'Цена', 'На распил не влияет, но итог занижен'], ['note', 'Вырезы под выводы', 'Они есть в PDF для производства, в файл Viyar не входят']];
 function vCheck(o) {
   const L = checkList(o, est), open = L.filter(q => !q.ok && (q.level === 'stop' || q.level === 'warn')).length, done = L.filter(q => q.ok);
-  const row = q => `<div class="chk l-${q.level}"><button class="go" data-a="checkGo:${L.indexOf(q)}"><span>${E(q.text)}</span><i>${q.level === 'note' ? 'Открыть' : 'Исправить'} →</i></button>${q.level === 'warn' ? `<button class="okb" data-a="checkOk:${L.indexOf(q)}">${q.ok ? 'Вернуть' : 'Так и надо'}</button>` : ''}</div>`;
+  const row = q => `<div class="chk l-${q.level}"><button class="go" data-a="checkGo:${L.indexOf(q)}"><span>${E(q.text)}</span><i>${q.level === 'note' || q.level === 'use' ? 'Открыть' : 'Исправить'} →</i></button>${q.level === 'warn' || q.level === 'use' ? `<button class="okb" data-a="checkOk:${L.indexOf(q)}">${q.ok ? 'Вернуть' : 'Так и надо'}</button>` : ''}</div>`;
   return `<div class="chksum ${open ? '' : 'fine'}" role="status">${ic(open ? 'warnI' : 'ok')}<div><b>${open ? nIssues(open) + ' до распила' : 'Можно отправлять в распил'}</b>${open ? '' : '<span class="mute">Проверены материалы и размер листа, размеры деталей, двери и петли, полки, ящики, кромка, расстановка по стенам и выводы.</span>'}</div></div>
     ${CHECKS.map(([k, t, d]) => { const r = L.filter(q => q.level === k && !q.ok); return r.length ? `<h3>${t}: ${r.length}</h3><p class="mute" style="margin:0 0 6px">${d}</p>${r.map(row).join('')}` : ''; }).join('')}
     ${done.length ? `<details class="chkok"><summary>Принято вами: ${done.length}</summary>${done.map(row).join('')}</details>` : ''}
@@ -1160,7 +1161,9 @@ function checkBadge(o) {
   if (s) { s.classList.toggle('hide', !n); s.textContent = `· ${nIssues(n)} до распила`; }
 }
 function refreshCheck(o) {
-  checkBadge(o); if (tab !== 'check') return;
+  checkBadge(o);
+  const mw = $('#mwarn'), mp = mw && o.products.find(x => x.id === selProd); if (mp) mw.innerHTML = modWarn(o, mp);
+  if (tab !== 'check') return;
   const pb = document.querySelector('#lpop .pb'); if (pb) { const y = pb.scrollTop; pb.innerHTML = vCheck(o); pb.scrollTop = y; }
 }
 // Перед файлами на распил: если замечания не разобраны, сначала показываем их.
@@ -1472,12 +1475,12 @@ const SETS = [
   { k: 'kitchen', t: 'Кухни', items: [
     { n: 'Прямая 2,4 м', d: 'мойка, ящики, 3 верхних', L: { wallLength: 2400 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['w', 800], ['w', 800], ['w', 800]] },
     { n: 'Прямая 3 м с пеналом', d: 'пенал под технику в конце ряда', L: { wallLength: 3000 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
-    { n: 'Угловая 2,8 × 1,8 м', d: 'угловая тумба с глухой частью', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 600], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['b', 600, { wall: 2 }], ['w', 800, { wall: 2 }], ['w', 700, { wall: 2 }]] },
-    { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 600], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['p', 600, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2 }]] },
+    { n: 'Угловая 2,8 × 1,8 м', d: 'угловая тумба с глухой частью', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['b', 550, { wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }], ['w', 650, { wall: 2 }]] },
+    { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['p', 550, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }]] },
     { n: 'Мини-кухня 1,8 м', d: 'для студии или дачи', L: { wallLength: 1800 }, m: [['b', 600, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600], ['w', 600], ['w', 600], ['w', 600]] },
     { n: 'Без верхних, 3 м', d: 'только тумбы и фартук', L: { wallLength: 3000 }, m: [['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600, { drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }]] },
     { n: 'С двумя пеналами, 3,6 м', d: 'встроенная техника в пеналах', L: { wallLength: 3600 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
-    { n: 'Угловая 3,2 × 2,4 м', d: 'большая Г-образная', L: { corner: true, wallLength: 3200, wall2Length: 2400 }, m: [['b', 1000, { doors: 1, blind: 550 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['w', 600, { doors: 1, blind: 300 }], ['w', 800], ['w', 800], ['w', 800], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2 }], ['b', 600, { wall: 2 }], ['b', 600, { doors: 1, wall: 2 }], ['w', 800, { wall: 2 }], ['w', 800, { wall: 2 }], ['w', 500, { doors: 1, wall: 2 }]] }
+    { n: 'Угловая 3,2 × 2,4 м', d: 'большая Г-образная', L: { corner: true, wallLength: 3200, wall2Length: 2400 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 750], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['b', 600, { wall: 2 }], ['b', 550, { doors: 1, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }], ['w', 800, { wall: 2 }], ['w', 450, { doors: 1, wall: 2 }]] }
   ] },
   { k: 'kupe', t: 'Шкафы-купе', items: [
     { n: 'Купе 1500, 2 двери', d: 'штанга и полки', L: { wallLength: 1500, noTop: true }, m: [['k', 1500, { doors: 2, inner: KU(1500, 2400, [734], [[1100, 400], [1100, 750], [1100, 1100], [1100, 1450], [300, 2000], [1100, 2000]], [[300, 1850]]) }]] },
@@ -1516,7 +1519,7 @@ const SETS = [
     { n: 'Шкафы по бокам', d: 'шкаф + тумба + шкаф', L: { wallLength: 2400, noTop: true }, m: [['p', 600, { doors: 1, depth: 450 }], ['b', 600, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { height: 500, depth: 450, drawers: 2, doors: 0, shelves: 0 }], ['p', 600, { doors: 1, depth: 450 }]] },
     { n: 'Минимализм', d: 'тумба 1600 с ящиками', L: { wallLength: 1600, noTop: true }, m: [['b', 800, { height: 400, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 800, { height: 400, depth: 400, drawers: 2, doors: 0, shelves: 0 }]] },
     { n: 'Тумба и два пенала', d: '400 + 1200 + 400', L: { wallLength: 2000, noTop: true }, m: [['p', 400, { doors: 1, depth: 400, height: 1800 }], ['b', 600, { height: 450, depth: 400 }], ['b', 600, { height: 450, depth: 400 }], ['p', 400, { doors: 1, depth: 400, height: 1800 }]] },
-    { n: 'Угловая ТВ-зона', d: 'тумбы на двух стенах', L: { corner: true, wallLength: 1800, wall2Length: 1400, noTop: true, baseDepth: 400 }, m: [['b', 600, { height: 450, depth: 400 }], ['b', 600, { height: 450, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { height: 450, depth: 400 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2 }]] }
+    { n: 'Угловая ТВ-зона', d: 'тумбы на двух стенах', L: { corner: true, wallLength: 1800, wall2Length: 1400, noTop: true, baseDepth: 400 }, m: [['b', 900, { height: 450, depth: 400, doors: 1, blind: 460 }], ['b', 900, { height: 450, depth: 400, drawers: 2, doors: 0, shelves: 0 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2, gapBefore: 50 }], ['b', 400, { height: 450, depth: 400, doors: 1, wall: 2 }]] }
   ] },
   { k: 'komod', t: 'Комоды и тумбы', items: [
     { n: 'Комод 800, 4 ящика', d: 'высота 900', L: { wallLength: 800, noTop: true }, m: [['b', 800, { height: 900, depth: 450, drawers: 4, doors: 0, shelves: 0 }]] },
@@ -1567,8 +1570,8 @@ const PRESETS = [
   ['Тумба, 3 ящика', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 }],
   ['Верхний, 2 двери', 'wallCabinet', { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }],
   ['Верхний, 1 дверь', 'wallCabinet', { width: 400, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0 }],
-  ['Угловая тумба, глухой угол', 'baseCabinet', { width: 1000, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0, blind: 550 }],
-  ['Угловой верхний, глухой угол', 'wallCabinet', { width: 600, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0, blind: 300 }]
+  ['Угловая тумба, глухой угол', 'baseCabinet', { width: 1000, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0, blind: 620 }],
+  ['Угловой верхний, глухой угол', 'wallCabinet', { width: 650, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0, blind: 350 }]
 ];
 function presetIcon(kind, pr) {
   const W = pr.width, H = pr.height, s = 44 / Math.max(W, H), w = W * s, h = H * s, x = (40 - w) / 2, y = (48 - h) / 2;
@@ -1770,11 +1773,7 @@ function vAdd(o) {
     <div class="lib2">${PRESETS.map(([t, k, pr], i) => `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, presetOrder(o, i), presetDims(o, i)), t)}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
   return crumb + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg((so => thumbOf(`set:${g}:${i}:${ck}`, so, setDims(so)))(setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small></button>`).join('')}</div>`;
 }
-function modCodes(o) {
-  const codes = {}; let nb = 0, nu = 0;
-  o.products.forEach(p => { codes[p.id] = Core.kindOf(p) === 'wallCabinet' ? 'В' + (++nu) : 'Н' + (++nb); });
-  return codes;
-}
+const modCodes = o => Core.modCodes(o);
 function vList(o) {
   if (!o.products.length) return '<p class="mute">Пока пусто.</p><div class="bar"><button class="pri" data-a="addEnd">+ Добавить модуль</button></div>';
   const codes = modCodes(o);
@@ -1784,11 +1783,17 @@ function vList(o) {
     <div class="bar"><button class="pri" data-a="addEnd">${ic('plus')} Добавить модуль</button></div>
     <p class="mute">Н — нижние и шкафы на полу, В — верхние${o.layout.corner ? ', ²— на стене 2' : ''}. Порядок в списке = порядок от стартовой стены. Удалили лишнее — верните кнопкой ↶ вверху или Ctrl+Z.</p>`;
 }
+// Замечания этого модуля из «Проверки» — сразу под кнопками показа.
+function modWarn(o, p) {
+  const L = checkList(o, est), mine = L.filter(q => !q.ok && ['stop', 'warn', 'use'].includes(q.level) && ((q.productIds || [q.go && q.go.productId]).includes(p.id)));
+  const own = t => { const c = t.replace(/^«[^»]*»( \([НВ]\d+\))?: /, ''); return c[0].toUpperCase() + c.slice(1); };
+  return mine.length ? `<div class="szw" role="status">${mine.map(q => `<div class="l-${q.level}"><span>${E(own(q.text))}</span>${q.level !== 'stop' ? `<button data-a="checkOk:${L.indexOf(q)}">Так и надо</button>` : ''}</div>`).join('')}</div>` : '';
+}
 function vMod(o) {
   const i = o.products.findIndex(p => p.id === selProd);
   if (i < 0) return `<p class="mute" style="margin-top:0">Коснитесь модуля на чертеже или в 3D, либо выберите его в «Списке».</p>${o.products.length ? vList(o) : ''}`;
   const bar = draft && draft.id === o.products[i].id ? `<div class="draftbar"><span>Правки видны в 3D сразу</span><button class="sm" data-a="draftNo">${draft.snap ? 'Отменить правки' : 'Не добавлять'}</button></div>` : '';
-  return `${bar}${modTools(o.products[i])}${picked && picked.partId === partOpen ? '' : pickCard(o)}${vProduct(o, o.products[i], i)}`;
+  return `${bar}${modTools(o.products[i])}<div id="mwarn">${modWarn(o, o.products[i])}</div>${picked && picked.partId === partOpen ? '' : pickCard(o)}${vProduct(o, o.products[i], i)}`;
 }
 // Новый модуль встаёт в конец или сразу после выбранного (меню «⋯» → «Добавить модуль рядом»).
 function insertProd(o, p) { if (addAt != null && addAt <= o.products.length) o.products.splice(addAt, 0, p); else o.products.push(p); addAt = null; }
@@ -1983,8 +1988,7 @@ function vProduct(o, p, i) {
       ${p.parts.map((d, j) => manualPart(o, p, i, d, j)).join('')}
       <div class="bar"><button data-a="addPart:${i}">${ic('plus')} Деталь</button></div>${extraHw(o, p, i, true)}`;
   }
-  const ws = Core.sizeWarnings(p, o).map(w => w.replace(/^«.*?»: /, ''));
-  return `<section class="card">${head}${ws.length ? `<div class="szw" role="status">${ws.map(w => `<div class="warn">${E(w[0].toUpperCase() + w.slice(1))}</div>`).join('')}</div>` : ''}${body}</section>`;
+  return `<section class="card">${head}${body}</section>`;
 }
 
 // Деталь ручного изделия: строка «Боковина · 800 × 560 · 2 шт», по касанию раскрываются поля.
