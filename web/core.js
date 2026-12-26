@@ -843,6 +843,27 @@ const Core = (() => {
 
   const used = s => s.placements.reduce((a, p) => a + p.sizeX * p.sizeY, 0);
 
+  /** Погонные метры: длина ряда по всем стенам, как считают кухни и шкафы в цене за метр. */
+  function runMeters(order) {
+    if (order.rooms) return roomsOf(order).reduce((a, r) => a + runMeters(r), 0);
+    const L = layoutOf(order), walls = L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order];
+    return walls.reduce((a, w) => { const sc = sceneRow(w, { noRoom: true, noPoints: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
+  }
+  /** Цена для клиента. Три способа: наценка на себестоимость, цена погонного метра, закупка × число.
+   *  У метра и числа в цену входит всё, кроме монтажа: он прибавляется отдельно. Пока цифра не вписана, цена идёт по наценке (gap — чего не хватает).
+   *  goods — во сколько раз цена изделий больше их себестоимости, labor — монтаж в цене клиента. */
+  const PRICE_MODES = { markup: 'Наценка', meter: 'За метр', factor: 'Материал × число' };
+  function priceBy(order, { costPrice, buyCost, laborCost }) {
+    const q = order.price || {}, want = PRICE_MODES[q.mode] ? q.mode : 'markup', v = +q[want] || 0, k = 1 + (+order.markupPercent || 0) / 100;
+    const meters = want === 'meter' ? runMeters(order) : 0, mode = want !== 'markup' && v > 0 && (want !== 'meter' || meters > 0) ? want : 'markup';
+    const gap = mode === want ? '' : want === 'meter' ? 'цена погонного метра' : 'число для умножения';
+    if (mode === 'markup') return { want, mode, gap, meters, sum: costPrice * k, goods: k, labor: laborCost * k };
+    // Комплектация дороже или дешевле основной на разницу закупки с наценкой: метров в них поровну.
+    const tier = mode === 'meter' && order.tierBase != null ? (costPrice - order.tierBase) * k : 0;
+    const goods = Math.max(0, (mode === 'meter' ? v * meters + tier : buyCost * v)), own = costPrice - laborCost;
+    return { want, mode, gap, meters, sum: goods + laborCost, goods: own > 0 ? goods / own : 1, labor: laborCost };
+  }
+
   /** Смета: материалы, кромка, фурнитура, работа, наценка, итог. */
   function estimate(order) {
     const parts = allParts(order);
@@ -887,7 +908,7 @@ const Core = (() => {
     const discountPercent = Math.min(100, Math.max(0, +order.discountPercent || 0));
     const discountAmount = (materialsCost + edgesCost + hardwareCost) * discountPercent / 100;
     const costPrice = materialsCost + edgesCost + hardwareCost - discountAmount + kitchenCost + servicesCost + laborCost;
-    const markupAmount = costPrice * (+order.markupPercent || 0) / 100;
+    const buyCost = materialsCost + edgesCost + hardwareCost - discountAmount + kitchenCost, price = priceBy(order, { costPrice, buyCost, laborCost }), markupAmount = price.sum - costPrice;
     const warnings = [
       ...cut.missingMaterial.map(p => `Нет материала для детали «${p.name}»`),
       ...cut.unplaced.map(p => `Деталь «${p.name}» ${p.length}×${p.width} не помещается на лист`),
@@ -895,7 +916,7 @@ const Core = (() => {
       ...kitchen.filter(k => !k.off && !k.unitPrice).map(k => `Не указана цена: ${k.name}`)
     ];
     return { cutting: cut, parts, materials, edges: edgesOut, hardware, materialsCost, edgesCost, hardwareCost,
-      kitchen, kitchenCost, services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+      kitchen, kitchenCost, services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, buyCost, price, markupAmount, total: Math.round(price.sum), warnings };
   }
 
   /** Столешница, фартук, мойка и смеситель: то, что нарисовано над тумбами, должно быть и в цене.
@@ -1579,6 +1600,7 @@ const Core = (() => {
     }
     const gaps = [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
       ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
+    if (e.price.gap) gaps.push(e.price.gap);
     if (gaps.length) add('price', `Нет цены: ${gaps.join(', ')}`, { tab: 'est' });
     const fm = fineMissing(order);
     if (fm.length) put('fine', `Чистовой замер не снят${many ? ': ' + fm.map(r => r.room.name).join(', ') : ''}`, { panel: 'survey', ...(many ? { roomId: fm[0].room.id } : {}) });
@@ -1634,7 +1656,7 @@ const Core = (() => {
     const mix = list => (list || []).map(p => p.source === 'template' ? { ...p, params: { ...p.params, ...(f ? { facadeMaterialID: f } : {}), ...(b ? { bodyMaterialID: b } : {}) } } : { ...p, parts: (p.parts || []).map(swap) });
     const products = mix(order.products), rooms = order.rooms ? { rooms: order.rooms.map(r => r.products ? { ...r, products: mix(r.products) } : r) } : {};
     const extra = +tier.extra || 0;
-    return { ...order, ...rooms, products, services: (order.services || []).concat(extra > 0 ? [{ id: 'tier', name: tier.note || `Комплектация «${tier.name}»`, unit: 'order', price: extra }] : []) };
+    return { ...order, ...rooms, products, ...((order.price || {}).mode === 'meter' ? { tierBase: estimate(order).costPrice } : {}), services: (order.services || []).concat(extra > 0 ? [{ id: 'tier', name: tier.note || `Комплектация «${tier.name}»`, unit: 'order', price: extra }] : []) };
   }
   /** Обещано в КП, но в смете без цены: монтаж, доставка и другое. */
   function offerGaps(order, est) {
@@ -1718,7 +1740,7 @@ const Core = (() => {
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
-        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
+        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price ? { price: base.price } : {}),
         cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [] } };
     }
     if (prev) {
@@ -1868,7 +1890,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
