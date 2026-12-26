@@ -586,3 +586,41 @@ test('духовка: ниша, полка, панель снизу; детал�
   o.products[1].params.width = 600; o.products[2].params.width = 700; assert.ok(Core.applWarnings(o).some(q => /смещена от плиты на 300/.test(q.text)));
   o.layout.upperGap = 600; assert.ok(Core.applWarnings(o).some(q => q.level === 'warn' && /до вытяжки 600/.test(q.text)));
 });
+const noClash = (b, o) => {
+  // Доски корпуса и прибор не пересекаются, двери и панели не накладываются друг на друга.
+  const all = b.parts.flatMap(d => d.geo.map(g => ({ n: d.name, ...g }))), hit = (a, c) => ['x', 'y', 'z'].every(k => Math.min(a[k] + a['d' + k], c[k] + c['d' + k]) - Math.max(a[k], c[k]) > 0.5);
+  all.forEach((a, i) => all.slice(i + 1).forEach(c => assert.ok(!hit(a, c), `${a.n} / ${c.n}`)));
+  b.extras.filter(x => x.role === 'appl').forEach(x => all.forEach(a => assert.ok(!hit(a, x), `прибор / ${a.n}`)));
+};
+test('пенал с духовкой: ниша, двери или ящики снизу, стенка только у закрытых секций', () => {
+  const tall = { appl: 'ovenTall', width: 600, height: 2228, depth: 560, doors: 0, shelves: 1, shelvesUp: 2, plinthHeight: 100, ovenAt: 820 };
+  const o = applRow([['wardrobe', tall], ['wardrobe', { ...tall, drawers: 2 }]]), [a, d] = o.products.map(p => Core.buildTemplate(p.params, o, p.id));
+  noClash(a); noClash(d);
+  const nm = (b, r) => b.parts.filter(p => p.role === r).map(p => p.name);
+  assert.deepStrictEqual(nm(a, 'door'), ['Дверь нижняя', 'Дверь верхняя']); assert.deepStrictEqual(nm(d, 'door'), ['Дверь верхняя']);
+  assert.deepStrictEqual(nm(a, 'back'), ['Задняя стенка, низ', 'Задняя стенка, верх']);
+  const sh = a.parts.filter(p => /стационарная/.test(p.name)).map(p => p.geo[0]);
+  assert.strictEqual(sh[1].y - sh[0].y - sh[0].dy, 590); assert.strictEqual(sh[0].y + sh[0].dy, 820);
+  assert.strictEqual(a.parts.find(p => p.name === 'Полка').quantity, 3);
+  // Верх нижней двери вровень с фасадами тумб (цоколь 100 + 720 − 2), зазоры фасадов 3 мм.
+  const f = a.parts.filter(p => p.role === 'door').map(p => p.geo[0]); assert.ok(Math.abs(f[0].y + f[0].dy - 818) <= 1);
+  assert.strictEqual(a.hardware.find(h => h.kind === 'handle').quantity, 2); assert.strictEqual(d.hardware.find(h => h.kind === 'handle').quantity, 3);
+  assert.strictEqual(a.hardware.find(h => h.kind === 'hinge').quantity, 4); assert.strictEqual(d.hardware.find(h => h.kind === 'drawerSlides').quantity, 2);
+  assert.deepStrictEqual(Core.applWarnings(o), []); o.products.forEach(p => { assert.deepStrictEqual(Core.insideWarnings(p, o), []); assert.deepStrictEqual(Core.sizeWarnings(p, o), []); });
+  o.products[0].params.ovenAt = 1700; assert.match(Core.applWarnings(o)[0].text, /не помещается/);
+});
+test('пенал под встроенный холодильник: канал сзади, два фасада, петли по типу крепления', () => {
+  const q = { appl: 'fridgeIn', width: 600, height: 2228, depth: 560, doors: 0, plinthHeight: 100 }, o = applRow([['wardrobe', q], ['wardrobe', { ...q, slideDoors: true }], ['wardrobe', { ...q, height: 1980 }]]);
+  const [a, s, low] = o.products.map(p => Core.buildTemplate(p.params, o, p.id)); [a, s, low].forEach(b => noClash(b));
+  assert.deepStrictEqual(a.parts.filter(p => p.role === 'door').map(p => p.name), ['Фасад морозилки', 'Фасад холодильника', 'Дверь верхняя']);
+  assert.strictEqual(a.parts.filter(p => p.role === 'back').length, 0);
+  for (const r of ['bottom', 'top', 'shelf']) assert.strictEqual(a.parts.find(p => p.role === r).width, 510);
+  const shelf = a.parts.find(p => p.role === 'shelf').geo[0]; assert.strictEqual(shelf.y - 116, 1775);
+  // Плоские шарниры: петли только у верхней двери. Скользящее крепление: петли у всех.
+  assert.strictEqual(a.hardware.find(h => h.kind === 'hinge').quantity, 2); assert.ok(s.hardware.find(h => h.kind === 'hinge').quantity > 6);
+  // Без секции сверху верхний фасад закрывает пенал до верха.
+  const f = low.parts.filter(p => p.role === 'door'); assert.strictEqual(f.length, 2); assert.ok(1978 - f[1].geo[0].y - f[1].geo[0].dy < 1);
+  assert.deepStrictEqual(Core.applWarnings(o), []); o.products.forEach(p => { assert.deepStrictEqual(Core.insideWarnings(p, o), []); assert.deepStrictEqual(Core.sizeWarnings(p, o), []); });
+  assert.deepStrictEqual(Core.hingeSides({ ...q, kind: 'wardrobe', hinges: ['r'] }, 3), [false, false, false]);
+  o.products[0].params.height = 1800; assert.match(Core.applWarnings(o)[0].text, /ниша 1775 мм не помещается/);
+});

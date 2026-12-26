@@ -21,7 +21,15 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-heigh
 h2{font-size:21px;margin:22px 0 10px}h3{font-size:17px;margin:0 0 8px}
 button,input,select{font:inherit;color:inherit}
 input,select{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--zone2);width:100%}
-input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+/* Галочка рисуется сама: на Windows с тёмной темой системная выходит чёрной. */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:22px!important;height:22px;min-height:22px!important;margin:0;padding:0!important;border:1.5px solid #cdbda8;border-radius:7px;background:var(--zone) center/16px no-repeat;cursor:pointer}
+input[type=checkbox]:checked{border-color:var(--acc);background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fffaf3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E")}
+input[type=checkbox]:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+label.ck{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px!important;min-height:36px;font-size:14px!important;line-height:1.3;color:var(--ink);cursor:pointer}
+label.ck.ck.ck>input{margin:0!important}
+.full{grid-column:1/-1}.grid>.full{display:flex;flex-direction:column;align-items:stretch}.grid>.full>label.ck{flex:none}
+/* Начало новой строки формы: пары полей не сбиваются. */
+.gbr{grid-column:1/-1;height:0;margin-bottom:-8px}
 input[type=color]{padding:2px;width:54px}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
@@ -173,7 +181,6 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 /* Поля в ряду на одной линии: подпись сверху, поле прижато к низу, даже если подпись соседа в две строки. */
 .grid>label,.g4>label,.g6>label,.grid>div>label,.g6>div>label,.xyz>label{display:flex;flex-direction:column;gap:4px}
 .grid>label>input,.grid>label>select,.g4>label>input,.g6>label>input,.g6>label>select,.grid>div>label>input,.grid>div>label>select,.g6>div>label>input,.g6>div>label>select,.xyz>label>input{margin-top:auto!important}
-.grid label:has(>input[type=checkbox]),.g6 label:has(>input[type=checkbox]){flex-direction:row!important;align-items:center}.grid label>input[type=checkbox]{margin-top:0!important}
 .grid>div:has(>.stp,>label,>.fl),.g6>div:has(>.stp,>label,>.fl){display:flex;flex-direction:column}.grid>div>label,.g6>div>label{flex:1}.grid>div>.stp,.g6>div>.stp{margin-top:auto}
 .crow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-end;margin-bottom:8px}.crow>label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}.crow>label.grow{flex:1 1 120px}
 .crow input,.crow select{min-height:36px;padding:5px 8px;font-size:14px;margin-top:0!important}.crow input[type=color]{padding:2px;min-height:36px}.crow .rb{width:36px;height:36px;flex:none}.crow .rb svg{width:18px;height:18px}
@@ -225,7 +232,7 @@ input.pr:placeholder-shown{border-color:#c8402c!important;background:#fbdcd5!imp
 .lc b{font-size:14.5px;line-height:1.2;padding:0 4px}.lc small{color:var(--mute);font-size:12.5px;padding:0 4px;font-weight:400}
 .lc:hover{border-color:var(--acc)}
 .crumb{display:flex;align-items:center;gap:6px;margin:8px 0 6px}.crumb .ghost{display:flex;align-items:center;gap:2px;padding:4px 10px 4px 4px;min-height:36px}.crumb .ghost svg{width:18px;height:18px}.crumb b{font-size:16px}
-.draftbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 8px;padding:8px 14px;background:#fdf0e2;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--acc2)}
+.draftbar{position:sticky;top:-4px;z-index:2;display:flex;align-items:center;gap:8px;margin:-4px -14px 8px;padding:8px 14px;background:#fdf0e2;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--acc2)}
 .draftbar{padding:4px 14px!important}.draftbar span{flex:1}.draftbar .rb{width:46px;height:46px}.draftbar .ok{background:#4f7a3a;border-color:#4f7a3a;color:#fff}.draftbar .no{background:var(--zone);color:var(--warn)}
 .e label.all{font-weight:600;color:var(--acc)}.e .esvg{margin-left:auto}
 .ptab{width:100%;font-size:14px}.ptab th{font-size:12px}.ptab td{vertical-align:top;padding:6px 4px}.ptab .pn{display:block;font-weight:500}.ptab .pm{display:block;font-size:12.5px}.ptab .eg{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--acc)}.ptab .eg .esvg{flex:none}
@@ -248,7 +255,7 @@ input.pr:placeholder-shown{border-color:#c8402c!important;background:#fbdcd5!imp
 .hwr{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 38px;gap:6px;align-items:start;margin-bottom:8px}.hwr input,.hwr select{min-height:36px;padding:5px 8px;font-size:14px}.hwr .rb{width:38px;height:38px}.hwr .rb svg{width:18px;height:18px}
 .hwn{display:grid;gap:3px}.hwn select{min-height:30px;padding:2px 6px;font-size:12.5px;color:var(--mute)}
 .hwh{font-size:12px;color:var(--mute);margin-bottom:2px}
-.xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}.xyz .fl{grid-column:1/-1}.xyz label{font-size:12px}.xyz input{text-align:center}
+.xyz.xyz.xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}.xyz .fl{grid-column:1/-1}.xyz label{font-size:12px}.xyz input{text-align:center}
 input.bad{border-color:var(--warn);background:#fdf2ef}
 .hint{display:inline-grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:700;color:var(--acc);border:1.5px solid var(--line);margin-left:6px;vertical-align:middle}
 .hintx{background:var(--zone2);border-radius:14px;padding:8px 10px;margin:6px 0;font-size:13px}
@@ -291,6 +298,15 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 @media(max-width:600px){.cal{gap:2px}.cal .d{min-height:62px;padding:2px;border-radius:8px}.ev{font-size:10px;padding:0 2px}.stage-row{grid-template-columns:5.6em 140px auto auto;gap:6px}.stage-row .dn span{display:none}.stage-row .ev{font-size:12px;padding:4px 2px}}
 @media(min-width:900px){.proj{grid-template-columns:minmax(0,1fr) 400px;align-items:start}.proj .pstage{position:sticky;top:calc(var(--toph,92px) + 8px)}.proj canvas.c3,.planbox{height:min(calc(100dvh - var(--toph,92px) - 200px),680px)}}
 @media(max-width:600px){table{font-size:13px}.big{font-size:32px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.pick .pv svg{width:110px}}
+/* Ровные формы: заголовок не липнет к полям, кнопки выбора стоят на линии полей, второстепенные кнопки не выглядят сдвинутым текстом. */
+.pb h3{margin:18px 0 8px}.pb .card>h3:first-child{margin-top:0}.crow.mat>label:nth-child(2){flex-basis:86px!important}.pb>h3:first-child{margin-top:4px!important}
+.pb .grid>div>.chips{margin:4px 0 0}.pb .grid>div>.chips button{min-height:38px}
+.k-room .grid,.k-survey .grid{grid-template-columns:repeat(2,minmax(0,170px));gap:10px}
+.g6 .s4 .e2{margin-bottom:-8px}.profrow .ghost,.pb .bar>.ghost,.pb .card>.ghost{border-color:var(--line)}
+.pb .card>.ghost{margin-top:4px}
+.stage-row .tgb{display:grid;place-items:center}
+.crow.mat select{padding-left:7px;padding-right:18px;background-position:right 4px center}
+@media(max-width:600px){.crow.mat{gap:6px}#lpop .crow.mat>label.grow{flex:1 1 170px;max-width:none!important}#lpop .crow.mat>label.grow input{width:100%;min-width:0}#lpop .crow.mat>.del{order:1}.crow.mat>label:nth-child(n+3){order:2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
@@ -712,7 +728,7 @@ const sel = (path, label, o, opts) => {
   const v = getP(o, path) ?? '';
   return `<label>${E(label)}<select id="f-${E(path)}" data-b="${E(path)}" data-t="s">${opts.map(([val, t]) => `<option value="${E(val)}" ${String(val) === String(v) ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label>`;
 };
-const chk = (path, label, o) => `<label style="display:flex;gap:8px;align-items:center;min-height:44px;align-self:end"><input type="checkbox" id="f-${E(path)}" data-b="${E(path)}" data-t="b" ${getP(o, path) ? 'checked' : ''}>${E(label)}</label>`;
+const chk = (path, label, o) => `<label class="ck"><input type="checkbox" id="f-${E(path)}" data-b="${E(path)}" data-t="b" ${getP(o, path) ? 'checked' : ''}><span>${E(label)}</span></label>`;
 function readVal(el) {
   const t = el.dataset.t;
   if (t === 'b') return el.checked;
@@ -861,6 +877,7 @@ const actions = {
       : ({ pick: `Сначала коснитесь ${one}и на чертеже или её названия в списке`, none: `Сначала добавьте ${one}у`, open: `Не к чему выравнивать: с одной стороны от ${one}и ничего нет`, tight: 'Слишком тесно: просветы выйдут меньше 20 мм', post: 'На этой полке держится стойка. Сначала измените высоту стойки' })[r.reason]);
   },
   innerSel: (type, j) => { selInner = { type, i: j }; liveScene(); renderPanel(); },
+  applHinge: (i, k) => { const o = cur(); o.products[i].params.hinges = [k, k, k]; touch(o); render(); },
   doorType: (i, k) => { const o = cur(); o.products[i].params.doorType = k; touch(o); render(); },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
@@ -1128,7 +1145,7 @@ const doorCount = (o, p) => p.source === 'template' ? (p.params.doorType === 'sl
 // Сторона петель каждой двери: касание меняет сторону, ручка в 3D, на чертеже и в КП переезжает следом.
 function hingeRow(o, p, i) {
   const n = doorCount(o, p); if (!n) return '';
-  return `<div style="grid-column:1/-1"><span class="fl">Петли</span><div class="chips">${Core.hingeSides(Core.hingeSrc(p), n).map((l, k) => `<button data-a="hinge:${i}:${k}" aria-label="Дверь ${k + 1}: петли ${l ? 'слева' : 'справа'}, поменять сторону">${n > 1 ? k + 1 + ': ' : ''}${l ? '← слева' : 'справа →'}</button>`).join('')}</div></div>`;
+  return `<div class="full"><span class="fl">Петли</span><div class="chips">${Core.hingeSides(Core.hingeSrc(p), n).map((l, k) => `<button data-a="hinge:${i}:${k}" aria-label="Дверь ${k + 1}: петли ${l ? 'слева' : 'справа'}, поменять сторону">${n > 1 ? k + 1 + ': ' : ''}${l ? '← слева' : 'справа →'}</button>`).join('')}</div></div>`;
 }
 // Столешница, фартук, мойка, смеситель: метры из проекта, свои метры и цена, или «у клиента» — тогда в цену не входит.
 function kitchenCard(o, e) {
@@ -1480,7 +1497,7 @@ const SETS = [
     { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['p', 550, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }]] },
     { n: 'Мини-кухня 1,8 м', d: 'для студии или дачи', L: { wallLength: 1800 }, m: [['b', 600, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600], ['w', 600], ['w', 600], ['w', 600]] },
     { n: 'Без верхних, 3 м', d: 'только тумбы и фартук', L: { wallLength: 3000 }, m: [['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600, { drawers: 2, doors: 0, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }]] },
-    { n: 'С двумя пеналами, 3,6 м', d: 'встроенная техника в пеналах', L: { wallLength: 3600 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
+    { n: 'С двумя пеналами, 3,6 м', d: 'духовка и холодильник в пеналах', L: { wallLength: 3600 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { hob: true }], ['b', 400, { doors: 1 }], ['p', 600, { appl: 'ovenTall', height: 2228, depth: 560, drawers: 2 }], ['p', 600, { appl: 'fridgeIn', height: 2228, depth: 560 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
     { n: 'Угловая 3,2 × 2,4 м', d: 'большая Г-образная', L: { corner: true, wallLength: 3200, wall2Length: 2400 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 750], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['b', 600, { wall: 2 }], ['b', 550, { doors: 1, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }], ['w', 800, { wall: 2 }], ['w', 450, { doors: 1, wall: 2 }]] }
   ] },
   { k: 'kupe', t: 'Шкафы-купе', items: [
@@ -1545,8 +1562,8 @@ function setProducts(o, set, L) {
     const { wall, gapBefore, ...rest } = x;
     Object.assign(q, { width: w }, JSON.parse(JSON.stringify(rest)));
     if (q.sink) q.sink = true;
-    if (q.appl) Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: 0 });
-    p.name = q.appl ? { dish: 'Под посудомойку', oven: 'Тумба под духовку' }[q.appl] || Core.APPL[q.appl].name : q.hoodIn ? 'Верхний, вытяжка' : c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
+    if (q.appl) applDefaults(q, L, rest);
+    p.name = q.appl ? { dish: 'Под посудомойку', oven: 'Тумба под духовку', ovenTall: 'Пенал с духовкой', fridgeIn: 'Пенал под холодильник' }[q.appl] || Core.APPL[q.appl].name : q.hoodIn ? 'Верхний, вытяжка' : c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
     if (gapBefore) p.gapBefore = gapBefore;
     if (wall === 2) p.wall = 2;
     return p;
@@ -1580,11 +1597,18 @@ const PRESETS = [
   ['Тумба под варочную', 'baseCabinet', { hob: true, width: 600, height: 720, depth: 560, shelves: 1, doors: 2, drawers: 0 }, 'appl'],
   ['Под посудомойку 60', 'baseCabinet', { appl: 'dish', width: 600, height: 720, depth: 560 }, 'appl'],
   ['Под посудомойку 45', 'baseCabinet', { appl: 'dish', width: 450, height: 720, depth: 560 }, 'appl'],
+  ['Пенал с духовкой', 'wardrobe', { appl: 'ovenTall', width: 600, height: 2228, depth: 560, shelves: 1, shelvesUp: 1, drawers: 0 }, 'tallAppl'],
+  ['Пенал под встроенный холодильник', 'wardrobe', { appl: 'fridgeIn', width: 600, height: 2228, depth: 560 }, 'tallAppl'],
   ['Холодильник', 'wardrobe', { appl: 'fridge', width: 600, height: 2000, depth: 650 }, 'free'],
   ['Вытяжка купольная', 'wallCabinet', { appl: 'hood', width: 600, height: 700, depth: 480 }, 'free'],
   ['Верхний со встроенной вытяжкой', 'wallCabinet', { hoodIn: true, width: 600, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }, 'appl']
 ];
-const isApplPreset = pr => pr[3] === 'appl' || pr[3] === 'free', APPL_AT = PRESETS.findIndex(isApplPreset);
+const isApplPreset = pr => ['appl', 'free', 'tallAppl'].includes(pr[3]), APPL_AT = PRESETS.findIndex(isApplPreset);
+// Техника: без лишних полок и дверей шаблона. Пеналы встают на высоту цоколя тумб, духовка — над уровнем нижних фасадов.
+function applDefaults(q, L, own = q) {
+  const tall = q.appl === 'ovenTall' || q.appl === 'fridgeIn';
+  Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: tall ? +L.legs || 100 : 0 }, q.appl === 'ovenTall' ? { shelves: own.shelves ?? 1, shelvesUp: own.shelvesUp ?? 1, drawers: own.drawers || 0, ovenAt: (+L.legs || 100) + (+L.baseHeight || 720) } : {});
+}
 function presetIcon(kind, pr) {
   const W = pr.width, H = pr.height, s = 44 / Math.max(W, H), w = W * s, h = H * s, x = (40 - w) / 2, y = (48 - h) / 2;
   let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
@@ -1762,11 +1786,11 @@ const dimTxt = L => `${Math.round(L.h)} × ${Math.round(L.w)} × ${Math.round(L.
 // пенал — на глубину тумб и в рост до верха верхних модулей (как в типовой кухне).
 function presetParams(o, i) {
   const [, k, pr, tag] = PRESETS[i], L = Core.layoutOf(o), q = { ...pr };
-  if (q.appl) Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: 0 });
+  if (q.appl) applDefaults(q, L);
   if (tag === 'free') return q;
   if (k === 'wallCabinet') Object.assign(q, { height: +L.upperHeight, depth: +L.upperDepth });
   if (k === 'baseCabinet') Object.assign(q, { height: +L.baseHeight, depth: +L.baseDepth });
-  if (tag === 'tall') { const top = Core.upperY(o) + +L.upperHeight; if (top > 1500 && top <= +L.wallHeight) q.height = Math.round(top); q.depth = +L.baseDepth || q.depth; }
+  if (tag === 'tall' || tag === 'tallAppl') { const top = Core.upperY(o) + +L.upperHeight; if (top > 1500 && top <= +L.wallHeight) q.height = Math.round(top); q.depth = +L.baseDepth || q.depth; }
   return q;
 }
 function presetOrder(o, i) {
@@ -1926,7 +1950,7 @@ function planSVG(o) {
   mods.forEach(m => {
     const on = m.productId === selProd;
     g += `<g data-a="selMod:${E(m.productId)}" style="cursor:pointer"><rect x="${m.ox}" y="${Y(m.oy + m.H)}" width="${m.W}" height="${m.H}" fill="${on ? '#fde7d2' : '#fffdf9'}" stroke="${on ? '#e0782a' : '#5a3d22'}" stroke-width="${on ? sw * 3 : sw * 1.3}"/>`;
-    appl.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W && m.appl !== 'dish').forEach(f => { g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.6 : 0.5}" stroke="#5a6068" stroke-width="${sw * 0.7}"/>`; });
+    appl.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W && m.appl !== 'dish' && m.appl !== 'fridgeIn').forEach(f => { g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.6 : 0.5}" stroke="#5a6068" stroke-width="${sw * 0.7}"/>`; });
     facades.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W - 1 && f.y >= m.oy - 1 && f.y < m.oy + m.H).forEach(f => {
       g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.55 : 0.4}" stroke="#5a3d22" stroke-width="${sw}"/>`;
     });
@@ -1981,17 +2005,26 @@ function planSVG(o) {
 // Окно техники: только то, что для неё имеет смысл. Приборы без корпуса деталей не дают.
 function applForm(o, p, i) {
   const q = `products.${i}.params.`, k = Core.applOf(p), pp = p.params, free = Core.isFree(p), N = Core.NICHE, built = Core.buildTemplate(pp, o, p.id);
+  if (k === 'ovenTall') { pp.niche ??= N.oven; pp.ovenAt ??= N.ovenAt; }
+  if (k === 'fridgeIn') { pp.niche ??= N.fridge; pp.split ??= N.fridgeSplit; pp.vent ??= N.vent; }
   if (k === 'oven') { pp.niche ??= N.oven; if (pp.hob) pp.hobW ??= N.hobW; }
   const note = { stove: 'Стоит на полу и прерывает столешницу и цоколь, фартук за ней продолжается.', fridge: 'Стоит на полу в конце или в разрыве ряда. Зазоры для вентиляции возьмите из паспорта.',
     hood: 'Низ вытяжки на высоте верхних модулей. Высота вместе с коробом до потолка.', dish: `Машина встаёт под общую столешницу. В раскрой идёт только фасад. Обычно ей нужно ${N.dishMin}–${N.dishMax} мм от пола до столешницы.`,
-    oven: `Тумба без задней стенки: полка под прибором, под ней панель. Обычно духовке нужна ниша высотой ${N.ovenMin}–${N.ovenMax} мм.` }[k];
+    oven: `Тумба без задней стенки: полка под прибором, под ней панель. Обычно духовке нужна ниша высотой ${N.ovenMin}–${N.ovenMax} мм.`,
+    ovenTall: `Духовка на удобной высоте, под ней дверь или ящики, над ней дверь. За нишей задней стенки нет. Обычно духовке нужна ниша высотой ${N.ovenMin}–${N.ovenMax} мм.`,
+    fridgeIn: `Холодильник стоит на дне пенала и закрыт двумя фасадами. Задней стенки нет, а дно, полка и крыша сзади короче, чтобы уходил тёплый воздух. Высоту ниши и нижнего фасада возьмите из паспорта.` }[k], tall = Core.isTallAppl(pp), left = Core.hingeSides(pp, 1)[0];
   return `<p class="mute" style="margin:8px 0">${note} Сам прибор в цену не входит. Если продаёте его, добавьте строку в фурнитуру ниже.</p>
-    <div class="grid">${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
-      ${k === 'oven' ? stp(q + 'niche', 'Ниша, высота, мм', o, 1) : ''}
-      ${k === 'oven' ? `<div style="grid-column:1/-1">${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
-      ${k === 'oven' ? sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o)) + sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o)) : ''}
-      ${free ? '' : sel(q + 'facadeMaterialID', 'Фасад', o, matOpts(o)) + sel(q + 'facadeEdgeID', 'Кромка фасада', o, edgeOpts(o))}
-      ${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}</div>
+    <div class="grid">${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      ${k === 'oven' || tall ? stp(q + 'niche', 'Ниша, высота, мм', o, 1) : ''}
+      ${k === 'ovenTall' ? stp(q + 'ovenAt', 'Духовка от пола, мм', o, 10) + stp(q + 'drawers', 'Ящиков внизу', o, 1) + (+pp.drawers ? '' : stp(q + 'shelves', 'Полок внизу', o, 1)) + stp(q + 'shelvesUp', 'Полок вверху', o, 1) : ''}
+      ${k === 'fridgeIn' ? stp(q + 'split', 'Нижний фасад, мм', o, 1) + stp(q + 'vent', 'Канал сзади, мм', o, 10) : ''}
+      ${tall ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}
+      ${k === 'fridgeIn' ? `<div class="full">${chk(q + 'slideDoors', 'Фасады висят на петлях пенала', o)}<p class="mute" style="font-size:12px;margin:0">Включите, если у холодильника скользящее крепление. При плоских шарнирах фасад крепится к двери прибора, петли не нужны.</p></div>` : ''}
+      ${tall ? `<div class="full"><span class="fl">Двери открываются</span><div class="chips"><button aria-pressed="${left}" data-a="applHinge:${i}:l">Петли слева</button><button aria-pressed="${!left}" data-a="applHinge:${i}:r">Петли справа</button></div></div>` : ''}
+      ${k === 'oven' ? `<div class="full">${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
+      <i class="gbr"></i>${k === 'oven' || tall ? sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o)) + sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o)) : ''}
+      ${free ? '' : sel(q + 'facadeMaterialID', 'Фасад', o, matOpts(o)) + sel(q + 'facadeEdgeID', 'Кромка фасада', o, edgeOpts(o))}${k === 'ovenTall' ? sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true)) : ''}
+</div>
     ${free ? '' : `<h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} дет.</h3>${tplParts(o, p, i)}${hwTable(built.hardware, o)}`}
     ${extraHw(o, p, i, free)}`;
 }
@@ -2010,16 +2043,16 @@ function vProduct(o, p, i) {
       ${sel(q + 'kind', 'Тип', o, Object.entries(Core.KINDS))}
       ${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
       ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
-      ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}
-      ${pp.doors > 1 ? `<div style="grid-column:1/-1"><span class="fl">Двери</span><div class="chips"><button aria-pressed="${pp.doorType !== 'sliding'}" data-a="doorType:${i}:hinged">Распашные</button><button aria-pressed="${pp.doorType === 'sliding'}" data-a="doorType:${i}:sliding">Купе</button></div></div>` : ''}
+      ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      ${pp.doors > 1 ? `<div class="full"><span class="fl">Двери</span><div class="chips"><button aria-pressed="${pp.doorType !== 'sliding'}" data-a="doorType:${i}:hinged">Распашные</button><button aria-pressed="${pp.doorType === 'sliding'}" data-a="doorType:${i}:sliding">Купе</button></div></div>` : ''}
       ${hingeRow(o, p, i)}
-      ${pp.kind === 'baseCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
-      ${pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
-      ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
-      ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
-      ${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
-      <div style="grid-column:1/-1">${chk(q + 'bodyEdgeAll', 'Кромка корпуса со всех сторон', o)}</div>
-      ${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      ${pp.kind === 'baseCabinet' ? `<div class="full">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
+      ${pp.kind === 'wallCabinet' ? `<div class="full">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
+      ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div class="full"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
+      <i class="gbr"></i>${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}
+      ${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
+      ${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
+      <div class="full">${chk(q + 'bodyEdgeAll', 'Кромка корпуса со всех сторон', o)}</div>
     </div>
     ${innerEditor(o, p, i)}
     <h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} деталей</h3>
@@ -2232,7 +2265,7 @@ function productBoxes(o, p) {
   // Коробки деталей: у шаблона из geo, у изделия «деталями» — из положения (pos).
   return Core.productParts(p, o).flatMap(d => {
     const m = o.materials.find(m => m.id === d.materialID) || {};
-    return Core.partGeo(d, o).map(g => ({ ...g, role: d.role, name: d.name, color: m.color || '#ccc' }));
+    return Core.partGeo(d, o).map(g => ({ ...g, role: d.role, name: d.name, stack: d.stack, color: m.color || '#ccc' }));
   });
 }
 function frontSVG(o, p, forPdf) {
