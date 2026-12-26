@@ -460,7 +460,24 @@ const Core = (() => {
   }
 
   function allParts(order) {
-    return productsParts(order).concat(plinthParts(order));
+    return productsParts(order).concat(plinthParts(order), stripParts(order));
+  }
+  /** Планка у угла: закрывает зазор между фасадами первой стены и первым модулем второй. Материал и кромка — как у фасадов этого модуля.
+   *  Отключается в «Стена и угол» (layout.noStrip), если мебельщик ставит свою. */
+  function cornerStrips(order) {
+    const L = layoutOf(order); if (!L.corner || L.noStrip) return [];
+    return sceneRow(wallOrder(order, 2), { noRoom: true, noPoints: true, wallY: upperY(order) }).strips;
+  }
+  function stripParts(order) {
+    return cornerStrips(order).map(({ front, b }, i) => {
+      const nm = `Планка у угла, ${b.upper ? 'верх' : 'низ'}`;
+      return { id: `strip-${i + 1}`, name: `Угол: ${nm}`, partName: nm, role: 'strip', length: b.dy, width: b.dx, quantity: 1, materialID: front.materialID, edges: { ...front.edges }, productId: null };
+    });
+  }
+  // Где у первой стены кончаются фасады: столько места у угла уже закрыто. row — 'wallCabinet' или напольные.
+  function frontEdge(order, upper) {
+    const pr = order.products.find(p => +p.wall !== 2 && (kindOf(p) === 'wallCabinet') === upper && !p.fromBazis); if (!pr) return 0;
+    return Math.max(0, ...productParts(pr, order).flatMap(d => partGeo(d, order)).map(g => g.z + g.dz));
   }
   /** Цоколь тумб: доски под непрерывными рядами, как нарисовано в 3D. Длиннее листа — равными частями.
    *  Материал — layout.plinthMat: пусто — как корпус первой тумбы, id материала, 'ready' — готовый профиль по метрам (в kitchenLines). */
@@ -666,7 +683,7 @@ const Core = (() => {
   }
 
   function sceneRow(order, opts = {}) {
-    const items = [], decor = [], copiesInfo = [], holes = [];
+    const items = [], decor = [], copiesInfo = [], holes = [], strips = [];
     const plinthColor = (order.materials.find(m => m.id === plinthMaterial(order)) || {}).color || '#d8cfc2';
     const L = layoutOf(order);
     const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
@@ -700,6 +717,16 @@ const Core = (() => {
         if (pr.fromBazis && pr.fromBazis.onTop) { ox = place(topX, W); oy = tallH; topX += W; }
         else if (kind === 'wallCabinet') { wallX += gap; ox = place(wallX, W); oy = WALLY; wallX += W; }
         else { floorX += gap; ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
+        // Первый модуль второй стены с узким зазором у угла: зазор закрывает планка вровень с фасадами.
+        const upper = kind === 'wallCabinet', fr = geo.find(x => ['door', 'drawerFront', 'blind'].includes(x.d.role));
+        if (gap && gap <= CORNER_GAP && L.wallN === 2 && !L.noStrip && L.full && fr && !copiesInfo.some(m => (m.kind === 'wallCabinet') === upper)) {
+          const edge = frontEdge(L.full, upper), w = Math.round((upper ? +L.offsetUpper : +L.offsetFloor) + gap - edge), base = kind === 'wardrobe' && pr.params ? +pr.params.plinthHeight || 0 : 0;
+          if (edge && w >= 10) {
+            const b = { role: 'strip', upper, productId: pr.id, partId: `strip-${strips.length + 1}`, k: 0, n: 1, copy: 0, name: 'Планка у угла', edges: {}, color: (order.materials.find(m => m.id === fr.d.materialID) || {}).color || '#cccccc',
+              x: fromRight ? ox + W : ox - w, y: oy + base + T.outerGap, z: fr.g.z, dx: w, dy: Math.round(H - base - 2 * T.outerGap), dz: fr.g.dz };
+            strips.push({ front: fr.d, b }); decor.push(b);
+          }
+        }
         const hinges = hingeSides(hingeSrc(pr), geo.filter(x => x.d.role === 'door').length); let doorNo = 0;
         const isOpen = opts.open || !!(opts.openIds && opts.openIds.has(pr.id));
         for (const { d, g, k } of geo) {
@@ -768,7 +795,7 @@ const Core = (() => {
     if (!opts.noPoints) wallPoints(order).forEach(pt => decor.push(pointBox(pt)));
     floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
-    if (opts.noRoom) return { items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+    if (opts.noRoom) return { strips, items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
     const x0 = fromRight ? Math.min(WL - width, 0) : 0, span = Math.max(WL, width);
     // Пол из досок и стена по длине стены.
     const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD + 1100, opts.minDepth || 0, 1700), plank = 190;
@@ -853,7 +880,7 @@ const Core = (() => {
     if (!L.corner) return order;
     if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2), layout: { ...L, corner: false, wallN: 1 } };
     const left = L.start !== 'right';
-    const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth, wallN: 2 };
+    const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth, wallN: 2, full: order };
     return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
   }
   /** Проверка размеров изделия: что нельзя сделать или что поведёт и провиснет. Границы — обычная практика для ДСП и МДФ 16–18 мм. */
@@ -985,6 +1012,7 @@ const Core = (() => {
         const h = handleBox(kindOf(pr), b, hl);
         still.push({ b, handle: true, y: h.y, dy: h.dy, poly: rect({ x: h.x, dx: h.dx, z: b.z + b.dz, dz: HANDLE_OUT }).map(tr(n)) });
       }
+      sc.strips.forEach(({ b }) => still.push({ b, y: b.y, dy: b.dy, poly: rect(b).map(tr(n)) }));
       return { fronts, still };
     });
     const high = (a, b) => Math.min(a.y + a.dy, b.y + b.dy) - Math.max(a.y, b.y) > 5, nm = pr => `«${pr.name || 'Модуль'}» (${codes[pr.id]})`;
@@ -996,7 +1024,7 @@ const Core = (() => {
       const key = f.pr.id + (f.drawer ? 'd' : f.no); if (said.has(key)) continue; said.add(key);
       let need = 0; for (let k = 5; k < f.dx - 150; k += 5) if (!hit(k).length) { need = k; break; }
       const what = f.drawer ? (f.count > 1 ? 'ящики не выдвинутся' : 'ящик не выдвинется') : `${f.count > 1 ? `дверь ${f.no}` : 'дверь'} не откроется`;
-      out.push({ type: 'block', productIds: [f.pr.id], text: `${nm(f.pr)}: ${what} до конца, ${f.drawer && f.count > 1 ? 'мешает' : 'упрётся в'} ${body ? `${nm(opr)}` : `${f.drawer && f.count > 1 ? 'ручка' : 'ручку'} ${nm(opr)}`}${need ? ` — ${f.blind ? `сделайте глухую часть ${Math.ceil((f.blind + need) / 10) * 10} мм` : `поставьте «Зазор перед» ${Math.ceil(((+f.pr.gapBefore || 0) + need) / 10) * 10} мм и закройте его планкой`}` : ''}` });
+      out.push({ type: 'block', productIds: [f.pr.id], text: `${nm(f.pr)}: ${what} до конца, ${f.drawer && f.count > 1 ? 'мешает' : 'упрётся в'} ${body ? `${nm(opr)}` : `${f.drawer && f.count > 1 ? 'ручка' : 'ручку'} ${nm(opr)}`}${need ? ` — ${f.blind ? `сделайте глухую часть ${Math.ceil((f.blind + need) / 10) * 10} мм` : `поставьте «Зазор перед» ${Math.ceil(((+f.pr.gapBefore || 0) + need) / 10) * 10} мм${f.n === 2 && (+f.pr.gapBefore || 0) + need <= CORNER_GAP - 10 && !L.noStrip ? ', планка добавится сама' : ' и закройте его планкой'}`}` : ''}` });
     } });
     for (const a of walls[0].fronts) for (const c of walls[1].fronts) {
       const key = a.pr.id + '|' + c.pr.id; if (said.has(key) || !high(a, c) || !polyHit(sweep(a).map(tr(1)), sweep(c).map(tr(2)))) continue;
@@ -1290,7 +1318,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, plinthRuns, plinthParts, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
