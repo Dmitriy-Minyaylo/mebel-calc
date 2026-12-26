@@ -264,6 +264,12 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .planbox svg [data-inner]{cursor:grab}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end;padding:6px 8px;border-radius:12px}
 .inl.on{background:#fde7d2}
+.algn{display:grid;grid-template-columns:auto 1fr 1.35fr;gap:6px 8px;align-items:center;margin:4px 0 8px;font-size:13px;font-weight:600}.algn.one{grid-template-columns:1fr 1.35fr;margin:0}
+.stage .algt{right:auto;left:10px}
+@media(min-width:760px){.center:has(.algt) .pwarn{left:226px;max-width:calc(100% - 650px);min-width:200px}}
+.algn button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 8px;font-size:13px;white-space:nowrap}.algn svg{width:20px;height:20px;flex:none}
+@media(max-width:600px){.algn{gap:6px;grid-template-columns:auto 1fr 1.5fr}.algn button{padding:4px 6px;gap:4px}}
+.planbox:has(~.algt){padding-bottom:62px}
 .inl .k{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--acc);cursor:pointer}
 /* Календарь заказов */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -355,6 +361,10 @@ const IC = {
   docs: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M9 13h6M9 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  hCenter: '<path d="M3 3h18M3 21h18"/><path d="M5 12h14" stroke-width="3"/><path d="M12 5.5v3M10.5 7.3 12 8.8l1.5-1.5M12 18.5v-3M10.5 16.7 12 15.2l1.5 1.5"/>',
+  hEqual: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/>',
+  vCenter: '<path d="M3 3v18M21 3v18"/><path d="M12 5v14" stroke-width="3"/><path d="M5.5 12h3M7.3 10.5 8.8 12l-1.5 1.5M18.5 12h-3M16.7 10.5 15.2 12l1.5 1.5"/>',
+  vEqual: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', minus: '<path d="M5 12h14"/>',
   reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
   open: '<path d="M4 21V3h9v18M13 3l7 3v15l-7-1"/><path d="M10 12h.01"/>',
@@ -830,6 +840,16 @@ const actions = {
     selInner = { type, i: list.length - 1 }; touch(o); render();
   },
   innerDel: (i, type, j) => { const o = cur(); o.products[i].params.inner[type].splice(j, 1); selInner = null; touch(o); render(); },
+  // Выравнивание: what — h (полки) или v (стойки), mode — center или equal. У ручного изделия j — номер детали.
+  align: (i, what, mode, j) => {
+    const o = cur(), p = o.products[i], type = what === 'h' ? 'shelves' : 'partitions';
+    const at = j != null ? +j : p.source === 'template' && selInner && selInner.type === type ? selInner.i : null;
+    const r = Core.alignBoards(p, o, what, mode, at), one = what === 'h' ? 'полк' : 'стойк';
+    if (r.moved) { touch(o); render(); }
+    toast(r.moved ? (mode === 'center' ? `${what === 'h' ? 'Полка' : 'Стойка'} по центру` : `${what === 'h' ? 'Полки' : 'Стойки'} на равных расстояниях`) + '. Вернуть: ↶'
+      : r.total ? 'Уже стоит ровно'
+      : ({ pick: `Сначала коснитесь ${one}и на чертеже или её названия в списке`, none: `Сначала добавьте ${one}у`, open: `Не к чему выравнивать: с одной стороны от ${one}и ничего нет`, tight: 'Слишком тесно: просветы выйдут меньше 20 мм', post: 'На этой полке держится стойка. Сначала измените высоту стойки' })[r.reason]);
+  },
   innerSel: (type, j) => { selInner = { type, i: j }; liveScene(); renderPanel(); },
   doorType: (i, k) => { const o = cur(); o.products[i].params.doorType = k; touch(o); render(); },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
@@ -1093,7 +1113,7 @@ function hingeRow(o, p, i) {
 // Столешница, фартук, мойка, смеситель: метры из проекта, свои метры и цена, или «у клиента» — тогда в цену не входит.
 function kitchenCard(o, e) {
   if (!e.kitchen.length) return '';
-  return `<h2>Столешница и мойка</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
+  return `<h2>Столешница, мойка, цоколь</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
   ${e.kitchen.map(k => { const q = `kitchen.${k.key}.`; return `<div class="krow"><span>${k.name}</span>
     <label class="kc"><input type="checkbox" id="f-${q}off" data-b="${q}off" data-t="b" ${k.off ? 'checked' : ''}><span>У клиента</span></label>
     <label>${k.unit === 'м' ? 'Метров' : 'Штук'}<input id="f-${q}qty" data-b="${q}qty" data-t="n" type="text" inputmode="decimal" value="${+(o.kitchen[k.key] || {}).qty > 0 ? E(o.kitchen[k.key].qty) : ''}" placeholder="${num2(k.auto)}" ${k.off ? 'disabled' : ''}></label>
@@ -1546,7 +1566,7 @@ function vStage(o) {
   return `<div class="stage">${plan ? `<div class="planbox" id="plan">${curView === 'mod' ? modSVG(o) : planSVG(planOrder(o))}</div>` : `<canvas class="c3" id="c3" aria-label="3D-модель заказа. Касание выбирает деталь и модуль, движение пальцем вращает."></canvas>`}
     ${curView === 'plan' && o.layout.corner ? `<div class="tools wsw"><div class="chips">${[1, 2].map(n => `<button data-a="planWall:${n}" aria-pressed="${planWall === n}">Стена ${n}</button>`).join('')}</div></div>` : ''}
     <div class="views">${[['plan', 'Стена'], ['mod', 'Модуль'], ['front', 'Спереди'], ['iso', '3D'], ['top', 'Сверху']].map(([k, t]) => `<button data-a="view:${k}" aria-pressed="${curView === k}">${t}</button>`).join('')}</div>
-    ${plan ? '' : `<div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div>`}</div>`;
+    ${curView === 'mod' ? alignTools(o) : ''}${plan ? '' : `<div class="zoom"><button class="rb" data-a="zoom:out" aria-label="Отдалить">${ic('minus')}</button><button class="rb" data-a="zoom:in" aria-label="Приблизить">${ic('plus')}</button><button class="rb" data-a="zoom:reset" aria-label="Исходный вид">${ic('reset')}</button></div>`}</div>`;
 }
 function vPanel(o) { return ({ survey: vSurvey, room: vRoom, add: vAdd, mod: vMod, list: vList })[panel](o); }
 function renderPanel() {
@@ -1559,6 +1579,12 @@ function renderPanel() {
   el.dataset.k = panel || '';
   const nb = el.querySelector('.pb'); if (nb && same) nb.scrollTop = st;
   markRails();
+}
+// Из чего цоколь и сколько его: доски идут в раскрой, готовый профиль считается по метрам.
+function plinthRow(o) {
+  const runs = Core.plinthRuns(o), ps = Core.plinthParts(o), m = runs.reduce((a, r) => a + r.length, 0) / 1000;
+  return `<div class="crow" style="margin-top:8px">${cg(260, sel('layout.plinthMat', 'Материал цоколя', o, [['', 'Как корпус тумб'], ...o.materials.map(x => [x.id, x.name]), ['ready', 'Готовый профиль, по метрам']]))}</div>
+    ${runs.length ? `<p class="mute" style="margin:0 0 8px">${ps.length ? `В раскрой: ${ps.map(p => `${num(p.length)} × ${num(p.width)}${p.quantity > 1 ? ` — ${p.quantity} шт., со стыком: цоколь длиннее листа` : ''}`).join('; ')}.` : `Готовый профиль: ${num2(m)} м, цена в «Смете».`}</p>` : ''}`;
 }
 function vRoom(o) {
   const L = o.layout, q = 'layout.';
@@ -1573,6 +1599,7 @@ function vRoom(o) {
     <h3>Нижние тумбы</h3>
     <div class="chips"><button aria-pressed="${!L.noTop}" data-a="noTop:0">Со столешницей (кухня)</button><button aria-pressed="${!!L.noTop}" data-a="noTop:1">Без столешницы</button></div>
     <div class="grid">${stp(q + 'legs', 'Цоколь, мм', o, 10)}${stp(q + 'countertop', 'Столешница, мм', o, 2)}${stp(q + 'baseHeight', 'Высота корпуса, мм', o, 10)}${stp(q + 'baseDepth', 'Глубина, мм', o, 10)}</div>
+    ${plinthRow(o)}
     <div class="bar"><button class="ghost" data-a="applyRow:baseCabinet">Применить ко всем тумбам</button></div>
     <h3>Верхние модули</h3>
     <span class="fl">Зазор над столешницей</span>
@@ -1932,6 +1959,7 @@ function manualPart(o, p, i, d, j) {
       <div class="s2"><label>Кромка<select data-edge="${i}:${j}:band" id="eb-${i}-${j}">${edgeOpts(o).map(([v, t]) => `<option value="${E(v)}" ${v === band ? 'selected' : ''}>${E(t)}</option>`).join('')}</select></label></div>
       <div class="s4"><span class="fl efl">Стороны с кромкой${edgeSvg(d, 34)}</span><div class="e2"><label class="ec all"><input type="checkbox" data-edge="${i}:${j}:all" ${['l1', 'l2', 'w1', 'w2'].every(s => d.edges[s]) ? 'checked' : ''}><span>Все</span></label>${[['l1', 'Д1'], ['l2', 'Д2'], ['w1', 'Ш1'], ['w2', 'Ш2']].map(([s, t]) => `<label class="ec"><input type="checkbox" data-edge="${i}:${j}:${s}" ${d.edges[s] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
       <div class="s6 xyz"><span class="fl">Положение от левого нижнего заднего угла, мм</span>${n('pos.x', 'X слева')}${n('pos.y', 'Y от пола')}${n('pos.z', 'Z от стены')}</div>
+      ${Core.alignKind(d) ? `<div class="s6 algn one">${alignBtns(i, Core.alignKind(d), j)}</div>` : ''}
     </div></div>`;
 }
 // Детали модуля из шаблона: те же строки, что у ручного изделия. Правка ложится в params.over и переживает смену размеров модуля.
@@ -1964,6 +1992,22 @@ function tplParts(o, p, i) {
   });
   return `<div class="tparts">${rows.join('')}</div>`;
 }
+// Кнопки «По центру» и «На равные части» для полок (h) или стоек (v).
+const alignBtns = (i, what, j) => [['center', 'По центру'], ['equal', 'На равные части']].map(([m, t]) => `<button data-a="align:${i}:${what}:${m}${j != null ? ':' + j : ''}">${ic(what + (m === 'center' ? 'Center' : 'Equal'))}${t}</button>`).join('');
+function alignRows(p, i) {
+  const inn = p.params.inner, s = selInner && inn[selInner.type] && inn[selInner.type][selInner.i] && selInner.type !== 'rods' ? selInner : null;
+  const rows = [['h', 'shelves', 'Полки'], ['v', 'partitions', 'Стойки']].filter(r => (inn[r[1]] || []).length);
+  if (!rows.length) return '';
+  return `<div class="algn">${rows.map(([w, , t]) => `<span>${t}</span>${alignBtns(i, w)}`).join('')}</div>
+    <p class="mute" style="margin:0 0 6px">${!s ? 'Ничего не выбрано: на равные части делятся все секции.' : s.type === 'shelves' ? `Выбрана полка ${s.i + 1}: на равные части делится только её секция.` : `Выбрана стойка ${s.i + 1}.`}</p>`;
+}
+// Те же кнопки значками прямо на чертеже модуля.
+function alignTools(o) {
+  const i = o.products.findIndex(x => x.id === selProd), p = o.products[i], inn = p && p.source === 'template' && p.params.inner;
+  if (!inn) return '';
+  const b = [['h', 'shelves', 'Полк', 'а', 'и'], ['v', 'partitions', 'Стойк', 'а', 'и']].filter(r => (inn[r[1]] || []).length).flatMap(([w, , n, a, m]) => [[w, 'center', `${n}${a} по центру`], [w, 'equal', `${n}${m} на равные части`]]);
+  return b.length ? `<div class="zoom algt">${b.map(([w, m, t]) => `<button class="rb" data-a="align:${i}:${w}:${m}" title="${t}" aria-label="${t}">${ic(w + (m === 'center' ? 'Center' : 'Equal'))}</button>`).join('')}</div>` : '';
+}
 function innerEditor(o, p, i) {
   const inn = p.params.inner;
   if (!inn) return `<h3 style="margin-top:16px">Наполнение</h3><p class="mute" style="margin:0 0 6px">Сейчас полки стоят поровну. Чтобы ставить полки на свою высоту, добавлять стойки и штанги и двигать их пальцем, включите своё наполнение.</p>
@@ -1973,6 +2017,7 @@ function innerEditor(o, p, i) {
   return `<h3 style="margin-top:16px">Наполнение</h3>
     <p class="mute" style="margin:0 0 6px">Откройте вид «Модуль» на картинке: полку или стойку можно перетащить пальцем или выбрать и сдвинуть стрелками. Касание пустого места ставит точку ✚ для новой полки, стойки или штанги.</p>
     <div class="bar"><button data-a="innerAdd:${i}:shelves">+ Полка</button><button data-a="innerAdd:${i}:partitions">+ Стойка</button><button data-a="innerAdd:${i}:rods">+ Штанга</button>${curView !== 'mod' ? '<button class="ghost" data-a="view:mod">Открыть чертёж</button>' : ''}</div>
+    ${alignRows(p, i)}
     ${(inn.partitions || []).map((s, j) => row('partitions', j, `Стойка ${j + 1}`, stp(q + `partitions.${j}.x`, 'От левого края, мм', o, 10) + `<label>Высота от/до, мм<span style="display:flex;gap:4px;margin-top:4px"><input id="f-${q}partitions.${j}.y0" data-b="${q}partitions.${j}.y0" data-t="n" inputmode="decimal" placeholder="низ" value="${E(s.y0 ?? '')}"><input id="f-${q}partitions.${j}.y1" data-b="${q}partitions.${j}.y1" data-t="n" inputmode="decimal" placeholder="верх" value="${E(s.y1 ?? '')}"></span></label>`)).join('')}
     ${(inn.shelves || []).map((s, j) => row('shelves', j, `Полка ${j + 1}`, stp(q + `shelves.${j}.y`, 'Высота от низа модуля, мм', o, 10) + chk(q + `shelves.${j}.fixed`, 'стационарная', o))).join('')}
     ${(inn.rods || []).map((s, j) => row('rods', j, `Штанга ${j + 1}`, stp(q + `rods.${j}.y`, 'Высота, мм', o, 10) + '<span></span>')).join('')}

@@ -392,3 +392,72 @@ test('проверка размеров', () => {
   assert.ok(w({ kind: 'baseCabinet', width: 600, height: 720, doors: 0, shelves: 0, drawers: 6 }).some(t => /ниже короба/.test(t)));
   assert.ok(Core.layoutWarnings(order({ products: [{ id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, width: 1500, doors: 1 } }] })).some(t => /шире 600/.test(t)));
 });
+
+test('цоколь тумб: в деталях, раскрое и цене', () => {
+  const one = Core.estimate(kitchen());
+  const p = one.parts.find(x => x.role === 'plinth');
+  assert.deepStrictEqual([p.length, p.width, p.quantity, p.materialID, p.edges.l1], [1400, 100, 1, 'chip', 'e']);
+  assert.ok(one.cutting.sheets.some(s => s.placements.some(q => q.partID === p.id)));
+  assert.ok(Core.labels(kitchen()).some(l => l.partId === p.id));
+  // Длиннее листа — равными частями; зазор между тумбами делит цоколь.
+  const long = kitchen(); long.products = long.products.concat({ ...long.products[1], id: 'c', params: { ...long.products[1].params, width: 1600 } });
+  assert.deepStrictEqual(Core.plinthParts(long).map(x => [x.length, x.quantity]), [[1500, 2]]);
+  const gap = kitchen(); gap.products = [gap.products[0], { ...gap.products[1], gapBefore: 300 }];
+  assert.deepStrictEqual(Core.plinthParts(gap).map(x => x.length), [800, 600]);
+  // Готовый профиль — по метрам, без деталей; без столешницы цоколь тоже считается.
+  const ready = Core.estimate(kitchen({ layout: { ...Core.DEFAULT_LAYOUT, plinthMat: 'ready', noTop: true }, kitchenPrices: { plinth: 100 } }));
+  assert.ok(!ready.parts.some(x => x.role === 'plinth'));
+  assert.deepStrictEqual(ready.kitchen.map(k => [k.key, k.quantity, k.cost]), [['plinth', 1.4, 140]]);
+  assert.deepStrictEqual(Core.plinthParts(kitchen({ layout: { ...Core.DEFAULT_LAYOUT, legs: 0 } })), []);
+  // Угол: цоколь второй стены доходит до первой.
+  const c = kitchen({ layout: { ...Core.DEFAULT_LAYOUT, corner: true, wallLength: 2000, wall2Length: 2000 } }); c.products = [c.products[0], { ...c.products[1], wall: 2 }];
+  assert.deepStrictEqual(Core.plinthParts(c).map(x => x.length), [800, 700]);
+});
+
+test('полки и стойки: по центру и на равные части', () => {
+  // Шкаф с картинки Дмитрия: две стойки, в секциях 2, 4 и 3 полки.
+  const inner = { partitions: [{ x: 555 }, { x: 1520 }], shelves: [[280, 954], [280, 1411], [1000, 498], [1000, 954], [1000, 1337], [1000, 1756], [2000, 727], [2000, 1064], [2000, 1598]].map(([x, y]) => ({ x, y })), rods: [{ x: 2000, y: 1500 }] };
+  const make = inn => ({ id: 'p', name: 'Ш', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, width: 2500, height: 2200, shelves: 0, doors: 0, drawers: 0, plinthHeight: 70, inner: JSON.parse(JSON.stringify(inn)) } });
+  const o = order({ products: [] }), geo = p => Core.buildTemplate(p.params, o, 'p');
+  const gaps = (p, idx) => { const b = geo(p), ys = idx.map(i => b.innerGeo.shelves[i].y).sort((a, c) => a - c); return [...ys, b.innerTop].map((y, k) => y - (k ? ys[k - 1] + b.t : b.innerBottom)); };
+  const even = (g, d = 1) => assert.ok(Math.max(...g) - Math.min(...g) <= d, g.join());
+  let p = make(inner);
+  // Выбрана полка второй секции: двигается только эта секция.
+  assert.deepStrictEqual(Core.alignBoards(p, o, 'h', 'equal', 3).total, 4);
+  even(gaps(p, [2, 3, 4, 5])); assert.strictEqual(p.params.inner.shelves[0].y, 954); assert.strictEqual(p.params.inner.shelves[6].y, 727);
+  // Без выбора — все секции, штанга едет за своей полкой.
+  assert.strictEqual(Core.alignBoards(p, o, 'h', 'equal').total, 9);
+  even(gaps(p, [0, 1])); even(gaps(p, [6, 7, 8]));
+  assert.strictEqual(p.params.inner.shelves[8].y - p.params.inner.rods[0].y, 98);
+  assert.strictEqual(Core.alignBoards(p, o, 'h', 'equal').moved, 0);
+  // По центру между соседними полками.
+  p = make(inner); Core.alignBoards(p, o, 'h', 'center', 7);
+  assert.strictEqual(p.params.inner.shelves[7].y, Math.round((727 + 16 + 1598 - 16) / 2));
+  assert.strictEqual(Core.alignBoards(p, o, 'h', 'center').reason, 'pick');
+  // Стойки: секции равны, полки остаются в своих секциях.
+  p = make(inner); Core.alignBoards(p, o, 'v', 'equal');
+  const g = geo(p).innerGeo; even([g.partitions[0].x - 16, g.partitions[1].x - g.partitions[0].x - 16, 2484 - g.partitions[1].x - 16]);
+  assert.deepStrictEqual(g.shelves.map(q => q.x < 500 ? 1 : q.x < 1300 ? 2 : 3), [1, 1, 2, 2, 2, 2, 3, 3, 3]);
+  // Полка, на которой стоит антресольная стойка, не двигается; остальные делят место под ней.
+  p = make({ partitions: [{ x: 1200, y0: 1716 }], shelves: [{ x: 1250, y: 1700 }, { x: 1250, y: 300 }, { x: 1250, y: 400 }], rods: [] });
+  assert.strictEqual(Core.alignBoards(p, o, 'h', 'center', 0).reason, 'post');
+  Core.alignBoards(p, o, 'h', 'equal');
+  assert.deepStrictEqual(p.params.inner.shelves.map(q => q.y), [1700, 613, 1157]);
+  // Ящики за дверями: место делится над ними.
+  p = make({ partitions: [], shelves: [{ x: 500, y: 900 }], rods: [] }); Object.assign(p.params, { width: 1000, doors: 2, drawers: 2 });
+  Core.alignBoards(p, o, 'h', 'center'); const b = geo(p);
+  assert.strictEqual(p.params.inner.shelves[0].y, Math.round((b.drawersTop + b.innerTop - 16) / 2)); assert.ok(b.drawersTop > 400);
+});
+
+test('выравнивание в изделии деталями', () => {
+  const o = order({ products: [] }), t = { id: 'p', source: 'template', params: { ...wardrobe, width: 1000, height: 2000, shelves: 0, doors: 0, drawers: 0, plinthHeight: 0, inner: { partitions: [{ x: 300 }], shelves: [{ x: 100, y: 300 }, { x: 100, y: 500 }, { x: 700, y: 900 }], rods: [] } } };
+  const p = { id: 'p', source: 'manual', parts: Core.manualize(Core.buildTemplate(t.params, o, 'p').parts) };
+  const at = r => p.parts.findIndex(d => r.test(d.name)), post = at(/Стойка/), left = p.parts.findIndex(d => /Полка/.test(d.name) && d.pos.y === 300), right = p.parts.findIndex(d => /Полка/.test(d.name) && d.pos.y === 900);
+  assert.strictEqual(Core.alignBoards(p, o, 'h', 'equal', left).total, 2);
+  assert.deepStrictEqual(p.parts.filter(d => /Полка/.test(d.name)).map(d => d.pos.y).sort((a, b) => a - b), [661, 900, 1323]);
+  // Стойка в центр: соседние полки меняют длину вместе с секцией.
+  Core.alignBoards(p, o, 'v', 'center', post);
+  assert.strictEqual(p.parts[post].pos.x, 492);
+  assert.deepStrictEqual([p.parts[left].length, p.parts[right].length, p.parts[right].pos.x], [474, 474, 509]);
+  assert.strictEqual(Core.alignKind(p.parts[at(/Дно/)]), ''); assert.strictEqual(Core.alignKind(p.parts[at(/Боковина/)]), '');
+});
