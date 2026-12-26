@@ -756,17 +756,52 @@ const Core = (() => {
   function kitchenLines(order) {
     const L = layoutOf(order); if (!order.products.length) return [];
     const auto = { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: L.plinthMat === 'ready' ? plinthRuns(order).reduce((a, r) => a + r.length, 0) / 1000 : 0 };
+    const pieces = { countertop: [], apron: [], plinth: auto.plinth ? plinthRuns(order).map(r => Math.round(r.length)) : [] };
     if (!L.noTop) for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
       sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).decor.forEach(b => {
-        if (b.role === 'countertop' || b.role === 'apron') auto[b.role] += b.dx / 1000;
+        if (b.role === 'countertop' || b.role === 'apron') { auto[b.role] += b.dx / 1000; pieces[b.role].push(Math.round(b.dx)); }
         if (b.role === 'sink') { auto.sink++; auto.tap++; }
       });
     }
     return Object.entries(KITCHEN).filter(([k]) => auto[k] > 0).map(([k, d]) => {
       const st = (order.kitchen || {})[k] || {}, a = Math.round(auto[k] * 100) / 100, quantity = +st.qty > 0 ? +st.qty : a;
       const unitPrice = +(order.kitchenPrices || {})[k] || 0, off = !!st.off;
-      return { key: k, name: d.name, unit: d.unit, auto: a, quantity, unitPrice, off, cost: off ? 0 : quantity * unitPrice };
+      return { key: k, name: d.name, unit: d.unit, auto: a, quantity, unitPrice, off, pieces: pieces[k] || [], cost: off ? 0 : quantity * unitPrice };
     });
+  }
+
+  /** Список закупки: что купить на заказ и что уже куплено.
+   *  Метры округляются вверх до целых, штанга до 0,1 м, штуки до целых. order.bought[ключ] — сколько уже куплено:
+   *  если заказ вырос, позиция снова открыта и показывает, сколько докупить. */
+  function purchaseList(order, est = estimate(order)) {
+    const bought = order.bought || {}, off = 1 - est.discountPercent / 100, r = v => Math.round(v * 100) / 100;
+    const up = (v, step = 1) => r(Math.ceil(r(v) / step - 1e-9) * step);
+    const cuts = a => { const m = new Map(); a.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((x, y) => y[0] - x[0]).map(([v, n]) => n > 1 ? `${v} мм × ${n}` : `${v} мм`).join(', '); };
+    const item = (key, name, qty, unit, price, note, k = 1) => {
+      const have = Math.min(qty, +bought[key] || 0);
+      return { key, name, qty, unit, note, price, have, left: r(qty - have), done: have >= qty, cost: qty * price * k };
+    };
+    const rods = order.products.flatMap(p => p.source !== 'template' ? [] : buildTemplate(p.params, order, p.id).extras.filter(x => x.role === 'rod')
+      .flatMap(x => Array(+p.quantity || 1).fill(Math.round(x.dx))));
+    const hw = new Map();
+    est.hardware.forEach(h => { const x = hw.get(h.name) || { name: h.name, kind: h.kind, quantity: 0, cost: 0, free: false }; x.quantity += h.quantity; x.cost += h.cost; x.free = x.free || !h.unitPrice; hw.set(h.name, x); });
+    const kit = est.kitchen.filter(k => !k.off && k.quantity > 0);
+    const groups = [
+      { key: 'mat', title: 'Плиты', items: est.materials.map(m => item('m:' + m.material.id, m.material.name, m.sheets, 'л.', +m.material.pricePerSheet || 0, `${m.material.sheetLength} × ${m.material.sheetWidth} мм`, off)) },
+      { key: 'edge', title: 'Кромка', items: est.edges.map(x => item('e:' + x.edgeBand.id, x.edgeBand.name, up(x.meters), 'м', +x.edgeBand.pricePerMeter || 0, '', off)) },
+      { key: 'hw', title: 'Фурнитура', items: [...hw.values()].filter(h => h.quantity > 0).map(h => {
+        const rod = h.kind === 'rod', price = h.free ? 0 : h.cost / h.quantity;
+        // Дробное количество бывает только у того, что меряют метрами (штанга, профиль из Базиса).
+        const whole = Math.abs(h.quantity - Math.round(h.quantity)) < 1e-6;
+        return item('h:' + h.name, h.name.replace(/, п\. м\.$/, ''), rod ? up(h.quantity, 0.1) : whole ? Math.round(h.quantity) : r(h.quantity), rod ? 'м' : whole ? 'шт.' : '', price, rod ? cuts(rods) : '', off);
+      }) },
+      { key: 'kit', title: 'Столешница, мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity === k.auto ? cuts(k.pieces) : '')) }
+    ].filter(g => g.items.length);
+    const items = groups.flatMap(g => g.items);
+    const client = [...est.kitchen.filter(k => k.off).map(k => k.name), ...new Set(applianceList(order).filter(q => !q.priced).map(q => q.name))];
+    return { groups, items, client, open: items.filter(x => !x.done).length, gaps: items.filter(x => !x.price).length,
+      total: items.reduce((a, x) => a + x.cost, 0), rest: items.reduce((a, x) => a + (x.qty ? x.cost * x.left / x.qty : 0), 0),
+      missing: [...est.cutting.missingMaterial, ...est.cutting.unplaced].map(p => p.name) };
   }
 
   /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
@@ -1513,7 +1548,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
