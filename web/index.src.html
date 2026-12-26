@@ -307,6 +307,11 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .stage-row .tgb{display:grid;place-items:center}
 .crow.mat select{padding-left:7px;padding-right:18px;background-position:right 4px center}
 @media(max-width:600px){.crow.mat{gap:6px}#lpop .crow.mat>label.grow{flex:1 1 170px;max-width:none!important}#lpop .crow.mat>label.grow input{width:100%;min-width:0}#lpop .crow.mat>.del{order:1}.crow.mat>label:nth-child(n+3){order:2}}
+/* Версия приложения */
+.ver{min-height:32px;padding:4px 12px;font-size:13px;color:var(--mute);background:var(--zone);white-space:nowrap;flex:none}.ver.try{color:var(--acc);border-color:var(--acc)}
+.vers{scroll-margin-top:calc(var(--toph,76px) + 12px)}.vers h3{margin:0 0 10px}.vers p{margin:10px 0 6px}.vers ul{margin:6px 0 12px;padding-left:20px}.vers li{margin:4px 0}.vers details+details,.vers h3+details{border-top:1px solid var(--line)}
+.vnow{display:flex;align-items:center;gap:14px}.vnow>b{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;line-height:1;color:var(--acc)}.vnow strong,.vnow small{display:block}.vnow small,.vers summary small{color:var(--mute);font-size:13px}
+.vers summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:44px;padding:6px 0;line-height:1.25;color:var(--ink);list-style:none}.vers summary::-webkit-details-marker{display:none}.vers summary b{color:var(--acc)}.vers details ul{margin-left:52px;padding-left:18px}.vers summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center}.vers details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
@@ -1013,6 +1018,7 @@ const actions = {
   fbIn: () => fbSignIn(),
   fbOut: () => fbSignOut(),
   backupLoad: () => $('#impf').click(),
+  verOpen: () => { actions.cab('sync'); const el = $('#vers'); if (el) el.scrollIntoView({ block: 'start' }); },
   appUpdate: async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); },
   manKind: (i, k) => { const o = cur(), p = o.products[i]; if (k === 'wall') p.kind = 'wallCabinet'; else delete p.kind; touch(o); render(); },
   view: k => { if (VIEWS[k]) { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; } curView = k; render(); },
@@ -1083,7 +1089,7 @@ $('#impf').addEventListener('change', e => { const f = e.target.files && e.targe
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
 async function checkUpdate() {
   if (!window.MEBEL_BUILD || !navigator.onLine) return;
-  try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.build && j.build !== window.MEBEL_BUILD) $('#upd').classList.remove('hide'); } catch {}
+  try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.build && j.build !== window.MEBEL_BUILD) { $('#upd span').textContent = j.v && j.v !== VERSIONS[0].v ? 'Вышла версия ' + j.v : 'Есть обновление приложения'; $('#upd').classList.remove('hide'); } } catch {}
 }
 if (window.MEBEL_BUILD) { setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); }); }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hide'), 2600); }
@@ -1246,11 +1252,23 @@ async function backupImport(file) {
   if (d.catalog && Array.isArray(d.catalog.materials) && (d.catalog.updatedAt || 0) > ((catalog && catalog.updatedAt) || 0)) { catalog = d.catalog; saveCatalog(); }
   render(); toast(`Загружено: новых заказов ${add}, обновлено ${upd}`);
 }
+// ---------- номер версии и история обновлений (versions.js) ----------
+const isSite = () => !!window.MEBEL_BUILD;
+const verBody = x => `<ul>${x.items.map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
+function versionCard() {
+  const [now, ...old] = VERSIONS;
+  return `<div class="card vers" id="vers"><h3>Версия приложения</h3>
+    <div class="vnow"><b>${now.v}</b><span><strong>${E(now.title)}</strong><small>${now.date} · ${isSite() ? 'сайт' : 'пробная версия'}</small></span></div>
+    <p class="mute">${isSite() ? 'Это сайт для работы. Новое сначала появляется в пробной версии, у неё номер может быть больше.' : 'Это пробная версия: новое появляется здесь раньше, чем на сайте. Заказы здесь свои, с сайтом они не общие.'}</p>
+    ${verBody(now)}
+    <h3>Что было раньше</h3>
+    ${old.map(x => `<details><summary><b>${x.v}</b><span>${E(x.title)}</span><small>${x.date}</small></summary>${verBody(x)}</details>`).join('')}</div>`;
+}
 const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['setup', 'settings', 'Настройки']];
 const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['sync', 'Данные'], ['settings', 'Telegram']];
 function cabTop(t) {
   const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? listView : set ? 'setup' : screen;
-  $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>`;
+  $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="ver${isSite() ? '' : ' try'}" data-a="verOpen" title="Что нового">${isSite() ? 'Версия ' : 'Пробная '}${VERSIONS[0].v}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>`;
   return `<nav class="cabnav" aria-label="Кабинет"><button class="pri" data-a="newPick">${ic('plus')}Заказ</button>${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>` +
     (set ? `<div class="seg setnav" role="tablist" aria-label="Настройки">${SETNAV.map(([v, n]) => `<button role="tab" data-a="cab:${v}" aria-pressed="${screen === v}">${n}</button>`).join('')}</div>` : '');
 }
@@ -1319,7 +1337,7 @@ function renderSync() {
   $('#dock').classList.add('hide');
   const nav = cabTop('Кабинет мебельщика');
   const m = $('#main'); m.className = 'list-v';
-  m.innerHTML = nav + syncCard() + backupCard();
+  m.innerHTML = nav + syncCard() + backupCard() + versionCard();
 }
 // «+ Заказ»: как начать.
 const NEW_WAYS = [
