@@ -1346,6 +1346,15 @@ const Core = (() => {
     if (p.inner) q.inner = Object.fromEntries(Object.entries(p.inner).map(([n, a]) => [n, Array.isArray(a) ? a.map(v => +v.x ? { ...v, x: Math.round(+v.x * k) } : v) : a]));
     return q;
   }
+  /** Проверка новой ширины: не появится ли замечание, которого при нынешней ширине нет, и поместятся ли детали на лист. */
+  function widthOk(order, p) {
+    const trim = +(order.cutting || {}).trim || 0;
+    const warns = w => { const pr = { ...p, params: widen(p.params, w) }, out = [...sizeWarnings(pr, order), ...insideWarnings(pr, order)].map(t => t.replace(/\d+/g, '#'));
+      productParts(pr, order).forEach(d => { const m = order.materials.find(x => x.id === d.materialID); if (!m) return; const a = m.sheetLength - 2 * trim, b = m.sheetWidth - 2 * trim;
+        if (!(d.length <= a && d.width <= b || !m.hasGrain && d.width <= a && d.length <= b)) out.push('лист ' + d.id); });
+      return out; };
+    const now = new Set(warns(+p.params.width)); return w => warns(w).every(t => now.has(t));
+  }
   /** Можно ли тянуть ширину: у техники, угловых модулей и модулей из деталей она своя. */
   const canWiden = pr => pr.source === 'template' && !applOf(pr) && !(+pr.params.blind > 0) && !pr.fixW;
   /** Подогнать ряд (upper — верхние) стены n (0 — стена одна) так, чтобы у стены осталось gap мм.
@@ -1355,9 +1364,8 @@ const Core = (() => {
     const o = n ? wallOrder(order, n) : order, L = layoutOf(o), sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), isUp = k => k === 'wallCabinet';
     const row = o.products.filter(p => isUp(kindOf(p)) === !!upper && sc.modules.some(m => m.productId === p.id)), used = upper ? sc.upperWidth : sc.floorWidth;
     let left = Math.round(+L.wallLength - (+(upper ? L.offsetUpper : L.offsetFloor) || 0) - gap - used);
-    const warns = (p, w) => { const pr = { ...p, params: widen(p.params, w) }; return new Set([...sizeWarnings(pr, order), ...insideWarnings(pr, order)].map(t => t.replace(/\d+/g, '#'))); };
     const mv = row.filter(canWiden).map(p => {
-      const was = +p.params.width, now = warns(p, was), fits = w => [...warns(p, w)].every(t => now.has(t));
+      const was = +p.params.width, fits = widthOk(order, p);
       const low = Math.max(200, p.params.hob ? 600 : p.params.sink ? 500 : was / 2), end = left > 0 ? Math.min(2 * was, was + left) : Math.min(was, Math.max(low, was + left)); let a = was, b = Math.round(end);
       if (!fits(b)) while (Math.abs(b - a) > 1) { const c = Math.round((a + b) / 2); if (fits(c)) a = c; else b = c; } else a = b;
       return { p, was, now: was, lim: a, q: Math.max(1, Math.round(+p.quantity || 1)) };
@@ -1371,6 +1379,33 @@ const Core = (() => {
     }
     return { list: mv.filter(m => m.now !== m.was).map(m => ({ id: m.p.id, name: m.p.name, was: m.was, now: m.now })), left: left + 0, row: row.length, fixed: row.length - mv.length };
   }
+  /** Подогнать всю стену: нижний ряд по стене, верхний едет за нижним. Швы, стоявшие друг над другом, там и остаются, вытяжка остаётся над плитой.
+   *  len — новая длина стены (без неё — та, что в заказе). Меняет заказ. */
+  function fitWall(order, n, gap, len) {
+    const L = order.layout, key = n === 2 ? 'wall2Length' : 'wallLength', old = +layoutOf(order)[key], view = () => n ? wallOrder(order, n) : order, isUp = p => kindOf(p) === 'wallCabinet';
+    const width = p => { const m = sceneRow(view(), { noRoom: true, noPoints: true }).modules.find(q => q.productId === p.id); return m ? m.W : 0; };
+    const seams = up => { const o = view(), l = layoutOf(o); let x = +(up ? l.offsetUpper : l.offsetFloor) || 0; return o.products.filter(p => isUp(p) === up).map(p => { x += Math.max(0, +p.gapBefore || 0); const a = x, w = width(p), q = Math.max(1, Math.round(+p.quantity || 1)); x += w * q; return { p, a, b: x, w, q }; }); };
+    const low0 = seams(false), up0 = seams(true); if (len > 0) L[key] = len;
+    const f = fitRow(order, n, false, gap); fitApply(order, f); const low1 = seams(false), end = +layoutOf(order)[key];
+    const pts = [[0, 0], ...low0.flatMap((m, i) => [[m.a, low1[i].a], [m.b, low1[i].b]])]; if (old > pts[pts.length - 1][0]) pts.push([old, Math.max(end, pts[pts.length - 1][1])]);
+    const T = x => { for (let i = 1; i < pts.length; i++) { const [a, A] = pts[i - 1], [b, B] = pts[i]; if (x <= b && b > a) return Math.round(A + (x - a) * (B - A) / (b - a)); } const z = pts[pts.length - 1]; return Math.round(z[1] + x - z[0]); };
+    const keep = up0.map(m => ({ params: m.p.params, gap: m.p.gapBefore }));
+    let x = +(layoutOf(view()).offsetUpper) || 0, short = 0;
+    for (const m of up0) {
+      let a = Math.max(x, T(m.a)), w = m.w; const b = Math.min(end, Math.max(a, T(m.b)));
+      if (canWiden(m.p)) { const ok = widthOk(order, m.p); let hi = Math.floor((b - a) / m.q), lo = Math.min(w, hi); if (hi < 200) hi = lo = w; if (!ok(hi)) { while (hi - lo > 1) { const c = (lo + hi) >> 1; if (ok(c)) lo = c; else hi = c; } w = lo; } else w = hi; m.p.params = widen(m.p.params, w); }
+      else a = Math.max(x, Math.round(a + (b - a - w * m.q) / 2));
+      short += Math.max(0, b - a - w * m.q);
+      const g = Math.round(a - x); if (g > 0) m.p.gapBefore = g; else delete m.p.gapBefore; x = a + w * m.q;
+    }
+    // Верхние упёрлись в предел ширины. Если под ними нет пенала и вытяжки, ставим их вплотную, а остаток оставляем у стены одним куском.
+    if (short > m1(up0) && up0.every(m => canWiden(m.p)) && low0.every(m => kindOf(m.p) === 'baseCabinet')) {
+      up0.forEach((m, i) => { m.p.params = keep[i].params; if (keep[i].gap == null) delete m.p.gapBefore; else m.p.gapBefore = keep[i].gap; });
+      const u = fitRow(order, n, true, Math.max(gap, end - T(up0[up0.length - 1].b))); fitApply(order, u); short = Math.max(0, u.left);
+    }
+    return { left: f.left, short: short > m1(up0) ? short : 0 };
+  }
+  const m1 = a => a.length + 1; // миллиметр на модуль уходит в округление
   /** Записать подогнанные ширины в заказ. */
   const fitApply = (order, fit) => fit.list.forEach(q => { const p = order.products.find(x => x.id === q.id); if (p) p.params = widen(p.params, q.now); });
 
@@ -1388,7 +1423,7 @@ const Core = (() => {
     layoutIssues(next).forEach(x => { if (!was.has(x.text) && !(x.kind === 'wall' && /длиннее стены|выше потолка/.test(x.text))) out.push({ bad: x.kind !== 'cut', text: x.text, productId: x.productId }); });
     return out;
   }
-  function fineApply(order) { const f = order.survey.fine; order.layout = fineOrder(order).layout; f.done = today(); }
+  function fineApply(order) { const f = order.survey.fine; order.layout = fineOrder(order).layout; Object.assign(order.layout, { want1: +order.layout.wallLength || 0, highSet: true }, order.layout.corner ? { want2: +order.layout.wall2Length || 0 } : {}); f.done = today(); }
   /** Комнаты с мебелью, где чистового замера ещё нет. */
   const fineMissing = order => roomsOf(order).filter(r => r.products.length && !((r.survey || {}).fine || {}).done);
 
@@ -1738,16 +1773,17 @@ const Core = (() => {
       const keep = ['ДСП 16 белый', 'МДФ 18 фасад', 'ХДФ 3 белый'];
       const pick = c.materials.filter(m => keep.includes(m.name));
       const mats = pick.length >= 2 ? keep.map(n => pick.find(m => m.name === n)).filter(Boolean) : c.materials.slice(0, 3);
+      // Стена прошлого клиента в новый заказ не переходит как своя.
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
         hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price ? { price: base.price } : {}),
-        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [] } };
+        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], highSet: undefined, want1: undefined, want2: undefined } };
     }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
       const o = JSON.parse(JSON.stringify(prev));
-      delete o.rooms; delete o.roomId; delete o.survey; if (o.layout) o.layout.points = [];
+      delete o.rooms; delete o.roomId; delete o.survey; if (o.layout) { o.layout.points = []; ['highSet', 'want1', 'want2'].forEach(k => delete o.layout[k]); }
       return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], kitchen: {}, laborCost: 0 };
     }
     const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f1ece4' };
@@ -1891,7 +1927,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
