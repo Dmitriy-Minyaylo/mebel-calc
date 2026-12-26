@@ -43,7 +43,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 .top .row1{display:flex;align-items:center;gap:8px;max-width:1240px;margin:0 auto}
 .top h1{font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .st{max-width:1240px;margin:4px auto 0;font-size:13px;color:var(--acc);font-weight:600}
+.top .st{max-width:1240px;margin:4px auto 0;font-size:13px;color:var(--acc);font-weight:600;display:flex;align-items:center;flex-wrap:wrap;gap:0 6px}
+.stadd{margin-left:auto;min-height:32px;padding:2px 12px;font-size:13px;display:inline-flex;align-items:center;gap:4px;color:var(--acc)}.stadd svg,.rooms .add svg{width:16px;height:16px;flex:none}
+.rooms{display:flex;align-items:center;gap:8px;max-width:1240px;margin:8px auto 0}.rooms .rs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}.rooms .rs::-webkit-scrollbar{display:none}
+.rooms .rs button{flex:none;min-height:40px;padding:4px 14px;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}.rooms .rs button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.rooms .rs .add{color:var(--acc);border-style:dashed}
+.rooms .gearm summary{width:40px;height:40px}.rooms .gearm summary svg{width:20px;height:20px}
+.rmt .ghost{padding:0;min-height:34px}.rmt td{padding-top:5px;padding-bottom:5px}
+.rmf{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.rmf label{flex:1;min-width:0}
 main{max-width:1240px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) calc(170px + env(safe-area-inset-bottom))}
 main.list-v{padding-bottom:60px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
@@ -343,6 +349,7 @@ main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px 
 #pdf .kph{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:46px;margin:-8px 0 14px;font-size:12px}#pdf .kph img{max-width:210px;max-height:64px;display:block}#pdf .kph div{text-align:right;line-height:1.5}#pdf .kph b{font-size:15px}
 #pdf .kpp{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:16px;padding:16px 20px;border-radius:10px;background:#f6efe4}#pdf .kpp span{display:block;color:#6b5440}#pdf .kpp strong{font-size:32px;line-height:1.2;white-space:nowrap}#pdf .kpp p{margin:0;font-size:13px;line-height:1.6}
 #pdf .kpt{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pdf .kpt>div{border:1px solid #dccdb9;border-radius:10px;padding:10px 12px 12px;background:#fffdf9}#pdf .kpt img{width:100%;aspect-ratio:218/150;display:block;margin-bottom:6px}#pdf .kpt b{display:block;font-size:14px;color:#8a5a2b}#pdf .kpt strong{display:block;font-size:21px;line-height:1.35}#pdf .kpt i{display:block;font-style:normal;color:#555}#pdf .kpt p{margin:5px 0 0;font-size:11.5px}
+#pdf .kpr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}#pdf .kpr>div{border:1px solid #dccdb9;border-radius:10px;padding:10px 12px 12px;background:#fffdf9}#pdf .kpr img{width:100%;aspect-ratio:339/210;display:block;border-radius:6px}#pdf .kpr>div>div:not(.kpl){display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 6px}#pdf .kpr b{font-size:15px;color:#8a5a2b}#pdf .kpr strong{font-size:18px;white-space:nowrap}#pdf .kpr .kpl{grid-template-columns:1fr 1fr;font-size:11.5px;gap:4px 10px}
 #pdf .kpl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 14px;font-size:12.5px}#pdf .kpl span{padding-left:17px;position:relative}#pdf .kpl span::before{content:'✓';position:absolute;left:0;color:#4c8a4a;font-weight:700}#pdf .kpl.dot span::before{content:'•';color:#9a6533}
 .grid.incs{grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:4px 10px;margin:2px 0 6px;max-width:none}.tier .grid{grid-template-columns:1fr 1fr;max-width:none}.logorow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:4px 0 10px}.logorow img{max-width:150px;max-height:52px;display:block}
 @media(max-width:600px){.crow.terms>label{flex:1 1 calc(50% - 8px)!important}}
@@ -549,7 +556,7 @@ function autoPrices(o) {
   o.kitchenPrices ||= {};
   for (const [k, v] of Object.entries(catalog.kitchenPrices || {})) if (!+o.kitchenPrices[k] && +v) { o.kitchenPrices[k] = v; n++; }
   const hl = new Map((catalog.hardwareList || []).filter(h => +h.price).map(h => [lc(h.name), +h.price]));
-  for (const p of o.products || []) for (const h of p.hardware || []) if (!+h.unitPrice && hl.has(lc(h.name))) { h.unitPrice = hl.get(lc(h.name)); n++; }
+  for (const p of Core.allProducts(o)) for (const h of p.hardware || []) if (!+h.unitPrice && hl.has(lc(h.name))) { h.unitPrice = hl.get(lc(h.name)); n++; }
   for (const v of o.services || []) if (!+v.price) { const c = catalog.services.find(x => lc(x.name) === lc(v.name)); if (c && +c.price) { v.price = c.price; n++; } }
   if (o.discountPercent == null && +catalog.discountPercent) { o.discountPercent = +catalog.discountPercent; n++; }
   return n;
@@ -557,14 +564,15 @@ function autoPrices(o) {
 function ensureOrder(o) {
   if (autoPrices(o)) o.updatedAt = Date.now();
   // Модули, переведённые в «Деталями» до 19.12, имели общие id деталей (t-side…) с другими модулями: даём каждой детали свой id и позицию.
+  if (o.rooms && !o.rooms.some(r => r.id === o.roomId)) { if (o.rooms.length) o.roomId = o.rooms[0].id; else { delete o.rooms; delete o.roomId; } }
   const seen = new Set(); let fix = false;
-  (o.products || []).forEach(p => { if (p.source !== 'manual' || !p.parts) return; if (p.parts.some(d => (d.geo && d.geo.length) || seen.has(d.id) || /^t-/.test(d.id))) { p.parts = Core.manualize(p.parts); fix = true; } p.parts.forEach(d => seen.add(d.id)); });
+  Core.allProducts(o).forEach(p => { if (p.source !== 'manual' || !p.parts) return; if (p.parts.some(d => (d.geo && d.geo.length) || seen.has(d.id) || /^t-/.test(d.id))) { p.parts = Core.manualize(p.parts); fix = true; } p.parts.forEach(d => seen.add(d.id)); });
   if (fix) { o.updatedAt = Date.now(); saveLocal(); }
   const profs = drillProfiles(); if (!o.drillId || !profs.some(x => x.id === o.drillId) && !o.drill) o.drillId = catalog && catalog.drillActive || profs[0].id;
   const pf = profs.find(x => x.id === o.drillId); if (pf && JSON.stringify(o.drill || null) !== JSON.stringify(pf)) o.drill = JSON.parse(JSON.stringify(pf));
-  o.layout = Core.layoutOf(o);
   o.schedule = Core.scheduleOf(o);
-  o.kitchenPrices ||= {}; o.kitchen ||= {}; for (const k of Object.keys(Core.KITCHEN)) o.kitchen[k] ||= {};
+  o.kitchenPrices ||= {};
+  for (const r of [o, ...(o.rooms || []).filter(r => r.id !== o.roomId)]) { r.layout = Core.layoutOf(r); r.products ||= []; r.kitchen ||= {}; for (const k of Object.keys(Core.KITCHEN)) r.kitchen[k] ||= {}; }
   if (!Array.isArray(o.services)) o.services = JSON.parse(JSON.stringify((catalog || Core.defaultCatalog()).services));
   return o;
 }
@@ -810,6 +818,31 @@ document.addEventListener('change', e => {
   touch(o); setTimeout(render, 0); toast('Добавлено: ' + src.name);
 });
 
+// ---------- комнаты заказа ----------
+// Название и группа каталога, которая откроется для новой комнаты.
+const ROOMS = [['Кухня', 'kitchen'], ['Прихожая', 'hall'], ['Спальня', 'shkaf'], ['Гостиная', 'tv'], ['Детская', 'komod'], ['Санузел', null], ['Гардеробная', 'kupe'], ['Кабинет', null], ['Балкон', 'shkaf'], ['Офис', 'biz']];
+const roomGuess = o => o.products.some(p => p.source === 'template' && (p.params.sink || p.params.appl || p.params.hob)) || !o.layout.noTop && o.products.some(p => Core.kindOf(p) === 'baseCabinet') ? 'Кухня' : 'Комната 1';
+// Выбор модуля и детали относится к одной комнате, при смене комнаты он снимается.
+function leaveRoom() { selProd = null; picked = null; selInner = null; draft = null; partOpen = null; addAt = null; insPoint = null; planWall = 1; addWall = 1; }
+/** Открыть комнату. Это не правка: шаг отмены не появляется, время изменения заказа не меняется. */
+function goRoom(o, id) {
+  if (!id || !Core.openRoom(o, id)) return false;
+  leaveRoom(); if (hist.id === o.id) { hist.snap = snapOf(o); histSave(); } saveLocal(); return true;
+}
+function roomBar(o) {
+  if (!Core.manyRooms(o)) return '';
+  return `<div class="rooms"><div class="rs" role="group" aria-label="Комнаты заказа">${o.rooms.map(r => `<button data-a="room:${E(r.id)}" aria-pressed="${r.id === o.roomId}">${E(r.name)}</button>`).join('')}<button class="add" data-a="roomAdd">${ic('plus')}Комната</button></div>
+    <details class="omenu gearm"><summary class="rb" aria-label="Настройки комнаты" title="Настройки комнаты">${ic('gear')}</summary><div class="mn"><button data-a="roomName">${ic('edit')}Переименовать</button><button class="del" data-a="roomDel">${ic('trash')}Удалить комнату</button></div></details></div>`;
+}
+function roomDlg(mode) {
+  const o = cur(), d = $('#dlg'), now = (o.rooms || []).find(r => r.id === o.roomId), add = mode === 'add';
+  d.innerHTML = `<div class="nwh"><h3 style="margin:0">${add ? 'Новая комната' : 'Название комнаты'}</h3><button class="rb" id="nwx" aria-label="Закрыть">${ic('x')}</button></div>
+    ${add ? `<p class="mute" style="margin:0 0 10px">Стены, мебель и замер у каждой комнаты свои. Материалы, раскрой и итог общие на весь заказ.</p>${now ? '' : `<label style="margin-bottom:12px">Как назвать комнату, которая уже есть<input id="rm1" value="${E(roomGuess(o))}" maxlength="40"></label><span class="fl">Добавить</span>`}
+    <div class="chips">${ROOMS.map(([n]) => `<button data-a="roomNew:${n}">${n}</button>`).join('')}</div>` : ''}
+    <div class="rmf"><label>${add ? 'Или своё название' : 'Название'}<input id="rmn" maxlength="40" value="${add ? '' : E(now.name)}"></label><button class="pri" data-a="${add ? 'roomNew:' : 'roomSave'}">${add ? 'Добавить' : 'Сохранить'}</button></div>`;
+  $('#nwx').onclick = () => d.close(); $('#rmn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add ? actions.roomNew('') : actions.roomSave(); } };
+  d.showModal(); if (!add) $('#rmn').select(); else if (document.activeElement) document.activeElement.blur();
+}
 // ---------- действия ----------
 const actions = {
   open: id => { curId = id; tab = 'project'; picked = null; selProd = null; planWall = 1; const o = cur(); panel = o && o.products.length ? null : 'room'; render(); scrollTo(0, 0); },
@@ -826,6 +859,19 @@ const actions = {
   drillProf: id => { const o = cur(), pf = drillProfiles().find(x => x.id === id); if (!o || !pf) return; o.drillId = id; o.drill = JSON.parse(JSON.stringify(pf)); touch(o); render(); toast('Присадка и фурнитура пересчитаны: ' + pf.name); },
   drill: () => { showDrill = !showDrill; if (showDrill && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showDrill) toast(selProd ? 'Отверстия выбранного модуля' : 'Отверстия всех модулей'); },
   undo: () => undo(), redo: () => redo(),
+  room: id => { const o = cur(); if (!goRoom(o, id)) return; if (panel === 'mod') panel = 'list'; render(); },
+  roomAdd: () => roomDlg('add'),
+  roomNew: name => {
+    const o = cur(), v = id => ((($(id) || {}).value) || '').trim(), n = name || v('#rmn'); if (!n) { $('#rmn').focus(); return toast('Впишите название комнаты'); }
+    const first = v('#rm1') || roomGuess(o); $('#dlg').close(); leaveRoom(); Core.addRoom(o, n, first); ensureOrder(o);
+    panel = 'add'; libG = (ROOMS.find(r => r[0] === n) || [])[1] || null; lastSide = 'r'; if (narrow()) tab = 'project'; curView = 'iso'; touch(o); render(); toast(`Комната «${o.rooms.find(r => r.id === o.roomId).name}». Выберите для неё мебель`);
+  },
+  roomName: () => roomDlg('name'),
+  roomSave: () => { const o = cur(), q = o.rooms.find(r => r.id === o.roomId), n = $('#rmn').value.trim(); if (!n) return; q.name = Core.roomName(o, n, q.id); $('#dlg').close(); touch(o); render(); },
+  roomDel: () => {
+    const o = cur(), q = o.rooms.find(r => r.id === o.roomId), n = o.products.length;
+    ask(`Удалить комнату «${q.name}»${n ? ` и её мебель, модулей: ${n}` : ''}? Вернуть можно стрелкой ↶.`, 'Удалить', () => { leaveRoom(); Core.dropRoom(o, q.id); if (panel === 'mod') panel = 'list'; touch(o); render(); toast(`Комната «${q.name}» удалена`); });
+  },
   corner: v => { const o = cur(); o.layout.corner = +v === 1; if (!o.layout.corner) planWall = 1; touch(o); render(); },
   planWall: n => { planWall = +n; render(); },
   addWall: n => { addWall = +n; renderPanel(); },
@@ -862,8 +908,8 @@ const actions = {
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
       const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
-      o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey;
-      o.products.forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
+      o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey; (o.rooms || []).forEach(q => { delete q.survey; });
+      Core.allProducts(o).forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
     }
     actions.new();
@@ -941,7 +987,7 @@ const actions = {
     o.hardwarePrices = { ...o.hardwarePrices, ...catalog.hardwarePrices };
     for (const [k, v] of Object.entries(catalog.kitchenPrices || {})) if (+v) (o.kitchenPrices ||= {})[k] = v;
     const hl = new Map((catalog.hardwareList || []).map(h => [h.name.trim().toLowerCase(), h.price]));
-    o.products.forEach(p => (p.hardware || []).forEach(h => { const v = hl.get(String(h.name).trim().toLowerCase()); if (v != null) { h.unitPrice = v; n++; } }));
+    Core.allProducts(o).forEach(p => (p.hardware || []).forEach(h => { const v = hl.get(String(h.name).trim().toLowerCase()); if (v != null) { h.unitPrice = v; n++; } }));
     o.services = (o.services || []).filter(s => !catalog.services.some(c => c.name === s.name)).concat(JSON.parse(JSON.stringify(catalog.services)));
     touch(o); render(); toast('Цены взяты из справочника');
   },
@@ -1081,7 +1127,7 @@ const actions = {
   tierTake: i => {
     const o = cur(), t = o.offer.tiers[i], n = Core.tierOrder(o, t); if (!t) return;
     ask(`Взять в заказ «${t.name}»? Материалы и цена заказа изменятся, в КП останется одна цена. Вернуть можно стрелкой ↶.`, 'Взять', () => {
-      o.products = n.products; o.services = n.services.map(v => v.id === 'tier' ? { ...v, id: Core.uid() } : v); o.offer.tiersOn = false; o.offer.chosen = t.name; touch(o); render(); toast(`В заказе «${t.name}»`);
+      o.products = n.products; if (n.rooms) o.rooms = n.rooms; o.services = n.services.map(v => v.id === 'tier' ? { ...v, id: Core.uid() } : v); o.offer.tiersOn = false; o.offer.chosen = t.name; touch(o); render(); toast(`В заказе «${t.name}»`);
     });
   },
   logoPick: () => $('#logof').click(),
@@ -1092,6 +1138,7 @@ const actions = {
   checkGo: i => {
     const o = cur(), q = checkList(o, est)[+i]; if (!q) return; const g = q.go || {};
     if (g.tab) { tab = g.tab; render(); const c = q.level === 'price' && $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); return; }
+    goRoom(o, g.roomId);
     const p = g.productId && o.products.find(x => x.id === g.productId);
     if (p) { if (draft && draft.id !== p.id) draft = null; selProd = p.id; selInner = null; panel = 'mod'; partOpen = g.partId || null; picked = g.partId ? { partId: g.partId, k: 1 } : null; if (o.layout.corner) planWall = +p.wall === 2 ? 2 : 1; if (!g.partId && p.source === 'template') curView = 'mod'; }
     else { panel = g.panel || 'room'; if (panel === 'add') libG = null; }
@@ -1146,7 +1193,7 @@ document.addEventListener('input', e => { if (e.target.id === 'oq') { orderQuery
 $('#impf').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) backupImport(f); });
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
 async function checkUpdate() {
-  if (!window.MEBEL_BUILD || !navigator.onLine || Share.parseHash(location.hash)) return;
+  if (!window.MEBEL_BUILD || !navigator.onLine || SHARE_ON && Share.parseHash(location.hash)) return;
   try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.build && j.build !== window.MEBEL_BUILD) { $('#upd span').textContent = j.v && j.v !== VERSIONS[0].v ? 'Вышла версия ' + j.v : 'Есть обновление приложения'; $('#upd').classList.remove('hide'); } } catch {}
 }
 if (window.MEBEL_BUILD) { setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); }); }
@@ -1190,6 +1237,7 @@ async function copy(text) {
 let est = null;
 // Погонные метры: длина нижнего ряда по всем стенам (как считают кухни и шкафы в цене за п. м).
 function runMeters(o) {
+  if (o.rooms) return Core.roomsOf(o).reduce((a, r) => a + runMeters(r), 0);
   const walls = o.layout.corner ? [Core.wallOrder(o, 1), Core.wallOrder(o, 2)] : [o];
   return walls.reduce((a, w) => { const sc = Core.scene(w, { noRoom: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
 }
@@ -1219,11 +1267,14 @@ function hingeRow(o, p, i) {
   const n = doorCount(o, p); if (!n) return '';
   return `<div class="full"><span class="fl">Петли</span><div class="chips">${Core.hingeSides(Core.hingeSrc(p), n).map((l, k) => `<button data-a="hinge:${i}:${k}" aria-label="Дверь ${k + 1}: петли ${l ? 'слева' : 'справа'}, поменять сторону">${n > 1 ? k + 1 + ': ' : ''}${l ? '← слева' : 'справа →'}</button>`).join('')}</div></div>`;
 }
+const roomTitle = o => ((o.rooms || []).find(r => r.id === o.roomId) || {}).name || '';
+const filled = o => Core.allProducts(o).length > 0;
 // Столешница, фартук, мойка, смеситель: метры из проекта, свои метры и цена, или «у клиента» — тогда в цену не входит.
 function kitchenCard(o, e) {
-  if (!e.kitchen.length) return '';
-  return `<h2>Столешница, мойка, цоколь</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
-  ${e.kitchen.map(k => { const q = `kitchen.${k.key}.`; return `<div class="krow"><span>${k.name}</span>
+  const list = Core.manyRooms(o) ? Core.kitchenLines(Core.roomHere(o)) : e.kitchen;
+  if (!list.length) return '';
+  return `<h2>Столешница, мойка, цоколь${Core.manyRooms(o) ? `: ${E(roomTitle(o))}` : ''}</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
+  ${list.map(k => { const q = `kitchen.${k.key}.`; return `<div class="krow"><span>${k.name}</span>
     <label class="kc"><input type="checkbox" id="f-${q}off" data-b="${q}off" data-t="b" ${k.off ? 'checked' : ''}><span>У клиента</span></label>
     <label>${k.unit === 'м' ? 'Метров' : 'Штук'}<input id="f-${q}qty" data-b="${q}qty" data-t="n" type="text" inputmode="decimal" value="${+(o.kitchen[k.key] || {}).qty > 0 ? E(o.kitchen[k.key].qty) : ''}" placeholder="${num2(k.auto)}" ${k.off ? 'disabled' : ''}></label>
     <label>${k.unit === 'м' ? 'За м' : 'За шт'}, ${sym()}<input id="fk-kitchenPrices.${k.key}" data-b="kitchenPrices.${k.key}" data-t="n" type="text" inputmode="decimal" value="${+k.unitPrice ? E(k.unitPrice) : ''}" ${k.off ? 'placeholder="—" disabled' : 'class="pr" placeholder="!"'}></label></div>`; }).join('')}`;
@@ -1241,7 +1292,7 @@ function vCheck(o) {
   return `<div class="chksum ${open ? '' : 'fine'}" role="status">${ic(open ? 'warnI' : 'ok')}<div><b>${open ? nIssues(open) + ' до распила' : 'Можно отправлять в распил'}</b>${open ? '' : '<span class="mute">Проверены материалы и размер листа, размеры деталей, двери и петли, полки, ящики, кромка, расстановка по стенам и выводы.</span>'}</div></div>
     ${CHECKS.map(([k, t, d]) => { const r = L.filter(q => q.level === k && !q.ok); return r.length ? `<h3>${t}: ${r.length}</h3><p class="mute" style="margin:0 0 6px">${d}</p>${r.map(row).join('')}` : ''; }).join('')}
     ${done.length ? `<details class="chkok"><summary>Принято вами: ${done.length}</summary>${done.map(row).join('')}</details>` : ''}
-    ${o.products.length ? `<div class="bar"><button class="${open ? '' : 'pri'}" data-a="tab:docs">К файлам Viyar и PDF</button></div>` : ''}`;
+    ${filled(o) ? `<div class="bar"><button class="${open ? '' : 'pri'}" data-a="tab:docs">К файлам Viyar и PDF</button></div>` : ''}`;
 }
 // Число открытых замечаний на кнопке «Проверка» и в шапке; открытое окно проверки обновляется вслед за правками.
 function checkBadge(o) {
@@ -1258,7 +1309,7 @@ function refreshCheck(o) {
 // ---------- список закупки ----------
 const buyQty = (v, u) => u === 'л.' ? `${num2(v)} ${plural(v, 'лист', 'листа', 'листов')}` : `${num2(v)}${u ? ' ' + u : ''}`;
 function vBuy(o) {
-  if (!o.products.length) return '<p class="mute">Добавьте модули, и список соберётся сам.</p>';
+  if (!filled(o)) return '<p class="mute">Добавьте модули, и список соберётся сам.</p>';
   const B = Core.purchaseList(o, est), n = B.items.length, share = !!navigator.share;
   const row = x => { const part = x.have > 0 && !x.done; return `<button class="byr${x.done ? ' done' : ''}" role="checkbox" aria-checked="${x.done}" data-a="buy:${B.items.indexOf(x)}"><i class="bx" aria-hidden="true"></i><span><b>${E(x.name)}</b>${x.note ? `<small>${E(x.note)}</small>` : ''}${part ? `<small class="more">куплено ${buyQty(x.have, x.unit)}, докупить ${buyQty(x.left, x.unit)}</small>` : ''}</span><span class="q"><b>${buyQty(x.qty, x.unit)}</b><small>${x.price ? rub(x.cost) : '<span class="nopr">! нет цены</span>'}</small></span></button>`; };
   return `<div class="bysum"><div><b>${B.open ? `Осталось купить: ${B.open} из ${n}` : 'Всё куплено'}</b><span class="mute">${B.open < n && B.open ? `ещё на ${rub(B.rest)}, всего ${rub(B.total)}` : `всего ${rub(B.total)}`}${est.discountPercent ? `, со скидкой ${num(est.discountPercent)} %` : ''}</span></div></div>
@@ -1283,7 +1334,7 @@ function buyBlocks(o, e) {
 // Перед файлами на распил: если замечания не разобраны, сначала показываем их.
 function beforeCut(fn) {
   const o = cur(), n = openIssues(o, Core.estimate(o)), stop = n.filter(q => q.level === 'stop').length;
-  if (!n.length || !o.products.length) return fn();
+  if (!n.length || !filled(o)) return fn();
   ask(`До распила осталось ${nIssues(n.length)}${stop ? `, с ошибкой в распиле: ${stop}` : ''}. Первое: ${n[0].text}.`, 'Посмотреть', () => { tab = 'check'; lastSide = 'l'; if (narrow()) panel = null; render(); }, ['Всё равно скачать', fn]);
 }
 function sumChip() { const g = est ? priceGaps(est).length : 0, c = $('.sumchip'); if (c) { c.classList.toggle('warnc', !!g); c.setAttribute('aria-label', g ? `Итог занижен: нет цены у ${g} позиций. Открыть смету` : 'Итого, открыть смету'); } const w = $('#pwarn'); if (w) { w.classList.toggle('hide', !g); const n = w.querySelector('b'); if (n) n.textContent = g; } }
@@ -1300,7 +1351,8 @@ function render() {
     $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Кабинет: все заказы">${ic('home')}</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1>
       <button class="rb" id="undo" data-a="undo" aria-label="Отменить шаг (Ctrl+Z)" title="Отменить (Ctrl+Z)">${ic('undo')}</button><button class="rb" id="redo" data-a="redo" aria-label="Вернуть шаг (Ctrl+Shift+Z)" title="Вернуть (Ctrl+Shift+Z)">${ic('redo')}</button>
       <button class="sumchip" data-a="tab:est" aria-label="Итого, открыть смету"><span id="sum">${rub(est.total)}</span></button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
-      <div class="st">Модулей: ${o.products.reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}<button class="stchk hide" id="stchk" data-a="tab:check"></button></div>`;
+      <div class="st">${Core.manyRooms(o) ? `Комнат: ${o.rooms.length} · ` : ''}Модулей: ${Core.allProducts(o).reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}<button class="stchk hide" id="stchk" data-a="tab:check"></button>${Core.manyRooms(o) ? '' : `<button class="stadd" data-a="roomAdd">${ic('plus')}Комната</button>`}</div>${roomBar(o)}`;
+    const rs = $('#top .rs [aria-pressed=true]'); if (rs) rs.parentNode.scrollLeft = rs.offsetLeft - rs.parentNode.offsetLeft - 40;
     histButtons(); setTimeout(() => { sumChip(); if (cur()) checkBadge(cur()); }, 0);
     const keep = ['lpop', 'rpop'].map(id => { const el = document.getElementById(id), pb = el && el.querySelector('.pb'); return [el && el.dataset.k, pb ? pb.scrollTop : 0]; });
     const m = $('#main'); m.className = 'ws-v';
@@ -1375,7 +1427,7 @@ function renderList() {
   m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
-    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${o.share && o.share.reply && !(o.schedule.done || {}).prepay ? '<span class="rpl">Клиент заказал</span> ' : ''}Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
+    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${o.share && o.share.reply && !(o.schedule.done || {}).prepay ? '<span class="rpl">Клиент заказал</span> ' : ''}Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${Core.manyRooms(o) ? ` · комнат: ${o.rooms.length}` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
   }).join('')}</div>`)
     : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="newPick">+ Новый заказ</button></div></div>` + syncCard() + backupCard();
 }
@@ -1659,22 +1711,27 @@ const SETS = [
     { n: 'Широкий комод 1600', d: '2 × 4 ящика', L: { wallLength: 1600, noTop: true }, m: [['b', 800, { height: 800, depth: 450, drawers: 4, doors: 0, shelves: 0 }], ['b', 800, { height: 800, depth: 450, drawers: 4, doors: 0, shelves: 0 }]] },
     { n: 'Тумба с ящиком и дверями', d: '900 мм', L: { wallLength: 900, noTop: true }, m: [['b', 900, { height: 900, depth: 450, doors: 2, drawers: 1 }]] },
     { n: 'Пеленальный комод', d: '1000 мм, 3 ящика', L: { wallLength: 1000, noTop: true }, m: [['b', 1000, { height: 950, depth: 500, drawers: 3, doors: 0, shelves: 0 }]] }
-  ] }
+  ] },
+  Biz.SET
 ];
 // Набор → модули заказа. Высоты и глубины по умолчанию — из стены заказа.
 function setProducts(o, set, L) {
-  return set.m.map(([c, w, x = {}]) => {
+  return set.m.map(m => {
+    if (m.make) return Object.assign(m.make(o), { quantity: m.q || 1 });
+    const [c, w, x = {}] = m;
     const kind = c === 'b' ? 'baseCabinet' : c === 'w' ? 'wallCabinet' : 'wardrobe';
     const p = Core.templateProduct(o, kind), q = p.params;
     if (kind === 'baseCabinet') Object.assign(q, { height: L.baseHeight, depth: L.baseDepth, doors: 2, shelves: 1, drawers: 0 });
     if (kind === 'wallCabinet') Object.assign(q, { height: L.upperHeight, depth: L.upperDepth, doors: 2, shelves: 1, drawers: 0 });
     if (c === 'p') Object.assign(q, { height: 2200, depth: 580, shelves: 4, doors: 2, plinthHeight: 70 });
     if (c === 'k') Object.assign(q, { height: 2400, depth: 600, shelves: 0, doors: 2, doorType: 'sliding', plinthHeight: 80 });
-    const { wall, gapBefore, ...rest } = x;
+    const { wall, gapBefore, name, q: count, ...rest } = x;
     Object.assign(q, { width: w }, JSON.parse(JSON.stringify(rest)));
     if (q.sink) q.sink = true;
     if (q.appl) applDefaults(q, L, rest);
     p.name = q.appl ? { dish: 'Под посудомойку', oven: 'Тумба под духовку', ovenTall: 'Пенал с духовкой', fridgeIn: 'Пенал под холодильник' }[q.appl] || Core.APPL[q.appl].name : q.hoodIn ? 'Верхний, вытяжка' : c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
+    if (name) p.name = name;
+    if (count) p.quantity = count;
     if (gapBefore) p.gapBefore = gapBefore;
     if (wall === 2) p.wall = 2;
     return p;
@@ -1818,7 +1875,9 @@ function vRoom(o) {
     <div class="chips">${[300, 320, 340, 350].map(v => `<button aria-pressed="${+L.upperDepth === v}" data-a="udepth:${v}">${v}</button>`).join('')}</div>
     <div class="bar"><button class="ghost" data-a="applyRow:wallCabinet">Применить ко всем верхним</button></div>
     <div class="info" id="info">${roomInfo(o)}</div>
-    ${o.products.length ? '' : `<div class="bar"><button class="pri" data-a="panel:add">Дальше: добавить модули</button></div>`}`;
+    ${o.products.length ? '' : `<div class="bar"><button class="pri" data-a="panel:add">Дальше: добавить модули</button></div>`}
+    <h3>Другая комната</h3><p class="mute" style="margin:0 0 8px">Квартира целиком в одном заказе: у каждой комнаты свои стены и мебель, итог общий.</p>
+    <div class="bar" style="margin-top:0"><button data-a="roomAdd">${ic('plus')} Комната</button></div>`;
 }
 function roomInfo(o) {
   const sc = Core.scene(Core.wallOrder(o, 1)), L = o.layout, WL = +L.wallLength || 0;
@@ -1947,7 +2006,7 @@ function vList(o) {
 // Замечания этого модуля из «Проверки» — сразу под кнопками показа.
 function modWarn(o, p) {
   const L = checkList(o, est), mine = L.filter(q => !q.ok && ['stop', 'warn', 'use'].includes(q.level) && ((q.productIds || [q.go && q.go.productId]).includes(p.id)));
-  const own = t => { const c = t.replace(/^«[^»]*»( \([НВ]\d+\))?: /, ''); return c[0].toUpperCase() + c.slice(1); };
+  const own = t => { const c = (Core.manyRooms(o) ? t.replace(roomTitle(o) + ': ', '').replace(`«${roomTitle(o)}, `, '«') : t).replace(/^«[^»]*»( \([НВ]\d+\))?: /, ''); return c[0].toUpperCase() + c.slice(1); };
   return mine.length ? `<div class="szw" role="status">${mine.map(q => `<div class="l-${q.level}"><span>${E(own(q.text))}</span>${q.level !== 'stop' ? `<button data-a="checkOk:${L.indexOf(q)}">Так и надо</button>` : ''}</div>`).join('')}</div>` : '';
 }
 function vMod(o) {
@@ -2359,6 +2418,21 @@ function vCut(o) {
   }).join('');
 }
 
+// Цена каждой комнаты: общий итог делится пропорционально расчёту комнат по отдельности (листы общие, поэтому точно поделить нельзя).
+function roomSplit(o, total) {
+  const rs = Core.roomsOf(o).filter(r => r.products.length); if (!Core.manyRooms(o) || !rs.length) return [];
+  const w = rs.map(r => Math.max(1, Core.estimate({ ...r, laborCost: 0, services: (o.services || []).filter(v => v.unit !== 'order' && v.unit !== 'qty') }).total)), S = w.reduce((a, x) => a + x, 0); let left = total;
+  return rs.map((r, i) => { const v = i === rs.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [r, v]; });
+}
+function roomTable(o, e) {
+  if (!Core.manyRooms(o)) return '';
+  const by = new Map(roomSplit(o, e.total).map(([r, v]) => [r.room.id, v]));
+  return `<h2>По комнатам</h2><table class="stack rmt"><thead><tr><th>Комната</th><th>Модулей</th><th class="n">Цена для клиента</th></tr></thead><tbody>
+    ${Core.roomsOf(o).map(r => `<tr><td><button class="ghost" data-a="room:${E(r.room.id)}">${E(r.room.name)}</button></td><td>${r.products.reduce((a, p) => a + (+p.quantity || 1), 0) || 'пусто'}</td><td class="n">${by.has(r.room.id) ? rub(by.get(r.room.id)) : '—'}</td></tr>`).join('')}
+    <tr><td><b>Весь заказ</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
+    <p class="mute">Листы и услуги общие, поэтому доли примерные, а итог точный.</p>`;
+}
+
 function vEst(o) {
   const e = est;
   const rows = [
@@ -2373,6 +2447,7 @@ function vEst(o) {
     <div class="crow" style="flex:0 1 auto;margin:0">${cw(86, inp('laborCost', 'Монтаж, ' + sym(), o, 'number'))}${cw(74, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(80, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const n = openIssues(o, e).length; return n ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>${nIssues(n)} до распила</span><i>Открыть проверку →</i></button>` : ''; })()}
+  ${roomTable(o, e)}
   ${kitchenCard(o, e)}
   <h2>Смета</h2>
   <table class="stack"><thead><tr><th>Позиция</th><th>Расчёт</th><th class="n">Сумма</th></tr></thead><tbody>
@@ -2444,7 +2519,7 @@ function frontSVG(o, p, forPdf) {
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
     ${built ? built.extras.filter(x => x.role === 'appl' && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
     ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
-    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding ? '' : handle(b)}${b.lift ? liftSign(b, sw * .8, ink, Y) : ''}`).join('')}
+    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding || /панель/i.test(b.name || '') ? '' : handle(b)}${b.lift ? liftSign(b, sw * .8, ink, Y) : ''}`).join('')}
     <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
       <line x1="0" x2="${W}" y1="${H + pad * .45}" y2="${H + pad * .45}"/><line x1="0" x2="0" y1="${H + pad * .3}" y2="${H + pad * .6}"/><line x1="${W}" x2="${W}" y1="${H + pad * .3}" y2="${H + pad * .6}"/>
       <text x="${W / 2}" y="${H + pad * .45 - fs * .35}" text-anchor="middle" stroke="none">${num(W)}</text>
@@ -2456,11 +2531,11 @@ function frontSVG(o, p, forPdf) {
 
 // ---------- 3D-сцена заказа ----------
 const FACADE = new Set(['door', 'drawerFront', 'blind', 'applFront']);
-function findPart(o, partId) { return Core.allParts(o).find(p => p.id === partId); }
+function findPart(o, partId) { return Core.allParts(Core.roomHere(o)).find(p => p.id === partId); }
 function pickCard(o) {
   if (!picked) return '';
   const p = findPart(o, picked.partId); if (!p) return '';
-  const lbls = Core.labels(o, est).filter(l => l.partId === p.id);
+  const key = Core.partKey(o, o.roomId, p), lbls = Core.labels(o, est).filter(l => l.partId === key);
   const lb = lbls[(picked.k || 1) - 1] || lbls[0] || {};
   const m = o.materials.find(m => m.id === p.materialID) || {};
   const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
@@ -2833,9 +2908,10 @@ function openPart(code) {
   if (!q) { toast('Это не QR-этикетка детали'); return false; }
   const o = orders.find(x => x.id === q.orderId);
   if (!o) { toast('Заказа с этой деталью нет на этом устройстве. Откройте файл заказа.'); return false; }
-  if (!findPart(o, q.partId)) { toast('Деталь не найдена: заказ изменился после печати этикеток'); return false; }
+  const hit = Core.findPart(o, q.partId);
+  if (!hit) { toast('Деталь не найдена: заказ изменился после печати этикеток'); return false; }
   curId = o.id; tab = 'project'; noFacades = true; screen = 'list';
-  picked = { partId: q.partId, k: q.k }; selProd = findPart(o, q.partId).productId; panel = 'mod'; if (curView === 'plan') curView = 'iso';
+  goRoom(o, hit.roomId); picked = { partId: hit.part.id, k: q.k }; selProd = hit.part.productId; panel = 'mod'; if (curView === 'plan') curView = 'iso';
   render(); scrollTo(0, 0); return true;
 }
 let stream = null;
@@ -3167,14 +3243,14 @@ function asmShot(o, p, w, h) {
     return thumbCv.toDataURL('image/png');
   } catch (e) { console.warn(e); return ''; }
 }
-function asmBlocks(o, e, hits) {
+function asmBlocks(o, hits, no, room) {
   const out = [], mat = id => (o.materials.find(m => m.id === id) || {}).name || '—';
-  o.products.forEach((p, i) => {
+  o.products.forEach(p => {
     const parts = Core.productParts(p, o); if (!parts.length) return;
-    const code = String(i + 1), img = asmShot(o, p, 430, 360), front = frontSVG(o, p, true);
+    const code = String(no[p.id]), img = asmShot(o, p, 430, 360), front = frontSVG(o, p, true);
     const pr = p.source === 'template' ? p.params : p.fromParams;
     const size = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм` : '';
-    out.push(`<!--pg--><h2 style="margin-top:0">Модуль ${code}. ${E(p.name)}${p.quantity > 1 ? ` — ${p.quantity} шт.` : ''}</h2><p style="margin:0 0 6px">${size} · складальне креслення</p>
+    out.push(`<!--pg--><h2 style="margin-top:0">${room}Модуль ${code}. ${E(p.name)}${p.quantity > 1 ? ` — ${p.quantity} шт.` : ''}</h2><p style="margin:0 0 6px">${size} · складальне креслення</p>
       <div style="display:flex;gap:10px;align-items:flex-start"><img src="${img}" alt="" style="width:430px;height:360px;border:1px solid #ddd;border-radius:6px">${front ? `<div style="width:250px">${front}</div>` : ''}</div>`);
     const ph = hits.filter(h => h.productId === p.id);
     const cut = d => ph.filter(h => h.partId === d.id && h.role !== 'drawerBox').map(h => `вырез ${h.cw}×${h.ch}, центр ${h.cx}/${h.cy}`).join('; ');
@@ -3198,18 +3274,18 @@ function asmBlocks(o, e, hits) {
   return out;
 }
 /** Монтаж: чертёж стены с точками, вырезы, точки и фото замера. */
-function surveyBlocks(o, hits) {
+function surveyBlocks(o, hits, no, room) {
   const out = [], P = o.layout.points || [];
   if (o.products.length) (o.layout.corner ? [1, 2] : [0]).forEach(n => { const wo = n ? Core.wallOrder(o, n) : o; if (!wo.products.length && !Core.wallPoints(wo).length) return;
-    out.push(`<!--pg--><h2>Чертёж ${n ? 'стены ' + n : 'стены'} для монтажа</h2><div style="width:694px;height:400px">${planSVG(wo).replace('<svg ', '<svg width="694" height="400" ')}</div>`); });
+    out.push(`<!--pg--><h2>${room}Чертёж ${n ? 'стены ' + n : 'стены'} для монтажа</h2><div style="width:694px;height:400px">${planSVG(wo).replace('<svg ', '<svg width="694" height="400" ')}</div>`); });
   const dh = hits.filter(h => h.role === 'drawerBox'); hits = hits.filter(h => h.role !== 'drawerBox');
-  if (dh.length) out.push(`<h2>Ящики и выводы</h2><p style="color:#b4412f">${dh.map(h => E(Core.hitText(h))).join('<br>')}</p>`);
-  if (hits.length) out.push(`<h2>Вырезы под выводы</h2><table style="font-size:12px"><thead><tr><th>Модуль</th><th>Деталь</th><th>Что</th><th class="n">Вырез, мм</th><th class="n">Центр от левого края</th><th class="n">от нижнего края</th></tr></thead><tbody>
-    ${hits.map(h => `<tr><td>${o.products.findIndex(p => p.id === h.productId) + 1}. ${E(h.product)}</td><td>${E(h.part)}</td><td>${(o.layout.points || []).findIndex(p => p.id === h.pointId) + 1}. ${E(h.point.kindName)}</td><td class="n">${h.cw}×${h.ch}</td><td class="n">${h.cx}</td><td class="n">${h.cy}</td></tr>`).join('')}</tbody></table>
+  if (dh.length) out.push(`<h2>${room}Ящики и выводы</h2><p style="color:#b4412f">${dh.map(h => E(Core.hitText(h))).join('<br>')}</p>`);
+  if (hits.length) out.push(`<h2>${room}Вырезы под выводы</h2><table style="font-size:12px"><thead><tr><th>Модуль</th><th>Деталь</th><th>Что</th><th class="n">Вырез, мм</th><th class="n">Центр от левого края</th><th class="n">от нижнего края</th></tr></thead><tbody>
+    ${hits.map(h => `<tr><td>${no[h.productId]}. ${E(h.product)}</td><td>${E(h.part)}</td><td>${(o.layout.points || []).findIndex(p => p.id === h.pointId) + 1}. ${E(h.point.kindName)}</td><td class="n">${h.cw}×${h.ch}</td><td class="n">${h.cx}</td><td class="n">${h.cy}</td></tr>`).join('')}</tbody></table>
     <p style="color:#555;font-size:12px;margin:4px 0">Размеры выреза с запасом 10 мм на сторону. Центр — от левого и нижнего края детали, вид спереди.</p>`);
-  if (P.length) out.push(`<h2>Точки на стене (замер)</h2><table style="font-size:12px"><thead><tr><th>№</th><th>Что</th>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">X центра от левого угла</th><th class="n">Y центра от пола</th><th class="n">Размер</th></tr></thead><tbody>
+  if (P.length) out.push(`<h2>${room}Точки на стене (замер)</h2><table style="font-size:12px"><thead><tr><th>№</th><th>Что</th>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">X центра от левого угла</th><th class="n">Y центра от пола</th><th class="n">Размер</th></tr></thead><tbody>
     ${P.map((p, i) => { const q = Core.pointOf(p); return `<tr><td>${i + 1}</td><td>${E(q.kindName)}</td>${o.layout.corner ? `<td>${+p.wall || 1}</td>` : ''}<td class="n">${p.x === '' ? '—' : num(q.x)}</td><td class="n">${p.y === '' ? '—' : num(q.y)}</td><td class="n">${num(q.w)}×${num(q.h)}</td></tr>`; }).join('')}</tbody></table>`);
-  photosOf(o).forEach((ph, i) => { const w = ph.h > ph.w ? Math.round(560 * ph.w / ph.h) : 694; out.push(`<h2>Фото замера ${i + 1}</h2>${photoBlock(o, ph, Math.min(694, w))}`); });
+  photosOf(o).forEach((ph, i) => { const w = ph.h > ph.w ? Math.round(560 * ph.w / ph.h) : 694; out.push(`<h2>${room}Фото замера ${i + 1}</h2>${photoBlock(o, ph, Math.min(694, w))}`); });
   return out;
 }
 
@@ -3228,7 +3304,7 @@ function vViyar(o) {
 // ---------- документы ----------
 // Путь заказа от замера до монтажа: где мы и что дальше.
 function pathStrip(o) {
-  const ph = photosOf(o).length, P = (o.layout.points || []).length, n = o.products.length, w = openIssues(o, est).length, s = Core.scheduleOf(o);
+  const rs = Core.roomsOf(o), ph = rs.reduce((a, r) => a + photosOf(r).length, 0), P = rs.reduce((a, r) => a + (r.layout.points || []).length, 0), n = Core.allProducts(o).length, w = openIssues(o, est).length, s = Core.scheduleOf(o);
   const st = [['survey', 'Замер', ph || P, ph ? `фото ${ph}, точек ${P}` : P ? `точек ${P}` : 'фото и выводы', 'panel:survey'],
     ['proj', 'Проект', n && !w, n ? `модулей ${n}${w ? `, замечаний ${w}` : ''}` : 'мебель на стене', w ? 'tab:check' : n ? 'panel:list' : 'panel:add'],
     ['kp', 'КП', !!s.done.prepay, s.done.prepay ? 'предоплата есть' : 'цена клиенту', 'pdfClient'],
@@ -3248,6 +3324,7 @@ function offerForm(o) {
   ${gaps.length ? `<div class="gapln">${ic('warnI')}<span>Обещано, но в смете нет цены: ${E(gaps.join(', ').toLowerCase())}. <button class="ghost" data-a="tab:est">Открыть смету</button></span></div>` : ''}
   <h3>Условия</h3><div class="crow terms">${cw(104, inp('company.prepay', 'Предоплата, %', o, 'number'))}${cw(104, inp('company.warranty', 'Гарантия, мес.', o, 'number'))}${cw(104, inp('schedule.termDays', 'Срок, раб. дн.', o, 'number'))}${cw(104, inp('company.note', 'КП, дней', o, 'number'))}</div>
   <p class="mute">Пустая предоплата или гарантия в КП не попадает. Условия перейдут в следующие заказы.</p>
+  ${Core.manyRooms(o) ? `<h3>Комнаты</h3>${chk('offer.roomPrices', 'Показать цену каждой комнаты', o)}${of.tiers.length ? '<p class="mute">С тремя комплектациями цены комнат не печатаются.</p>' : ''}` : ''}
   <h3>Комплектации</h3>${chk('offer.tiersOn', 'Три цены на выбор в одном КП', o)}
   ${of.tiers.length ? tierCards(o, of) : ''}`;
 }
@@ -3267,7 +3344,7 @@ function tierCards(o, of) {
 }
 function vDocs(o) {
   return `${pathStrip(o)}<h2>Для клиента</h2>${offerForm(o)}
-  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>${Core.offerOf(o).mode === 'key' ? shareCard(o) : ''}
+  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>${SHARE_ON && Core.offerOf(o).mode === 'key' ? shareCard(o) : ''}
   <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
@@ -3303,6 +3380,7 @@ async function makePdf0(kind, o, e) {
     for (const k of ['html2canvas', 'jspdf'].concat(kind === 'labels' ? ['qrcode'] : [])) await loadScript(LIBS[k]);
   } catch { busyOff(); return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
   await busyOn(T, kind === 'client' ? 'Рисую 3D и чертежи стен…' : 'Собираю страницы…', 0.08);
+  if (kind === 'prod') await Promise.all(Core.roomsOf(o).flatMap(photosOf).map(p => photoGet(p.id)));
   const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : kind === 'buy' ? buyBlocks(o, e) : prodBlocks(o, e);
   const box = $('#pdf'); box.innerHTML = '';
   const kt = kpLang(o).t, title = kind === 'client' ? `${kt('Коммерческое предложение', 'Комерційна пропозиція')} № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : kind === 'buy' ? `Заказ № ${E(o.number)}, закупка` : `Заказ № ${E(o.number)} — производство`;
@@ -3354,11 +3432,11 @@ function labelBlocks(o, e) {
 // Цена по изделиям для КП: общая сумма делится пропорционально расчёту каждого изделия отдельно (раскрой общий, поэтому точно поделить нельзя).
 // Приборы без деталей и без своей цены в разбивку не попадают: строка «1 ₴» только запутает.
 function priceSplit(o, total) {
-  const ps = o.products.filter(p => !Core.isFree(p) || (p.hardware || []).length);
+  const ps = Core.roomsOf(o).flatMap(r => r.products.filter(p => !Core.isFree(p) || (p.hardware || []).length).map(p => [r, p]));
   if (ps.length < 2) return [];
-  const w = ps.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0, layout: { ...o.layout, noTop: true } }).total); } catch { return 1; } });
+  const w = ps.map(([r, p]) => { try { return Math.max(1, Core.estimate({ ...r, products: [p], laborCost: 0, layout: { ...r.layout, noTop: true } }).total); } catch { return 1; } });
   const S = w.reduce((a, x) => a + x, 0); let left = total;
-  return ps.map((p, i) => { const v = i === ps.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v]; });
+  return ps.map(([r, p], i) => { const v = i === ps.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v, r.room && Core.manyRooms(o) ? r.room.name : '']; });
 }
 function manualDesc(o, p, t, name) {
   const bx = productBoxes(o, p), parts = Core.productParts(p, o), n = parts.reduce((a, d) => a + (+d.quantity || 0), 0);
@@ -3377,18 +3455,19 @@ const kpHead = o => { const c = o.company || {}, t = [c.name, c.phone].filter(Bo
 /** Содержание КП «под ключ» без картинок: одно и то же для PDF и для страницы по ссылке. Размеров и цен по модулям нет. */
 function keyData(o, e) {
   const { t, n } = kpLang(o), c = o.company, of = Core.offerOf(o), matName = id => n((o.materials.find(m => m.id === id) || {}).name || '');
-  const names = q => { const u = k => [...new Set(q.products.filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
+  const names = q => { const u = k => [...new Set(Core.allProducts(q).filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
   const pay = total => of.prepay ? Math.round(total * of.prepay / 100) : 0;
   // Состав без размеров: одинаковые названия складываются.
-  const set = new Map(); o.products.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
-  const kit = e.kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name));
+  const getOf = (ps, kitchen) => { const set = new Map(); ps.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
+    return [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name))); };
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], of.tiers.length ? [] : missingInPrice(e).map(n));
   const p = pay(e.total), one = !of.tiers.length, term = +o.schedule.termDays || 0, [f, b] = names(o);
   return {
     lang: of.lang, number: String(o.number || ''), date: o.date || '', days: +c.note || 14, name: o.customer.name || '', company: c.name || '', phone: c.phone || '', price: one ? rub(e.total, o) : '', f, b,
     tiers: of.tiers.map(tr => { const q = Core.tierOrder(o, tr), x = Core.estimate(q), [f, b] = names(q), g = missingInPrice(x), pre = pay(x.total);
       return { name: n(tr.name), price: g.length ? '' : rub(x.total, o), pre: !g.length && pre ? rub(pre, o) : '', f, b, note: tr.note || '' }; }),
-    inc: of.inc.map(x => t(x.t, x.uk)), get: [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kit), notIn: [...new Set(notIn)],
+    rooms: roomSplit(o, e.total).map(([r, v]) => ({ name: n(r.room.name), price: one && o.offer.roomPrices ? rub(v, o) : '', get: getOf(r.products, Core.kitchenLines(r)) })),
+    inc: of.inc.map(x => t(x.t, x.uk)), get: getOf(Core.allProducts(o), e.kitchen), notIn: [...new Set(notIn)],
     rows: [term && [t('Срок', 'Термін'), `${term} ${t('рабочих дней', 'робочих днів')} ${of.prepay ? t('после предоплаты', 'після передоплати') : t('после замера', 'після заміру')}`],
       p && [t('Предоплата', 'Передоплата'), one ? `${num(of.prepay)} %, ${rub(p, o)}` : `${num(of.prepay)} % ${t('от выбранной комплектации', 'від обраної комплектації')}`], p && of.prepay < 100 && [t('Остаток', 'Залишок'), one ? rub(e.total - p, o) : `${num(100 - of.prepay)} %`],
       of.warranty && [t('Гарантия', 'Гарантія'), `${num(of.warranty)} ${t('мес.', 'міс.')}`], [t('Цена действует', 'Ціна діє'), `${c.note || 14} ${t('дней от даты предложения', 'днів від дати пропозиції')}`]].filter(Boolean)
@@ -3399,14 +3478,17 @@ function keyBlocks(o, e) {
   const { t } = kpLang(o), d = keyData(o, e), of = Core.offerOf(o), cust = o.customer;
   const li = (a, cls = 'yes') => `<div class="kpl ${cls}">${a.map(x => `<span>${E(x)}</span>`).join('')}</div>`;
   // С одной ценой КП помещается на один лист, поэтому картинка ниже.
-  const ih = d.tiers.length ? 400 : 300, img = o.products.length ? shot(o, 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  const ih = d.tiers.length ? 400 : 300, rs = Core.roomsOf(o).filter(r => r.products.length), many = d.rooms.length > 1, img = rs.length && !many ? shot(rs[0], 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
   const out = [`${kpHead(o)}<h1>${t('Мебель под ключ', 'Меблі під ключ')}</h1><p>${t('Предложение', 'Пропозиція')} № ${E(d.number)} ${t('от', 'від')} ${E(d.date ? fdate(d.date) : '')}${cust.name ? `<br><b>Для кого:</b> ${E(cust.name)}` : ''}${cust.address ? `<br><b>${t('Адрес', 'Адреса')}:</b> ${E(cust.address)}` : ''}</p>${img ? `<img src="${img}" alt="" style="width:694px;height:${ih}px;display:block;border-radius:8px">` : ''}`];
   const mats = (f, b, w) => `${f ? w(`${t('Фасады', 'Фасади')}: ${E(f)}`) : ''}${b ? w(`Корпус: ${E(b)}`) : ''}`;
   if (d.tiers.length) out.push(`<h2>${t('Три комплектации на выбор', 'Три комплектації на вибір')}</h2><div class="kpt">${d.tiers.map((x, i) =>
-    `<div><img src="${shot(Core.tierOrder(o, of.tiers[i]), 218, 150, false, { yaw: -0.5, pitch: 0.3, zoom: 1.15 })}" alt=""><b>${E(x.name)}</b><strong>${x.price || t('цена уточняется', 'ціна уточнюється')}</strong>${x.pre ? `<i>${t('предоплата', 'передоплата')} ${x.pre}</i>` : ''}${mats(x.f, x.b, y => `<p>${y}</p>`)}${x.note ? `<p>${E(x.note)}</p>` : ''}</div>`).join('')}</div>`);
+    `<div><img src="${shot(Core.roomsOf(Core.tierOrder(o, of.tiers[i])).find(r => r.products.length) || o, 218, 150, false, { yaw: -0.5, pitch: 0.3, zoom: 1.15 })}" alt=""><b>${E(x.name)}</b><strong>${x.price || t('цена уточняется', 'ціна уточнюється')}</strong>${x.pre ? `<i>${t('предоплата', 'передоплата')} ${x.pre}</i>` : ''}${mats(x.f, x.b, y => `<p>${y}</p>`)}${x.note ? `<p>${E(x.note)}</p>` : ''}</div>`).join('')}</div>`);
   else out.push(`<div class="kpp"><div><span>${t('Цена под ключ', 'Ціна під ключ')}</span><strong>${d.price}</strong></div>${d.f || d.b ? `<p>${mats(d.f, d.b, y => `${y}<br>`)}</p>` : ''}</div>`);
+  // Несколько комнат: карточка на каждую, по две в ряд. Один ряд не рвётся между страницами.
+  if (many) for (let i = 0; i < d.rooms.length; i += 2) out.push(`${i ? '' : `<h2>${t('Комнаты', 'Кімнати')}</h2>`}<div class="kpr">${d.rooms.slice(i, i + 2).map((x, k) =>
+    `<div><img src="${shot(rs[i + k], 339, 210, true, { yaw: -0.5, pitch: 0.34, zoom: 0.92 }, 'image/jpeg')}" alt=""><div><b>${E(x.name)}</b>${x.price ? `<strong>${x.price}</strong>` : ''}</div>${li(x.get, 'dot')}</div>`).join('')}</div>`);
   if (d.inc.length) out.push(`<h2>${t('Что входит в цену', 'Що входить у ціну')}</h2>${li(d.inc)}`);
-  if (d.get.length) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}`);
+  if (d.get.length && !many) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}`);
   if (d.notIn.length) out.push(`<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(d.notIn.join(', '))}.</p>`);
   out.push(`<h2>${t('Условия', 'Умови')}</h2><table><tbody>${d.rows.map(([a, b]) => `<tr><td style="width:180px;color:#555">${E(a)}</td><td><b>${E(b)}</b></td></tr>`).join('')}</tbody></table><p style="color:#555">${t('Цвета на картинке условные, образцы материалов покажем при встрече.', 'Кольори на зображенні умовні, зразки матеріалів покажемо під час зустрічі.')}</p>`);
   return out;
@@ -3414,6 +3496,8 @@ function keyBlocks(o, e) {
 
 // ---------- ссылка клиенту ----------
 // На сервер уходит только содержание КП и 3D: без адреса и телефона клиента, себестоимости и размеров в тексте.
+// Пауза по решению Дмитрия: сначала разговор с клиентом, потом цена. Чтобы вернуть ссылку, поставьте true.
+const SHARE_ON = false;
 const SHARE_CONSOLE = `https://console.firebase.google.com/project/${FB_CONFIG.projectId}/firestore/rules`;
 const shareUrl = id => (isSite() ? location.origin + location.pathname : SITE) + '#k.' + id;
 const shareSet = new Map(); let shareErr = '', shareBusy = false;
@@ -3440,7 +3524,7 @@ async function shareDrop(id) {
 }
 // Ответы клиентов приходят сами, пока приложение открыто.
 function shareWatch() {
-  if (fb.state !== 'in') return;
+  if (!SHARE_ON || fb.state !== 'in') return;
   orders.filter(o => o.share && !o.share.reply && !shareSet.has(o.share.id)).slice(-40).forEach(o => {
     const id = o.share.id, oid = o.id;
     shareSet.set(id, fb.fs.collection('shares').doc(id).collection('reply').doc('order').onSnapshot(doc => {
@@ -3526,23 +3610,27 @@ function clientBlocks(o, e) {
   const out = [`${kpHead(o)}<h1>${t('Коммерческое предложение', 'Комерційна пропозиція')} № ${E(o.number)}</h1>
     <p><b>${t('Клиент', 'Клієнт')}:</b> ${E(o.customer.name || '—')}${o.customer.phone ? ', ' + E(o.customer.phone) : ''}<br><b>${t('Адрес', 'Адреса')}:</b> ${E(o.customer.address || '—')}<br><b>Дата:</b> ${E(o.date)}</p>`];
   // Общий вид в 3D и чертёж стены с размерами — то, что клиент понимает сразу.
-  const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
-  if (img) out.push(`<h2>${t('Общий вид', 'Загальний вигляд')}</h2><img src="${img}" alt="" style="width:694px;height:430px;display:block;border-radius:8px">`);
-  (o.layout.corner ? [1, 2] : [0]).forEach(w => { const wo = w ? Core.wallOrder(o, w) : o; if (!wo.products.length) return;
-    out.push(`<h2>${t('Чертёж стены', 'Креслення стіни')}${w ? ' ' + w : ''}</h2><div style="width:694px;height:380px">${svg(planSVG(wo)).replace('<svg ', '<svg width="694" height="380" ')}</div>`); });
-  o.products.filter(p => !Core.isFree(p)).forEach(p => {
-    const pr = p.source === 'template' ? p.params : p.fromParams;
-    const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + '.' : ''}`
-      : manualDesc(o, p, t, n);
-    const front = svg(frontSVG(o, p, true) || '');
-    out.push(`<h2>${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${front ? `<div style="width:340px">${front}</div>` : ''}`);
+  const many = Core.manyRooms(o);
+  Core.roomsOf(o).filter(r => r.products.length).forEach((o, ri) => {
+    if (many) out.push(`${ri ? '<!--pg-->' : ''}<h1 style="margin-top:0">${E(n(o.room.name))}</h1>`);
+    const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+    if (img) out.push(`<h2>${t('Общий вид', 'Загальний вигляд')}</h2><img src="${img}" alt="" style="width:694px;height:430px;display:block;border-radius:8px">`);
+    (o.layout.corner ? [1, 2] : [0]).forEach(w => { const wo = w ? Core.wallOrder(o, w) : o; if (!wo.products.length) return;
+      out.push(`<h2>${t('Чертёж стены', 'Креслення стіни')}${w ? ' ' + w : ''}</h2><div style="width:694px;height:380px">${svg(planSVG(wo)).replace('<svg ', '<svg width="694" height="380" ')}</div>`); });
+    o.products.filter(p => !Core.isFree(p)).forEach(p => {
+      const pr = p.source === 'template' ? p.params : p.fromParams;
+      const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + '.' : ''}`
+        : manualDesc(o, p, t, n);
+      const front = svg(frontSVG(o, p, true) || '');
+      out.push(`<h2>${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${front ? `<div style="width:340px">${front}</div>` : ''}`);
+    });
   });
   // Столешница, фартук, мойка — отдельными строками; что у клиента или без цены, пишем прямо.
   const mk = 1 + (+o.markupPercent || 0) / 100, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], missingInPrice(e).map(n));
   const items = e.total - Math.round(e.laborCost * mk) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
   out.push(`<h2>${t('Стоимость', 'Вартість')}</h2><table><tbody>
-    ${split.length > 1 ? split.map(([p, v]) => `<tr><td>${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>${t('Изделия, материалы и фурнитура', 'Вироби, матеріали та фурнітура')}</td><td class="n">${rub(items)}</td></tr>`}
+    ${split.length > 1 ? split.map(([p, v, rn]) => `<tr><td>${rn ? E(n(rn)) + ': ' : ''}${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>${t('Изделия, материалы и фурнитура', 'Вироби, матеріали та фурнітура')}</td><td class="n">${rub(items)}</td></tr>`}
     ${kit.map(([k, v]) => `<tr><td>${E(n(k.name))}, ${num2(k.quantity)} ${k.unit}</td><td class="n">${rub(v)}</td></tr>`).join('')}
     ${e.laborCost ? `<tr><td>${t('Работа, доставка, монтаж', 'Робота, доставка, монтаж')}</td><td class="n">${rub(e.laborCost * (1 + (+o.markupPercent || 0) / 100))}</td></tr>` : ''}
     <tr><td><b>${t('Итого', 'Разом')}</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
@@ -3552,19 +3640,18 @@ function clientBlocks(o, e) {
 }
 
 function prodBlocks(o, e) {
-  const hits = Core.pointHits(o);
+  const rooms = Core.roomsOf(o).filter(r => r.products.length || (r.layout.points || []).length || photosOf(r).length).map(r => [r, Core.pointHits(r), Core.manyRooms(o) ? `${E(r.room.name)}. ` : '']), hits = rooms.flatMap(x => x[1]), no = Core.modNumbers(o);
   const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>
-    <p>Модулей: ${o.products.length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>${(A => A.length ? `<p>Техника: ${E(A.map(q => q.name.toLowerCase() + (q.quantity > 1 ? ' × ' + q.quantity : '')).join(', '))}. Ниши и вырезы сверить с паспортом.</p>` : '')(Core.applianceList(o))}`];
-  const img = o.products.length ? shot(o, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
-  if (img) out.push(`<h2>Общий вид</h2><img src="${img}" alt="" style="width:694px;height:400px;display:block;border-radius:8px">`);
-  const asm = asmBlocks(o, e, hits);
+    <p>${Core.manyRooms(o) ? `Комнаты: ${E(rooms.map(x => x[0].room.name).join(', '))}<br>` : ''}Модулей: ${Core.allProducts(o).length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>${(A => A.length ? `<p>Техника: ${E(A.map(q => q.name.toLowerCase() + (q.quantity > 1 ? ' × ' + q.quantity : '')).join(', '))}. Ниши и вырезы сверить с паспортом.</p>` : '')(Core.applianceList(o))}`];
+  rooms.forEach(([r, , t]) => { const img = r.products.length ? shot(r, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+    if (img) out.push(`<h2>${t}Общий вид</h2><img src="${img}" alt="" style="width:694px;height:400px;display:block;border-radius:8px">`); });
   const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
   o.materials.forEach(m => {
     const ps = e.parts.filter(p => p.materialID === m.id); if (!ps.length) return;
     const ml = e.materials.find(x => x.material.id === m.id);
-    out.push(`<h2>${E(m.name)} — ${ml ? ml.sheets : 0} л., отход ${ml ? num(ml.wastePercent) : 0} %</h2>`);
+    const head = `<h2>${E(m.name)} — ${ml ? ml.sheets : 0} л., отход ${ml ? num(ml.wastePercent) : 0} %</h2>`; // заголовок не отрывается от таблицы
     for (let k = 0; k < ps.length; k += 28) {
-      out.push(`<table><thead><tr><th>Деталь</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th><th>Д1</th><th>Д2</th><th>Ш1</th><th>Ш2</th></tr></thead><tbody>
+      out.push(`${k ? '' : head}<table><thead><tr><th>Деталь</th><th class="n">Длина</th><th class="n">Ширина</th><th class="n">Шт</th><th>Д1</th><th>Д2</th><th>Ш1</th><th>Ш2</th></tr></thead><tbody>
       ${ps.slice(k, k + 28).map(p => `<tr><td>${E(p.name)}</td><td class="n">${num(p.length)}</td><td class="n">${num(p.width)}</td><td class="n">${p.quantity}</td><td>${E(band(p.edges.l1))}</td><td>${E(band(p.edges.l2))}</td><td>${E(band(p.edges.w1))}</td><td>${E(band(p.edges.w2))}</td></tr>`).join('')}</tbody></table>`);
     }
   });
@@ -3574,7 +3661,7 @@ function prodBlocks(o, e) {
   o.materials.forEach(m => e.cutting.sheets.filter(s => s.materialID === m.id).forEach((s, k) => {
     out.push(`<h2>Раскрой: ${E(m.name)}, лист ${k + 1}</h2><div style="width:690px">${sheetSVG(s, o, true)}</div>`);
   }));
-  return out.concat(asm, surveyBlocks(o, hits));
+  return out.concat(...rooms.map(([r, h, t]) => asmBlocks(r, h, no, t)), ...rooms.map(([r, h, t]) => surveyBlocks(r, h, no, t)));
 }
 
 // Логотип мастерской: уменьшается и хранится в справочнике один раз для всех заказов.
@@ -3623,8 +3710,8 @@ bzf.onchange = async () => {
   toast(`Импорт: ${o.products.length} блоков, ${Core.allParts(o).reduce((a, p) => a + p.quantity, 0)} деталей`);
 };
 
-const shareId = Share.parseHash(location.hash);
-addEventListener('hashchange', () => { if (Share.parseHash(location.hash) !== shareId) location.reload(); });
+const shareId = SHARE_ON && Share.parseHash(location.hash);
+if (SHARE_ON) addEventListener('hashchange', () => { if (Share.parseHash(location.hash) !== shareId) location.reload(); });
 if (shareId) clientPage(shareId); else {
 orders = loadLocal();
 catalog = loadCatalog();
