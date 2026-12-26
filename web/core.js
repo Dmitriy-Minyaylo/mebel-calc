@@ -6,7 +6,7 @@ const Core = (() => {
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
     hinge: 'Петля', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
-    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', other: 'Другое'
+    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', hanger: 'Навес верхнего шкафа', other: 'Другое'
   };
   const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
 
@@ -20,6 +20,27 @@ const Core = (() => {
   function thicknessOf(order, id, def) {
     const m = order && order.materials.find(m => m.id === id);
     return m ? +m.thickness : def;
+  }
+
+  /** С какой стороны петли у каждой из n дверей: true — слева. Выбор мебельщика — src.hinges[i] ('l' | 'r').
+   *  Сами: двери парами, последняя нечётная — к боковине, у глухого угла — к боковине дальше от угла. */
+  function hingeSides(src, n) {
+    const s = src || {}, blindLeft = +s.blind > 0 && s.blindSide !== 'right';
+    return Array.from({ length: n }, (_, i) => {
+      const v = (s.hinges || [])[i];
+      if (v === 'l' || v === 'r') return v === 'l';
+      if (n === 1) return !blindLeft;
+      return n % 2 && i === n - 1 ? false : i % 2 === 0;
+    });
+  }
+  /** Откуда брать стороны петель изделия: у шаблона из параметров, у «деталями» — из самого изделия. */
+  const hingeSrc = pr => pr.source === 'template' ? pr.params : { ...(pr.fromParams || {}), hinges: pr.hinges || (pr.fromParams || {}).hinges };
+  /** Ручка на фасаде b (вид спереди): одно место для 3D, чертежей и КП. */
+  function handleBox(kind, b, hingeLeft) {
+    if (b.role === 'drawerFront') { const w = Math.min(160, b.dx * 0.35); return { x: b.x + b.dx / 2 - w / 2, y: b.y + b.dy - 46, dx: w, dy: 14 }; }
+    const h = Math.min(160, b.dy * 0.3);
+    const y = kind === 'baseCabinet' ? b.y + b.dy - 50 - h : kind === 'wallCabinet' ? b.y + 40 : b.y + Math.min(1000, b.dy / 2) - h / 2;
+    return { x: hingeLeft ? b.x + b.dx - 40 : b.x + 26, y, dx: 14, dy: h };
   }
 
   /** Правила присадки (профиль мебельщика). Размеры в мм. */
@@ -93,8 +114,9 @@ const Core = (() => {
     // Петли: чашка в двери, планка на боковине или стойке у края петель.
     if (!ctx.sliding) {
       const doors = geo.filter(it => it.d.role === 'door' || (it.d.role === 'other' && /двер/i.test(it.d.name || '')));
+      const sides = hingeSides(ctx.hinge, doors.length);
       doors.forEach((it, i) => {
-        const g = it.g, n = hingeCount(g.dy, R), hl = doors.length === 1 || i % 2 === 0;
+        const g = it.g, n = hingeCount(g.dy, R), hl = sides[i];
         const ex = hl ? g.x : g.x + g.dx, cx = hl ? g.x + R.hingeCupOffset : g.x + g.dx - R.hingeCupOffset;
         const V = verts.filter(v => v.g.y <= g.y + g.dy && v.g.y + v.g.dy >= g.y).sort((p, q) => Math.abs((hl ? p.g.x + p.g.dx : p.g.x) - ex) - Math.abs((hl ? q.g.x + q.g.dx : q.g.x) - ex))[0];
         for (let j = 0; j < n; j++) {
@@ -120,7 +142,7 @@ const Core = (() => {
   function productDrill(pr, order) {
     const parts = productParts(pr, order), geo = parts.flatMap(d => partGeo(d, order).map((g, k) => ({ d, g, k })));
     const sliding = !!(pr.source === 'template' && pr.params && buildTemplate(pr.params, order, pr.id).sliding);
-    return { geo, plan: drillPlan(geo, { kind: kindOf(pr), sliding }, rulesOf(order)) };
+    return { geo, plan: drillPlan(geo, { kind: kindOf(pr), sliding, hinge: hingeSrc(pr) }, rulesOf(order)) };
   }
 
   /** Детали и фурнитура изделия из шаблона по габаритам. */
@@ -254,10 +276,14 @@ const Core = (() => {
     if (handles > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
     applyOver(parts, p.over);
     // Количество петель, крепежа, полкодержателей и опор — из присадки по правилам профиля.
-    const R = rulesOf(order), plan = drillPlan(parts.flatMap(d => d.geo.map((g, k) => ({ d, g, k }))), { kind: p.kind, sliding }, R);
+    const R = rulesOf(order), plan = drillPlan(parts.flatMap(d => d.geo.map((g, k) => ({ d, g, k }))), { kind: p.kind, sliding, hinge: p }, R);
     const setQ = (kind, q) => { const h = hw.find(x => x.kind === kind); if (h) { if (q > 0) h.quantity = q; else hw.splice(hw.indexOf(h), 1); } else if (q > 0) hw.push({ kind, name: HW[kind], quantity: q }); };
     setQ('hinge', plan.counts.hinge); setQ('shelfSupport', plan.counts.shelfSupport); setQ('leg', plan.counts.leg);
-    if (R.joint === 'minifix') setQ('minifix', plan.counts.minifix); else setQ('confirmat', plan.counts.confirmat);
+    // Короб ящика собирается на конфирматы при любом профиле: по 2 на угол, то есть 4 на каждую переднюю и заднюю стенку.
+    const boxEnds = parts.find(d => d.id === `${pid}-drawerBox1`), boxConf = boxEnds ? 4 * (+boxEnds.quantity || 0) : 0;
+    if (R.joint === 'minifix') setQ('minifix', plan.counts.minifix);
+    setQ('confirmat', (R.joint === 'minifix' ? 0 : plan.counts.confirmat) + boxConf);
+    if (p.kind === 'wallCabinet') hw.push({ kind: 'hanger', name: HW.hanger, quantity: 2 });
     void fixedShelves;
     return { parts, hardware: hw, drill: plan, extras, sliding, innerBottom, innerTop, t, innerGeo, W, H, D };
   }
@@ -437,18 +463,40 @@ const Core = (() => {
       modules: order.products.reduce((a, p) => a + (+p.quantity || 1), 0)
     });
     const servicesCost = sum(services);
+    const kitchen = kitchenLines(order), kitchenCost = sum(kitchen);
     // Скидка мебельщика у поставщика: уменьшает закупку плит, кромки и фурнитуры.
     const discountPercent = Math.min(100, Math.max(0, +order.discountPercent || 0));
     const discountAmount = (materialsCost + edgesCost + hardwareCost) * discountPercent / 100;
-    const costPrice = materialsCost + edgesCost + hardwareCost - discountAmount + servicesCost + laborCost;
+    const costPrice = materialsCost + edgesCost + hardwareCost - discountAmount + kitchenCost + servicesCost + laborCost;
     const markupAmount = costPrice * (+order.markupPercent || 0) / 100;
     const warnings = [
       ...cut.missingMaterial.map(p => `Нет материала для детали «${p.name}»`),
       ...cut.unplaced.map(p => `Деталь «${p.name}» ${p.length}×${p.width} не помещается на лист`),
-      ...hardware.filter(h => !h.unitPrice).map(h => `Не указана цена: ${h.name}`)
+      ...hardware.filter(h => !h.unitPrice).map(h => `Не указана цена: ${h.name}`),
+      ...kitchen.filter(k => !k.off && !k.unitPrice).map(k => `Не указана цена: ${k.name}`)
     ];
     return { cutting: cut, parts, materials, edges: edgesOut, hardware, materialsCost, edgesCost, hardwareCost,
-      services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+      kitchen, kitchenCost, services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+  }
+
+  /** Столешница, фартук, мойка и смеситель: то, что нарисовано над тумбами, должно быть и в цене.
+   *  Количество берётся из 3D (или своё: order.kitchen[k].qty), цена — order.kitchenPrices[k].
+   *  off — «у клиента своё»: в цену не входит, и КП говорит об этом прямо. */
+  const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' } };
+  function kitchenLines(order) {
+    const L = layoutOf(order); if (L.noTop || !order.products.length) return [];
+    const auto = { countertop: 0, apron: 0, sink: 0, tap: 0 };
+    for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
+      sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).decor.forEach(b => {
+        if (b.role === 'countertop' || b.role === 'apron') auto[b.role] += b.dx / 1000;
+        if (b.role === 'sink') { auto.sink++; auto.tap++; }
+      });
+    }
+    return Object.entries(KITCHEN).filter(([k]) => auto[k] > 0).map(([k, d]) => {
+      const st = (order.kitchen || {})[k] || {}, a = Math.round(auto[k] * 100) / 100, quantity = +st.qty > 0 ? +st.qty : a;
+      const unitPrice = +(order.kitchenPrices || {})[k] || 0, off = !!st.off;
+      return { key: k, name: d.name, unit: d.unit, auto: a, quantity, unitPrice, off, cost: off ? 0 : quantity * unitPrice };
+    });
   }
 
   /** Общая 3D-сцена заказа: изделия стоят в ряд у стены, верхние модули на высоте 1450 мм.
@@ -498,7 +546,7 @@ const Core = (() => {
         if (pr.fromBazis && pr.fromBazis.onTop) { ox = place(topX, W); oy = tallH; topX += W; }
         else if (kind === 'wallCabinet') { wallX += gap; ox = place(wallX, W); oy = WALLY; wallX += W; }
         else { floorX += gap; ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
-        const nDoors = geo.filter(x => x.d.role === 'door').length;
+        const hinges = hingeSides(hingeSrc(pr), geo.filter(x => x.d.role === 'door').length); let doorNo = 0;
         const isOpen = opts.open || !!(opts.openIds && opts.openIds.has(pr.id));
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
@@ -506,14 +554,12 @@ const Core = (() => {
             color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz };
           if (d.role === 'door' && sliding) { if (isOpen) continue; }
           else if (d.role === 'door') {
-            const handleRight = nDoors === 1 || k % 2 === 0;
+            const handleRight = hinges[doorNo++];
             if (isOpen) {
               // Дверь открыта на 90° вокруг петель.
               b = { ...b, x: handleRight ? b.x : b.x + b.dx - b.dz, dx: b.dz, z: bodyD, dz: g.dx };
             } else {
-              const hh = Math.min(160, g.dy * 0.3);
-              const hy = kind === 'baseCabinet' ? b.y + b.dy - 50 - hh : kind === 'wallCabinet' ? b.y + 40 : b.y + Math.min(1000, b.dy / 2) - hh / 2;
-              decor.push({ role: 'handle', color: '#5c4a3a', x: handleRight ? b.x + b.dx - 40 : b.x + 26, y: hy, z: b.z + b.dz, dx: 14, dy: hh, dz: 22 });
+              decor.push({ role: 'handle', color: '#5c4a3a', ...handleBox(kind, b, handleRight), z: b.z + b.dz, dz: 22 });
             }
           }
           if (d.role === 'drawerFront') {
@@ -522,8 +568,7 @@ const Core = (() => {
               b = { ...b, z: b.z + out };
               decor.push({ role: 'drawerBox', color: '#efe8dc', x: b.x + 34, y: b.y + 24, z: b.z - (bodyD - 80), dx: b.dx - 68, dy: Math.min(b.dy - 48, 150), dz: bodyD - 80 });
             } else {
-              const hw = Math.min(160, b.dx * 0.35);
-              decor.push({ role: 'handle', color: '#5c4a3a', x: b.x + b.dx / 2 - hw / 2, y: b.y + b.dy - 46, z: b.z + b.dz, dx: hw, dy: 14, dz: 22 });
+              decor.push({ role: 'handle', color: '#5c4a3a', ...handleBox(kind, b), z: b.z + b.dz, dz: 22 });
             }
           }
           items.push(b);
@@ -532,7 +577,7 @@ const Core = (() => {
         // Отверстия присадки выбранных модулей (у открытых дверей чашки петель не показываем).
         if (opts.holes && (opts.holes === 'all' || opts.holes.has(pr.id))) {
           const doorIds = new Set(geo.filter(x => x.d.role === 'door' || x.d.role === 'drawerFront').map(x => x.d.id));
-          for (const h of drillPlan(geo, { kind, sliding }, rulesOf(order)).holes) {
+          for (const h of drillPlan(geo, { kind, sliding, hinge: hingeSrc(pr) }, rulesOf(order)).holes) {
             if (isOpen && doorIds.has(h.partId)) continue;
             holes.push({ ...h, productId: pr.id, n: c * per[h.partId] + h.k + 1, x: h.x + ox, y: h.y + oy });
           }
@@ -655,6 +700,39 @@ const Core = (() => {
     const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth, wallN: 2 };
     return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
   }
+  /** Проверка размеров изделия: что нельзя сделать или что поведёт и провиснет. Границы — обычная практика для ДСП и МДФ 16–18 мм. */
+  const LIMITS = { doorW: 600, doorH: 2400, slideW: 1200, slideH: 2750, shelf16: 1000, shelf18: 1100, drawerW: 1000, drawerH: 140, inner: 200 };
+  function sizeWarnings(pr, order) {
+    const out = [], n = v => Math.round(v), parts = productParts(pr, order);
+    const built = pr.source === 'template' ? buildTemplate(pr.params, order, pr.id) : null, sliding = !!(built && built.sliding);
+    const add = t => out.push(`«${pr.name || 'Модуль'}»: ${t}`);
+    for (const d of parts) {
+      const nm = d.name || '', L = +d.length || 0, W = +d.width || 0;
+      if (d.role === 'door' || (d.role === 'other' && /^двер/i.test(nm))) {
+        const slide = sliding || /купе/i.test(nm), mw = slide ? LIMITS.slideW : LIMITS.doorW, mh = slide ? LIMITS.slideH : LIMITS.doorH;
+        if (W > mw) add(`дверь ${n(W)} × ${n(L)} шире ${mw} мм — ${slide ? 'тяжела для роликов' : 'провиснет на петлях'}, добавьте дверь`);
+        if (L > mh) add(`дверь высотой ${n(L)} мм, больше ${mh} — ${slide ? 'проверьте систему купе' : 'может повести, разделите или поставьте выпрямитель'}`);
+      }
+      if (d.role === 'shelf') { const t = thicknessOf(order, d.materialID, 16), mx = t < 18 ? LIMITS.shelf16 : LIMITS.shelf18;
+        if (L > mx) add(`полка ${n(L)} мм прогнётся (для ${t} мм не больше ${mx}), поставьте стойку`); }
+      if (d.role === 'drawerFront') {
+        if (L < LIMITS.drawerH) add(`фасад ящика ${n(L)} мм ниже короба ${T.drawerBox} мм с зазором — уменьшите число ящиков`);
+        if (W > LIMITS.drawerW) add(`ящик ${n(W)} мм шире ${LIMITS.drawerW} — разделите на два`);
+      }
+    }
+    if (built) {
+      if (built.W - 2 * built.t < LIMITS.inner && +pr.params.drawers) add(`внутри ${n(built.W - 2 * built.t)} мм — слишком узко для ящика`);
+      if (parts.some(d => !(+d.length > 0) || !(+d.width > 0))) add('у детали нулевой или отрицательный размер');
+      // Петлям нужна боковина или стойка рядом с краем двери.
+      if (!sliding) {
+        const geo = parts.flatMap(d => partGeo(d, order).map(g => ({ d, g }))), doors = geo.filter(x => x.d.role === 'door'), sides = hingeSides(pr.params, doors.length);
+        const verts = geo.filter(x => x.d.role === 'side' || x.d.role === 'partition');
+        doors.forEach(({ g }, i) => { const ex = sides[i] ? g.x : g.x + g.dx;
+          if (!verts.some(v => v.g.x - 25 <= ex && v.g.x + v.g.dx + 25 >= ex && v.g.y < g.y + g.dy && v.g.y + v.g.dy > g.y)) add(`двери ${i + 1} не на что повесить петли ${sides[i] ? 'слева' : 'справа'} — нужна стойка или другая сторона петель`); });
+      }
+    }
+    return [...new Set(out)];
+  }
   /** Проверка расстановки: модули длиннее стены, верхние над пеналами, выше потолка. */
   function layoutWarnings(order) {
     const L = layoutOf(order), out = [];
@@ -675,6 +753,7 @@ const Core = (() => {
       const topU = Math.max(0, ...up.map(u => u.oy + u.H)), topT = Math.max(0, ...tall.map(t => t.oy + t.H));
       if (Math.max(topU, topT) > +L.wallHeight + 1) out.push(`Модули ${nm} выше потолка на ${Math.round(Math.max(topU, topT) - L.wallHeight)} мм`);
     }
+    for (const pr of order.products) out.push(...sizeWarnings(pr, order));
     for (const h of pointHits(order)) out.push(hitText(h));
     return [...new Set(out)];
   }
@@ -762,7 +841,8 @@ const Core = (() => {
       materials: [m('ДСП 16 белый', 'ДСП', 16, '#f1ece4'), m('ДСП 16 дуб сонома', 'ДСП', 16, '#cfae84', true), m('ДСП 18 антрацит', 'ДСП', 18, '#5b5d60'),
         m('МДФ 18 фасад', 'МДФ', 18, '#d6b994'), m('МДФ 16 фасад крашеный', 'МДФ', 16, '#ebe4d8'), m('ХДФ 3 белый', 'ХДФ', 3, '#f4f2ee')],
       edgeBands: [{ id: uid(), name: 'ПВХ 0,4 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 0,8 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 2 мм', pricePerMeter: 0 }],
-      hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0 },
+      hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0, hanger: 0 },
+      kitchenPrices: { countertop: 0, apron: 0, sink: 0, tap: 0 },
       services: [{ id: uid(), name: 'Порезка', unit: 'cut_m', price: 0 }, { id: uid(), name: 'Кромкование', unit: 'edge_m', price: 0 },
         { id: uid(), name: 'Присадка', unit: 'part', price: 0 }, { id: uid(), name: 'Сборка', unit: 'module', price: 0 }, { id: uid(), name: 'Доставка', unit: 'order', price: 0 }]
     };
@@ -778,13 +858,13 @@ const Core = (() => {
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
-        hardwarePrices: c.hardwarePrices, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
+        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
         cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}) } };
     }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
       const o = JSON.parse(JSON.stringify(prev));
-      return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], laborCost: 0 };
+      return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], kitchen: {}, laborCost: 0 };
     }
     const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f1ece4' };
     const mdf = { id: uid(), name: 'МДФ 18 фасад', kind: 'МДФ', thickness: 18, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d6b994' };
@@ -927,7 +1007,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
