@@ -638,3 +638,44 @@ test('список закупки: целые листы и метры, отме
   const more = by(Core.purchaseList(o), 'm:chip'); assert.ok(!more.done && more.left === more.qty - by(B, 'm:chip').qty && more.left > 0);
   o.discountPercent = 10; assert.ok(Math.abs(by(Core.purchaseList(o), 'm:chip').cost - more.cost * 0.9) < 0.01);
 });
+
+// Модуль с материалами теста.
+const modOrder = (kind, q) => { const o = applRow([[kind, q]]); return [o, Core.buildTemplate(o.products[0].params, o, o.products[0].id)]; };
+test('ящики разной высоты: фасады закрывают тумбу, короб по высоте фасада, крепёж по всем коробам', () => {
+  const q = { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 };
+  const [, eq] = modOrder('baseCabinet', q), [o, b] = modOrder('baseCabinet', { ...q, drawerHeights: [140] });
+  assert.deepStrictEqual(b.drawerFronts, [140, 285, 285]); assert.deepStrictEqual(eq.drawerFronts, [236, 236, 236]);
+  const f = b.parts.filter(p => p.role === 'drawerFront'); assert.deepStrictEqual(f.map(p => [p.length, p.quantity]), [[285, 2], [140, 1]]);
+  const g = f.flatMap(p => p.geo).sort((x, y) => x.y - y.y); assert.strictEqual(g[0].y, 2); assert.strictEqual(g[2].y + g[2].dy, 718);
+  g.slice(1).forEach((x, i) => assert.strictEqual(x.y - g[i].y - g[i].dy, 3));
+  const box = b.parts.filter(p => p.name === 'Ящик: перед/зад'); assert.deepStrictEqual(box.map(p => [p.width, p.quantity]), [[220, 4], [120, 2]]);
+  assert.strictEqual(b.parts.find(p => p.name === 'Ящик: дно').quantity, 3);
+  for (const k of ['confirmat', 'drawerSlides', 'handle']) assert.strictEqual(b.hardware.find(h => h.kind === k).quantity, eq.hardware.find(h => h.kind === k).quantity);
+  assert.deepStrictEqual(Core.sizeWarnings(o.products[0], o), []); assert.deepStrictEqual(Core.insideWarnings(o.products[0], o), []);
+  o.products[0].params.drawerHeights = [120]; assert.match(Core.sizeWarnings(o.products[0], o)[0], /120 мм ниже короба .* сделайте его выше/);
+  // Больше места, чем есть, фасады не занимают; под дверями остаток забирает дверь.
+  assert.strictEqual(Core.drawerSplit(3, 710, [900, 900], false).reduce((a, x) => a + x, 0), 710);
+  const [, d] = modOrder('baseCabinet', { ...q, doors: 1, drawers: 2, drawerHeights: [140, 280] }); assert.deepStrictEqual(d.drawerFronts, [140, 280]);
+  const door = d.parts.find(p => p.role === 'door').geo[0]; assert.strictEqual(door.y, 2 + 280 + 3 + 140 + 3); assert.strictEqual(door.y + door.dy, 718);
+});
+test('верхний шкаф с подъёмником: фасады друг над другом, полка на стыке, петли сверху, замечания', () => {
+  const q = { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0, doorType: 'lift' }, [o, b] = modOrder('wallCabinet', q), pr = o.products[0];
+  noClash(b);
+  const f = b.parts.find(p => p.role === 'door'); assert.deepStrictEqual([f.length, f.width, f.quantity, f.lift], [356, 796, 2, true]);
+  const s = b.parts.filter(p => p.role === 'shelf'); assert.deepStrictEqual(s.map(p => [p.name, p.quantity]), [['Полка стационарная', 1]]);
+  const n = k => (b.hardware.find(h => h.kind === k) || {}).quantity; assert.deepStrictEqual([n('lift'), n('hinge'), n('handle'), n('hanger')], [4, 4, 2, 2]);
+  const plates = b.drill.holes.filter(h => h.kind === 'plate'); assert.strictEqual(plates.length, 8); assert.ok(plates.every(h => h.ax === 'y'));
+  assert.deepStrictEqual([...new Set(plates.map(h => h.partId))].sort(), [`${pr.id}-shelf`, `${pr.id}-top`]);
+  assert.deepStrictEqual(Core.sizeWarnings(pr, o), []); assert.deepStrictEqual(Core.insideWarnings(pr, o), []);
+  // Открытый фасад лежит у верхнего края, ручка закрытого — снизу по центру.
+  const open = Core.scene(o, { open: true }).items.filter(x => x.lift), shut = Core.scene(o).items.filter(x => x.lift);
+  open.forEach((x, i) => { assert.ok(Math.abs(x.y + x.dy - shut[i].y - shut[i].dy) < 0.01); assert.strictEqual(x.dz, 356); });
+  const h = Core.handleBox('wallCabinet', shut[0]); assert.strictEqual(h.x + h.dx / 2, shut[0].x + shut[0].dx / 2); assert.ok(h.y < shut[0].y + 60);
+  // Лишние полки съёмные и не попадают на стык; один высокий фасад и узкий потолок — замечания.
+  Object.assign(pr.params, { shelves: 3 }); const m = Core.buildTemplate(pr.params, o, pr.id); noClash(m); assert.strictEqual(m.parts.filter(p => p.role === 'shelf').reduce((a, p) => a + p.quantity, 0), 3);
+  Object.assign(pr.params, { doors: 1, shelves: 1 }); assert.match(Core.sizeWarnings(pr, o)[0], /не больше 600, разделите на два/);
+  Object.assign(pr.params, { doors: 2, inner: { partitions: [], shelves: [], rods: [] } }); assert.match(Core.sizeWarnings(pr, o)[0], /нужна стационарная полка на высоте 35\d мм/);
+  delete pr.params.inner; o.layout = { ...Core.layoutOf(o), wallHeight: Core.upperY(o) + 740 }; assert.ok(Core.layoutWarnings(o).some(t => /над поднятым фасадом до потолка/.test(t)));
+  // «Деталями» подъёмный фасад остаётся подъёмным.
+  const man = Core.manualize(b.parts).filter(p => p.lift); assert.strictEqual(man.length, 2);
+});

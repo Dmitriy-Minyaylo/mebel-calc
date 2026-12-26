@@ -137,6 +137,7 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .panel .lib{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .panel .card{border:0;padding:0;box-shadow:none;background:none}
 .stp{display:flex;gap:4px;margin-top:4px;align-items:stretch}.stp button{min-height:0}.stp input{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 4px}
+.stp.rest{align-items:center;justify-content:center;gap:6px;border:1px dashed var(--line);border-radius:12px;min-height:44px;font-weight:600;font-variant-numeric:tabular-nums}.stp.rest small{font-weight:400;opacity:.7}.k-mod .stp.rest{min-height:38px;border-radius:10px}
 .stp button{width:40px;min-width:40px;height:44px;padding:0;border-radius:12px;background:var(--zone2);font-size:20px;line-height:1}
 .fl{display:block;font-size:13px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chips button{min-height:36px;padding:4px 12px;font-size:14px}
@@ -856,6 +857,7 @@ const actions = {
     const o = cur(); const el = document.getElementById('f-' + path);
     const v = Math.max(0, Math.round(((+getP(o, path) || 0) + (+d)) * 10) / 10);
     setP(o, path, v); if (el) el.value = v; touch(o); updateSum(); liveScene(); renderInfo();
+    if (/\.params\.(drawers|doors|height|plinthHeight|drawerHeights\.\d+)$/.test(path)) renderPanel(); // от них зависят раскладка ящиков и виды дверей
     const m = path.match(/\.inner\.(\w+)\.(\d+)\./); if (m) selInner = { type: m[1], i: +m[2] };
   },
   start: k => { const o = cur(); o.layout.start = k; touch(o); render(); },
@@ -892,6 +894,12 @@ const actions = {
   innerSel: (type, j) => { selInner = { type, i: j }; liveScene(); renderPanel(); },
   applHinge: (i, k) => { const o = cur(); o.products[i].params.hinges = [k, k, k]; touch(o); render(); },
   doorType: (i, k) => { const o = cur(); o.products[i].params.doorType = k; touch(o); render(); },
+  drawerSet: (i, k) => {
+    const o = cur(), p = o.products[i], pp = p.params, hs = Core.buildTemplate(pp, o, p.id).drawerFronts, doors = +pp.doors > 0 && !Core.applOf(p);
+    const a = k === 'own' ? [...hs] : drawerSet(k, hs.length, hs.reduce((x, h) => x + h, 0), doors);
+    if (a) pp.drawerHeights = doors ? a : a.slice(0, -1); else delete pp.drawerHeights;
+    touch(o); render();
+  },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
   applyRow: kind => {
@@ -1159,7 +1167,7 @@ function priceGaps(e) {
 }
 // Всё, чего нет в цене: позиции без цены, детали без материала и детали больше листа.
 const missingInPrice = e => [...new Set([...priceGaps(e), ...e.cutting.missingMaterial.map(p => `${p.name} (нет материала)`), ...e.cutting.unplaced.map(p => `${p.name} (больше листа)`)])];
-const doorCount = (o, p) => p.source === 'template' ? (p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || ''))).length;
+const doorCount = (o, p) => p.source === 'template' ? (Core.isLift(p.params) ? 0 : p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => !d.lift && (d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || '')))).length;
 // Сторона петель каждой двери: касание меняет сторону, ручка в 3D, на чертеже и в КП переезжает следом.
 function hingeRow(o, p, i) {
   const n = doorCount(o, p); if (!n) return '';
@@ -1643,7 +1651,9 @@ const PRESETS = [
   ['Мойка, 2 двери', 'baseCabinet', { width: 800, height: 720, depth: 560, shelves: 0, doors: 2, drawers: 0 }],
   ['Тумба, 1 дверь', 'baseCabinet', { width: 450, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0 }],
   ['Тумба, 3 ящика', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 }],
+  ['Тумба, ящики 1 + 2', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3, drawerHeights: [140] }],
   ['Верхний, 2 двери', 'wallCabinet', { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }],
+  ['Верхний, открывается вверх', 'wallCabinet', { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0, doorType: 'lift' }],
   ['Верхний, 1 дверь', 'wallCabinet', { width: 400, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0 }],
   ['Угловая тумба, глухой угол', 'baseCabinet', { width: 1000, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0, blind: 620 }],
   ['Угловой верхний, глухой угол', 'wallCabinet', { width: 650, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0, blind: 350 }],
@@ -1841,7 +1851,7 @@ const dimTxt = L => `${Math.round(L.h)} × ${Math.round(L.w)} × ${Math.round(L.
 // Типовые размеры пресета под эту стену: тумбы и верхние — высота и глубина из окна «Стена»,
 // пенал — на глубину тумб и в рост до верха верхних модулей (как в типовой кухне).
 function presetParams(o, i) {
-  const [, k, pr, tag] = PRESETS[i], L = Core.layoutOf(o), q = { ...pr };
+  const [, k, pr, tag] = PRESETS[i], L = Core.layoutOf(o), q = JSON.parse(JSON.stringify(pr));
   if (q.appl) applDefaults(q, L);
   if (tag === 'free') return q;
   if (k === 'wallCabinet') Object.assign(q, { height: +L.upperHeight, depth: +L.upperDepth });
@@ -2008,9 +2018,11 @@ function planSVG(o) {
     g += `<g data-a="selMod:${E(m.productId)}" style="cursor:pointer"><rect x="${m.ox}" y="${Y(m.oy + m.H)}" width="${m.W}" height="${m.H}" fill="${on ? '#fde7d2' : '#fffdf9'}" stroke="${on ? '#e0782a' : '#5a3d22'}" stroke-width="${on ? sw * 3 : sw * 1.3}"/>`;
     appl.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W && m.appl !== 'dish' && m.appl !== 'fridgeIn').forEach(f => { g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.6 : 0.5}" stroke="#5a6068" stroke-width="${sw * 0.7}"/>`; });
     facades.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W - 1 && f.y >= m.oy - 1 && f.y < m.oy + m.H).forEach(f => {
-      g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.55 : 0.4}" stroke="#5a3d22" stroke-width="${sw}"/>`;
+      g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.55 : 0.4}" stroke="#5a3d22" stroke-width="${sw}"/>${f.lift ? liftSign(f, sw * .7, '#8a6a4a', Y) : ''}`;
     });
-    g += `<text x="${m.ox + m.W / 2}" y="${Y(m.oy + m.H) + fs * 1.4}" font-size="${fs}" text-anchor="middle" fill="${on ? '#b35a17' : '#8a5a2b'}" font-weight="600" stroke="#fffdf9" stroke-width="${fs * 0.22}" paint-order="stroke">${codes[m.productId] || ''}</text></g>`;
+    // Узкий верхний ящик: номер встаёт слева, чтобы не закрывать ручку.
+    const slim = facades.some(f => f.productId === m.productId && f.role === 'drawerFront' && f.x >= m.ox - 1 && f.x < m.ox + m.W && f.y + f.dy > m.oy + m.H - 5 && f.dy < fs * 2.6);
+    g += `<text x="${slim ? m.ox + fs * 0.5 : m.ox + m.W / 2}" y="${Y(m.oy + m.H) + fs * 1.4}" font-size="${fs}" text-anchor="${slim ? 'start' : 'middle'}" fill="${on ? '#b35a17' : '#8a5a2b'}" font-weight="600" stroke="#fffdf9" stroke-width="${fs * 0.22}" paint-order="stroke">${codes[m.productId] || ''}</text></g>`;
   });
   handles.forEach(b => { g += `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="#5c4a3a" pointer-events="none"/>`; });
   // Точки из замера: выводы воды, розетки, приборы — с координатами от левого угла и от пола.
@@ -2058,6 +2070,35 @@ function planSVG(o) {
   return `<svg viewBox="${minX - pad} ${-pad * 0.5} ${span + pad * 2} ${WH + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Чертёж стены с модулями и размерами" font-family="Inter,sans-serif">${g}</svg>`;
 }
 
+// Как открываются двери: вбок, вверх (только верхние шкафы) или купе.
+function doorTypeRow(pp, i, built) {
+  const up = pp.kind === 'wallCabinet', n = +pp.doors || 0; if (!(n > 1 || (up && n))) return '';
+  const on = built.lift ? 'lift' : built.sliding ? 'sliding' : 'hinged';
+  const l = [['hinged', 'Распашные'], ...(up ? [['lift', 'Вверх']] : []), ...(n > 1 ? [['sliding', 'Купе']] : [])];
+  return `<div class="full"><span class="fl">${n > 1 ? 'Двери' : 'Дверь'}</span><div class="chips">${l.map(([k, t]) => `<button aria-pressed="${on === k}" data-a="doorType:${i}:${k}">${t}</button>`).join('')}</div>
+    ${built.lift ? `<p class="mute" style="font-size:12px;margin:6px 0 0">${n > 1 ? 'Фасады стоят друг над другом, между ними стационарная полка: на ней петли нижнего фасада. ' : ''}На каждый фасад по два подъёмника. Марку, цену и отверстия под них добавим из прайса.</p>` : ''}</div>`;
+}
+// Высоты ящиков: готовые раскладки и свои размеры сверху вниз. Без дверей нижний занимает остаток.
+const DRAWER_SETS = [['eq', 'Одинаковые'], ['top', 'Верхний узкий'], ['low', 'Нижний глубокий']];
+function drawerSet(k, n, room, doors) {
+  if (k === 'eq') return null;
+  const each = doors ? Core.T.drawerFront : Math.floor(room / n), a = Array(n).fill(each);
+  if (k === 'top') { a[0] = 140; if (!doors) for (let j = 1; j < n; j++) a[j] = Math.floor((room - 140) / (n - 1)); }
+  else { const low = doors ? 280 : Math.floor(room * 2 / (n + 1)); a[n - 1] = low; if (!doors) for (let j = 0; j < n - 1; j++) a[j] = Math.floor((room - low) / (n - 1)); }
+  if (!doors) a[n - 1] = room - a.slice(0, n - 1).reduce((x, y) => x + y, 0);
+  return a;
+}
+function drawerRows(o, p, i, built) {
+  const pp = p.params, n = built.drawerFronts.length, doors = +pp.doors > 0 && !Core.applOf(p); if (!n || (n < 2 && !doors)) return '';
+  const own = Array.isArray(pp.drawerHeights) && pp.drawerHeights.slice(0, n).some(v => +v > 0), hs = built.drawerFronts, room = hs.reduce((a, h) => a + h, 0);
+  // Остаток нижнего ящика не храним: если ящиков станет больше, он не должен занять чужое место.
+  if (own) pp.drawerHeights = hs.slice(0, doors ? n : n - 1);
+  const same = k => { const a = drawerSet(k, n, room, doors); return a ? own && a.every((h, j) => Math.abs(h - hs[j]) <= 1) : !own; };
+  const sets = DRAWER_SETS.filter(([k]) => n > 1 || k === 'eq').map(([k, t]) => [k, n > 1 ? t : `Обычный, ${Core.T.drawerFront} мм`, same(k)]), mine = own && !sets.some(x => x[2]);
+  const nm = k => n === 1 ? 'Фасад ящика, мм' : `Ящик ${k + 1}${k ? k === n - 1 ? ', нижний' : '' : ', верхний'}, мм`;
+  return `<div class="full"><span class="fl">Высота фасадов ящиков</span><div class="chips">${sets.map(([k, t, on]) => `<button aria-pressed="${on}" data-a="drawerSet:${i}:${k}">${t}</button>`).join('')}<button aria-pressed="${mine}" data-a="drawerSet:${i}:own">Свои</button></div></div>
+    ${own ? hs.map((h, k) => k === n - 1 && !doors ? `<div><span class="fl">${nm(k)}</span><div class="stp rest" title="Занимает остаток"><output>${num(h)}</output><small>остаток</small></div></div>` : stp(`products.${i}.params.drawerHeights.${k}`, nm(k), o, 10)).join('') : ''}`;
+}
 // Окно техники: только то, что для неё имеет смысл. Приборы без корпуса деталей не дают.
 function applForm(o, p, i) {
   const q = `products.${i}.params.`, k = Core.applOf(p), pp = p.params, free = Core.isFree(p), N = Core.NICHE, built = Core.buildTemplate(pp, o, p.id);
@@ -2072,7 +2113,7 @@ function applForm(o, p, i) {
   return `<p class="mute" style="margin:8px 0">${note} Сам прибор в цену не входит. Если продаёте его, добавьте строку в фурнитуру ниже.</p>
     <div class="grid">${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
       ${k === 'oven' || tall ? stp(q + 'niche', 'Ниша, высота, мм', o, 1) : ''}
-      ${k === 'ovenTall' ? stp(q + 'ovenAt', 'Духовка от пола, мм', o, 10) + stp(q + 'drawers', 'Ящиков внизу', o, 1) + (+pp.drawers ? '' : stp(q + 'shelves', 'Полок внизу', o, 1)) + stp(q + 'shelvesUp', 'Полок вверху', o, 1) : ''}
+      ${k === 'ovenTall' ? stp(q + 'ovenAt', 'Духовка от пола, мм', o, 10) + stp(q + 'drawers', 'Ящиков внизу', o, 1) + (+pp.drawers ? '' : stp(q + 'shelves', 'Полок внизу', o, 1)) + stp(q + 'shelvesUp', 'Полок вверху', o, 1) + drawerRows(o, p, i, built) : ''}
       ${k === 'fridgeIn' ? stp(q + 'split', 'Нижний фасад, мм', o, 1) + stp(q + 'vent', 'Канал сзади, мм', o, 10) : ''}
       ${tall ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}
       ${k === 'fridgeIn' ? `<div class="full">${chk(q + 'slideDoors', 'Фасады висят на петлях пенала', o)}<p class="mute" style="font-size:12px;margin:0">Включите, если у холодильника скользящее крепление. При плоских шарнирах фасад крепится к двери прибора, петли не нужны.</p></div>` : ''}
@@ -2098,9 +2139,10 @@ function vProduct(o, p, i) {
     body = `<div class="grid">
       ${sel(q + 'kind', 'Тип', o, Object.entries(Core.KINDS))}
       ${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
-      ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
+      ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', built.lift ? 'Фасадов вверх' : 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
       ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
-      ${pp.doors > 1 ? `<div class="full"><span class="fl">Двери</span><div class="chips"><button aria-pressed="${pp.doorType !== 'sliding'}" data-a="doorType:${i}:hinged">Распашные</button><button aria-pressed="${pp.doorType === 'sliding'}" data-a="doorType:${i}:sliding">Купе</button></div></div>` : ''}
+      ${doorTypeRow(pp, i, built)}
+      ${drawerRows(o, p, i, built)}
       ${hingeRow(o, p, i)}
       ${pp.kind === 'baseCabinet' ? `<div class="full">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
       ${pp.kind === 'wallCabinet' ? `<div class="full">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
@@ -2321,9 +2363,11 @@ function productBoxes(o, p) {
   // Коробки деталей: у шаблона из geo, у изделия «деталями» — из положения (pos).
   return Core.productParts(p, o).flatMap(d => {
     const m = o.materials.find(m => m.id === d.materialID) || {};
-    return Core.partGeo(d, o).map(g => ({ ...g, role: d.role, name: d.name, stack: d.stack, color: m.color || '#ccc' }));
+    return Core.partGeo(d, o).map(g => ({ ...g, role: d.role, name: d.name, stack: d.stack, lift: d.lift, color: m.color || '#ccc' }));
   });
 }
+// Знак подъёмного фасада, как на чертежах: линии от нижних углов сходятся у верхнего края, где петли.
+const liftSign = (b, sw, ink, Y) => { const t = Y(b.y + b.dy), l = Y(b.y); return `<path d="M${b.x} ${l}L${b.x + b.dx / 2} ${t}L${b.x + b.dx} ${l}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 8} ${sw * 5}" pointer-events="none"/>`; };
 function frontSVG(o, p, forPdf) {
   const bx = productBoxes(o, p); if (!bx.length) return '';
   const pr = p.source === 'template' ? p.params : (p.fromParams || {});
@@ -2344,7 +2388,7 @@ function frontSVG(o, p, forPdf) {
   const fac = bx.filter(isFac);
   const fc = fac[0] ? fac[0].color : '#ccc';
   // Ручка там же, где в 3D: Core.handleBox и сторона петель каждой двери.
-  const isDoor = b => b.role === 'door' || (b.role !== 'drawerFront' && b.role !== 'applFront' && /двер/i.test(b.name || '')), drs = fac.filter(isDoor);
+  const isDoor = b => b.role === 'door' || (b.role !== 'drawerFront' && b.role !== 'applFront' && /двер/i.test(b.name || '')), drs = fac.filter(b => isDoor(b) && !b.lift);
   const sides = Core.hingeSides(Core.hingeSrc(p), drs.length), kind = Core.kindOf(p);
   const handle = b => { const h = Core.handleBox(kind, { ...b, role: isDoor(b) ? 'door' : 'drawerFront' }, sides[drs.indexOf(b)]);
     return `<rect x="${h.x}" y="${Y(h.y + h.dy)}" width="${h.dx}" height="${h.dy}" rx="${Math.min(h.dx, h.dy) / 2}" fill="${ink}"/>`; };
@@ -2353,7 +2397,7 @@ function frontSVG(o, p, forPdf) {
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
     ${built ? built.extras.filter(x => x.role === 'appl' && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
     ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
-    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding ? '' : handle(b)}`).join('')}
+    ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding ? '' : handle(b)}${b.lift ? liftSign(b, sw * .8, ink, Y) : ''}`).join('')}
     <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
       <line x1="0" x2="${W}" y1="${H + pad * .45}" y2="${H + pad * .45}"/><line x1="0" x2="0" y1="${H + pad * .3}" y2="${H + pad * .6}"/><line x1="${W}" x2="${W}" y1="${H + pad * .3}" y2="${H + pad * .6}"/>
       <text x="${W / 2}" y="${H + pad * .45 - fs * .35}" text-anchor="middle" stroke="none">${num(W)}</text>
