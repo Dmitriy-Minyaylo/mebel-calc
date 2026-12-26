@@ -844,12 +844,9 @@ const actions = {
   delEdge: i => { const o = target(); o.edgeBands.splice(i, 1); touchT(o); render(); },
   addPreset: i => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
-    const [t, k, pr] = PRESETS[i]; const p = Core.templateProduct(o, k);
-    Object.assign(p.params, pr); p.name = t;
-    // Высота и глубина берутся из настроек комнаты, ширину меняете под свой размер.
+    const [t, k] = PRESETS[i]; const p = Core.templateProduct(o, k);
+    Object.assign(p.params, presetParams(o, i)); p.name = t;
     const L = o.layout;
-    if (k === 'wallCabinet') Object.assign(p.params, { height: L.upperHeight, depth: L.upperDepth });
-    if (k === 'baseCabinet') Object.assign(p.params, { height: L.baseHeight, depth: L.baseDepth });
     if (L.corner && addWall === 2) p.wall = 2;
     insertProd(o, p); selProd = p.id; picked = null; panel = 'mod'; draft = { id: p.id, snap: null }; if (L.corner) planWall = addWall; touch(o); render(); toast('Добавлено: ' + t + '. Задайте свои размеры');
   },
@@ -1413,7 +1410,7 @@ function setOrder(o, set) {
 const PRESETS = [
   ['Шкаф, 2 двери', 'wardrobe', { width: 1000, height: 2200, depth: 580, shelves: 4, doors: 2, drawers: 0, plinthHeight: 70 }],
   ['Шкаф, 3 двери', 'wardrobe', { width: 1500, height: 2200, depth: 580, shelves: 4, doors: 3, drawers: 0, plinthHeight: 70 }],
-  ['Пенал', 'wardrobe', { width: 600, height: 2100, depth: 560, shelves: 4, doors: 1, drawers: 0, plinthHeight: 100 }],
+  ['Пенал', 'wardrobe', { width: 600, height: 2100, depth: 560, shelves: 4, doors: 1, drawers: 0, plinthHeight: 100 }, 'tall'],
   ['Мойка, 2 двери', 'baseCabinet', { width: 800, height: 720, depth: 560, shelves: 0, doors: 2, drawers: 0 }],
   ['Тумба, 1 дверь', 'baseCabinet', { width: 450, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0 }],
   ['Тумба, 3 ящика', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 }],
@@ -1532,7 +1529,7 @@ function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type =
     const was = showEdges; showEdges = false;
     if (dimOpt) {
       // Карточка каталога: схематичные размеры (высота, ширина, глубина) и масштаб, при котором модель с размерами целиком влезает в картинку.
-      const dims = catDims(sc.items, dimOpt.labels);
+      const dims = catDims(sc.items, dimOpt.labels, ord);
       const f = draw3d(thumbCv, boxes, { ...v, zoom: 1 }, null, dims);
       if (f && f.tf) {
         const pts = dims.flatMap(d => [d.a, d.b]).map(P => f.tf(...P));
@@ -1548,14 +1545,24 @@ function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type =
 }
 // Три размерные линии вокруг модели: ширина по низу фасада, высота по левому переднему ребру, глубина по правому боку.
 // labels — размеры из параметров модуля (корпус без выступа фасадов); без них подписи берутся из габарита модели.
-function catDims(items, labels) {
+// Размерные линии вокруг модели: «В» по левому переднему ребру, «Ш» по низу, «Г» по верхнему правому ребру.
+// Если есть и верхние, и нижние модули — глубина подписана у каждого яруса отдельно.
+// labels — размеры из параметров (корпус без выступа фасадов); без них подписи по габариту модели.
+function catDims(items, labels, ord) {
   const c = items.filter(b => b.partId); if (!c.length) return [];
-  const x0 = Math.min(...c.map(b => b.x)), x1 = Math.max(...c.map(b => b.x + b.dx)), y0 = Math.min(...c.map(b => b.y)), y1 = Math.max(...c.map(b => b.y + b.dy));
-  const z0 = Math.min(...c.map(b => b.z)), z1 = Math.max(...c.map(b => b.z + b.dz)), off = Math.max(x1 - x0, y1 - y0, z1 - z0) * 0.07;
-  const L = labels || { w: x1 - x0, h: y1 - y0, d: z1 - z0 };
-  // Глубина — по верхнему правому ребру, чтобы подпись не сталкивалась с шириной внизу.
-  const dims = [{ a: [x0, y0, z1 + off * 1.4], b: [x1, y0, z1 + off * 1.4], label: L.w }, { a: [x0 - off * 1.6, y0, z1], b: [x0 - off * 1.6, y1, z1], label: L.h }, { a: [x1 + off, y1, z0], b: [x1 + off, y1, z1], label: L.d }];
-  dims.font = '700 21px Inter, system-ui, sans-serif'; return dims;
+  const ext = arr => ({ x0: Math.min(...arr.map(b => b.x)), x1: Math.max(...arr.map(b => b.x + b.dx)), y0: Math.min(...arr.map(b => b.y)), y1: Math.max(...arr.map(b => b.y + b.dy)), z0: Math.min(...arr.map(b => b.z)), z1: Math.max(...arr.map(b => b.z + b.dz)) });
+  const A = ext(c), off = Math.max(A.x1 - A.x0, A.y1 - A.y0, A.z1 - A.z0) * 0.07;
+  const L = labels || { w: A.x1 - A.x0, h: A.y1 - A.y0, d: A.z1 - A.z0 };
+  const dims = [{ a: [A.x0, A.y0, A.z1 + off * 1.4], b: [A.x1, A.y0, A.z1 + off * 1.4], label: L.w, pre: 'Ш ' }, { a: [A.x0 - off * 1.6, A.y0, A.z1], b: [A.x0 - off * 1.6, A.y1, A.z1], label: L.h, pre: 'В ' }];
+  const prods = (ord && ord.products) || [], kind = id => { const p = prods.find(x => x.id === id); return p ? Core.kindOf(p) : ''; };
+  const up = c.filter(b => kind(b.productId) === 'wallCabinet'), base = c.filter(b => kind(b.productId) === 'baseCabinet');
+  // Нижний ярус — по тумбам (пенал в конце ряда не тянет подпись глубины вверх к верхним).
+  const low = base.length ? base : c.filter(b => kind(b.productId) !== 'wallCabinet');
+  const depthOf = (arr, isUp) => { const ds = prods.filter(p => isUp ? Core.kindOf(p) === 'wallCabinet' : Core.kindOf(p) === (base.length ? 'baseCabinet' : Core.kindOf(p)) && Core.kindOf(p) !== 'wallCabinet').map(p => +((p.source === 'template' ? p.params : p.fromParams) || {}).depth || 0); const m = Math.max(0, ...ds); return m || ext(arr).z1 - ext(arr).z0; };
+  const dep = (E, label) => dims.push({ a: [E.x1 + off, E.y1, E.z0], b: [E.x1 + off, E.y1, E.z1], label, pre: 'Г ' });
+  if (up.length && low.length) { dep(ext(up), depthOf(up, true)); dep(ext(low), depthOf(low, false)); }
+  else dep(A, L.d);
+  dims.font = '700 20px Inter, system-ui, sans-serif'; return dims;
 }
 function thumbOf(key, ord, labels) {
   if (thumbCache.has(key)) return thumbCache.get(key);
@@ -1569,12 +1576,19 @@ const setDims = ord => { const it = Core.scene(ord, { noRoom: true }).items.filt
   const dp = Math.max(0, ...ord.products.map(p => +((p.source === 'template' ? p.params : p.fromParams) || {}).depth || 0));
   return { w: ext('x', 'dx'), h: ext('y', 'dy'), d: dp || ext('z', 'dz') }; };
 const dimTxt = L => `${Math.round(L.h)} × ${Math.round(L.w)} × ${Math.round(L.d)}`;
+// Типовые размеры пресета под эту стену: тумбы и верхние — высота и глубина из окна «Стена»,
+// пенал — на глубину тумб и в рост до верха верхних модулей (как в типовой кухне).
+function presetParams(o, i) {
+  const [, k, pr, tag] = PRESETS[i], L = Core.layoutOf(o), q = { ...pr };
+  if (k === 'wallCabinet') Object.assign(q, { height: +L.upperHeight, depth: +L.upperDepth });
+  if (k === 'baseCabinet') Object.assign(q, { height: +L.baseHeight, depth: +L.baseDepth });
+  if (tag === 'tall') { const top = Core.upperY(o) + +L.upperHeight; if (top > 1500 && top <= +L.wallHeight) q.height = Math.round(top); q.depth = +L.baseDepth || q.depth; }
+  return q;
+}
 function presetOrder(o, i) {
-  const [t, k, pr] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
-  Object.assign(p.params, pr); p.name = t;
-  if (k === 'wallCabinet') Object.assign(p.params, { height: L.upperHeight, depth: L.upperDepth });
-  if (k === 'baseCabinet') Object.assign(p.params, { height: L.baseHeight, depth: L.baseDepth });
-  return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet', wallLength: pr.width }, products: [p] };
+  const [t, k] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
+  Object.assign(p.params, presetParams(o, i)); p.name = t;
+  return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet', wallLength: +p.params.width }, products: [p] };
 }
 const libImg = (url, alt) => url ? `<img src="${url}" alt="${E(alt)}">` : `<span class="noimg">${ic('scene')}</span>`;
 function vAdd(o) {
@@ -2395,7 +2409,7 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
     const A = tf(...d.a), B = tf(...d.b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), nx = -Math.sin(ang) * 6, ny = Math.cos(ang) * 6;
     g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]);
     [A, B].forEach(P => { g.moveTo(P[0] - nx, P[1] - ny); g.lineTo(P[0] + nx, P[1] + ny); }); g.stroke();
-    const t = Math.round(d.label).toLocaleString('ru-RU'), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(t).width + 12;
+    const t = (d.pre || '') + Math.round(d.label).toLocaleString('ru-RU'), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(t).width + 12;
     g.fillStyle = 'rgba(255,250,243,.92)'; g.fillRect(mx - tw / 2, my - fh / 2, tw, fh); g.fillStyle = '#5a3d22'; g.fillText(t, mx, my);
   }
   faces.tf = tf;
