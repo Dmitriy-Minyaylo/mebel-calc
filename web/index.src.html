@@ -365,6 +365,12 @@ main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px 
 .pth img{width:100%;height:100%;object-fit:cover}.pth .pn{position:absolute;left:0;right:0;bottom:0;background:rgba(30,20,10,.6);color:#fff;font-size:12px;padding:2px 6px}
 .pth .nop{font-size:12px;color:var(--mute);padding:6px;text-align:center}
 .padd{flex-direction:column;gap:4px;color:var(--acc);font-size:13px;border-style:dashed}.padd svg{width:28px;height:28px}
+.fine .fh,.fine .fr{display:grid;grid-template-columns:minmax(0,1fr) 64px 112px 56px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.fine .fh{font-size:12px;color:var(--mute)}
+.fine .fh>:nth-child(2),.fine .fr>:nth-child(2),.fine .fh>:nth-child(4),.fine .fr>b{text-align:right}.fine .fr>b{font-weight:600;color:var(--mute)}.fine .fr>b.df{color:var(--warn)}
+.fine .fin{display:flex;gap:4px}.fine .fin input{flex:1;min-width:0;width:0;min-height:40px}.fine .fin button{flex:none;width:36px;min-height:40px;padding:0;border-radius:12px;font-size:17px}
+.fine.was>div{grid-template-columns:minmax(0,1fr) 64px 64px 56px}.fine.was>div>:nth-child(3){text-align:right}
+.fxs{display:grid;gap:6px;margin-top:10px}.fxs>div{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#7a5a12}.fxs .bad{color:var(--warn)}.fxs .ok{color:var(--ok)}.fxs svg{width:18px;height:18px;flex:none;margin-top:1px}
+.chk.l-fine{border-left-color:#6a7fae}
 .ptrow{align-items:flex-end}.pdot{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;margin-bottom:5px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .cdot{display:inline-block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.7);margin-right:5px;vertical-align:-1px;font-style:normal}
 .meas{position:fixed;inset:0;z-index:60;background:#1f1a15;display:flex;flex-direction:column;color:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -859,6 +865,9 @@ const actions = {
   drillProf: id => { const o = cur(), pf = drillProfiles().find(x => x.id === id); if (!o || !pf) return; o.drillId = id; o.drill = JSON.parse(JSON.stringify(pf)); touch(o); render(); toast('Присадка и фурнитура пересчитаны: ' + pf.name); },
   drill: () => { showDrill = !showDrill; if (showDrill && (curView === 'plan' || curView === 'mod')) { curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; } render(); if (showDrill) toast(selProd ? 'Отверстия выбранного модуля' : 'Отверстия всех модулей'); },
   undo: () => undo(), redo: () => redo(),
+  fineOn: () => { const o = cur(); Core.fineStart(o); touch(o); render(); toast('Черновые размеры сохранены. Впишите чистовые'); },
+  fineTake: () => { const o = cur(), bad = Core.fineEffects(o).filter(x => x.bad).length; if (Core.fineRows(o).some(q => q.now == null)) return; Core.fineApply(o); touch(o); render(); toast(bad ? 'Размеры в заказе. Поправьте мебель: что мешает, видно в «Проверке»' : 'Чистовые размеры в заказе'); },
+  fineOff: () => { const o = cur(), done = o.survey.fine.done; ask(done ? 'Начать чистовой замер заново? Нынешние размеры станут черновыми.' : 'Отменить чистовой замер? Вписанные размеры пропадут, заказ не изменится.', done ? 'Начать' : 'Отменить замер', () => { if (done) Core.fineStart(o); else delete o.survey.fine; touch(o); render(); }); },
   room: id => { const o = cur(); if (!goRoom(o, id)) return; if (panel === 'mod') panel = 'list'; render(); },
   roomAdd: () => roomDlg('add'),
   roomNew: name => {
@@ -908,7 +917,7 @@ const actions = {
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
       const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
-      o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey; (o.rooms || []).forEach(q => { delete q.survey; });
+      o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey; if (o.layout) o.layout.points = []; (o.rooms || []).forEach(q => { delete q.survey; if (q.layout) q.layout.points = []; });
       Core.allProducts(o).forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
     }
@@ -1165,6 +1174,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const [a, ...args] = b.dataset.a.split(':');
+  if (a === 'fineSame') { const i = b.parentNode.querySelector('input'), o = cur(), q = Core.fineRows(o).find(r => r.key === b.dataset.k); if (q) { i.value = q.was; i.dispatchEvent(new Event('input', { bubbles: true })); } return; }
   if (actions[a]) actions[a](...args.map(x => /^\d+$/.test(x) ? +x : x));
 });
 // Ручной ввод: кромка выбирается одним списком и отмечается по сторонам.
@@ -1281,15 +1291,18 @@ function kitchenCard(o, e) {
 }
 // ---------- проверка перед распилом ----------
 // Замечания заказа; принятые мастером хранятся текстом: изменится размер — замечание появится снова.
-function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).map(q => ({ ...q, ok: (q.level === 'warn' || q.level === 'use') && ok.has(q.text) })); }
+function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).map(q => ({ ...q, ok: ['warn', 'use', 'fine'].includes(q.level) && ok.has(q.text) })); }
+// Чистовой замер не снят: в счёт замечаний не входит, но перед файлами на распил о нём спросим.
+const needFine = (o, e) => checkList(o, e).find(q => q.level === 'fine' && !q.ok);
 const openIssues = (o, e) => checkList(o, e).filter(q => !q.ok && (q.level === 'stop' || q.level === 'warn'));
 const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d >= 2 && d <= 4 && (h < 10 || h >= 20) ? b : c; };
 const nIssues = n => `${n} ${plural(n, 'замечание', 'замечания', 'замечаний')}`;
-const CHECKS = [['stop', 'Распил выйдет неверным', 'Исправьте до отправки файла'], ['warn', 'Проверьте', 'Если так и задумано, нажмите «Так и надо»'], ['use', 'Открываются по очереди', 'В углу так бывает почти всегда. На распил не влияет'], ['price', 'Цена', 'На распил не влияет, но итог занижен'], ['note', 'Вырезы под выводы', 'Они есть в PDF для производства, в файл Viyar не входят']];
+const CHECKS = [['fine', 'Замер', 'Размеры черновые. Перед распилом снимите чистовые'], ['stop', 'Распил выйдет неверным', 'Исправьте до отправки файла'], ['warn', 'Проверьте', 'Если так и задумано, нажмите «Так и надо»'], ['use', 'Открываются по очереди', 'В углу так бывает почти всегда. На распил не влияет'], ['price', 'Цена', 'На распил не влияет, но итог занижен'], ['note', 'Вырезы под выводы', 'Они есть в PDF для производства, в файл Viyar не входят']];
 function vCheck(o) {
   const L = checkList(o, est), open = L.filter(q => !q.ok && (q.level === 'stop' || q.level === 'warn')).length, done = L.filter(q => q.ok);
-  const row = q => `<div class="chk l-${q.level}"><button class="go" data-a="checkGo:${L.indexOf(q)}"><span>${E(q.text)}</span><i>${q.level === 'note' || q.level === 'use' ? 'Открыть' : 'Исправить'} →</i></button>${q.level === 'warn' || q.level === 'use' ? `<button class="okb" data-a="checkOk:${L.indexOf(q)}">${q.ok ? 'Вернуть' : 'Так и надо'}</button>` : ''}</div>`;
-  return `<div class="chksum ${open ? '' : 'fine'}" role="status">${ic(open ? 'warnI' : 'ok')}<div><b>${open ? nIssues(open) + ' до распила' : 'Можно отправлять в распил'}</b>${open ? '' : '<span class="mute">Проверены материалы и размер листа, размеры деталей, двери и петли, полки, ящики, кромка, расстановка по стенам и выводы.</span>'}</div></div>
+  const row = q => `<div class="chk l-${q.level}"><button class="go" data-a="checkGo:${L.indexOf(q)}"><span>${E(q.text)}</span><i>${['note', 'use', 'fine'].includes(q.level) ? 'Открыть' : 'Исправить'} →</i></button>${['warn', 'use', 'fine'].includes(q.level) ? `<button class="okb" data-a="checkOk:${L.indexOf(q)}">${q.ok ? 'Вернуть' : q.level === 'fine' ? 'Не нужен' : 'Так и надо'}</button>` : ''}</div>`;
+  const fine = !open && L.some(q => q.level === 'fine' && !q.ok);
+  return `<div class="chksum ${open || fine ? '' : 'fine'}" role="status">${ic(open || fine ? 'warnI' : 'ok')}<div><b>${open ? nIssues(open) + ' до распила' : fine ? 'Остался чистовой замер' : 'Можно отправлять в распил'}</b>${open ? '' : '<span class="mute">Проверены материалы и размер листа, размеры деталей, двери и петли, полки, ящики, кромка, расстановка по стенам и выводы.</span>'}</div></div>
     ${CHECKS.map(([k, t, d]) => { const r = L.filter(q => q.level === k && !q.ok); return r.length ? `<h3>${t}: ${r.length}</h3><p class="mute" style="margin:0 0 6px">${d}</p>${r.map(row).join('')}` : ''; }).join('')}
     ${done.length ? `<details class="chkok"><summary>Принято вами: ${done.length}</summary>${done.map(row).join('')}</details>` : ''}
     ${filled(o) ? `<div class="bar"><button class="${open ? '' : 'pri'}" data-a="tab:docs">К файлам Viyar и PDF</button></div>` : ''}`;
@@ -1334,8 +1347,9 @@ function buyBlocks(o, e) {
 // Перед файлами на распил: если замечания не разобраны, сначала показываем их.
 function beforeCut(fn) {
   const o = cur(), n = openIssues(o, Core.estimate(o)), stop = n.filter(q => q.level === 'stop').length;
-  if (!n.length || !filled(o)) return fn();
-  ask(`До распила осталось ${nIssues(n.length)}${stop ? `, с ошибкой в распиле: ${stop}` : ''}. Первое: ${n[0].text}.`, 'Посмотреть', () => { tab = 'check'; lastSide = 'l'; if (narrow()) panel = null; render(); }, ['Всё равно скачать', fn]);
+  const fine = needFine(o, Core.estimate(o)), next = !fine || !filled(o) ? fn : () => ask(`${fine.text}. Если резать по черновым размерам, мебель может не встать.`, 'Открыть замер', () => { goRoom(o, fine.go.roomId); panel = 'survey'; lastSide = 'r'; if (narrow()) tab = 'project'; render(); }, ['Всё равно скачать', fn]);
+  if (!n.length || !filled(o)) return next();
+  ask(`До распила осталось ${nIssues(n.length)}${stop ? `, с ошибкой в распиле: ${stop}` : ''}. Первое: ${n[0].text}.`, 'Посмотреть', () => { tab = 'check'; lastSide = 'l'; if (narrow()) panel = null; render(); }, ['Всё равно скачать', next]);
 }
 function sumChip() { const g = est ? priceGaps(est).length : 0, c = $('.sumchip'); if (c) { c.classList.toggle('warnc', !!g); c.setAttribute('aria-label', g ? `Итог занижен: нет цены у ${g} позиций. Открыть смету` : 'Итого, открыть смету'); } const w = $('#pwarn'); if (w) { w.classList.toggle('hide', !g); const n = w.querySelector('b'); if (n) n.textContent = g; } }
 function updateSum() { const o = cur(); if (!o) return; est = Core.estimate(o); const s = $('#sum'); if (s) s.textContent = rub(est.total); sumChip(); refreshCheck(o); }
@@ -1792,7 +1806,7 @@ function presetIcon(kind, pr) {
 // ---------- экран «Проект»: визуализация + боковая панель ----------
 // Слева — организационное (клиент, цены, раскрой, смета, КП), справа — построение и всё про модули.
 const LPOPS = [['client', 'Клиент', 'Клиент и сроки'], ['materials', 'Цены', 'Материалы и цены'], ['cut', 'Раскрой', 'Раскрой листов'], ['est', 'Смета', 'Смета и цена'], ['buy', 'Закупка', 'Список закупки'], ['check', 'Проверка', 'Проверка перед распилом'], ['docs', 'КП', 'КП, PDF и Базис']];
-const RPOPS = [['survey', 'Замер', 'Замер по фото'], ['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
+const RPOPS = [['survey', 'Замер', 'Замер'], ['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
 const narrow = () => innerWidth < 760;
 const planOrder = o => o.layout.corner ? Core.wallOrder(o, planWall) : o;
 const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}" data-k="${k}" aria-pressed="${on}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.scene}</svg>${t}</button>`;
@@ -2994,6 +3008,33 @@ function addPoint(o, kind, extra = {}) {
   if (kind === 'boiler' || kind === 'pipe' || kind === 'other') { p.w = K.w; p.h = kind === 'pipe' ? +o.layout.wallHeight || K.h : K.h; }
   pts(o).push(p); return p;
 }
+// Черновой и чистовой замер: размеры парами и что из-за разницы изменится.
+const mmDiff = d => d == null ? '' : d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))}` : '0';
+const priceNote = (was, now) => { const d = Math.round(now - was); return d ? `<b>${rub(was)} → ${rub(now)}</b> (${d > 0 ? '+' : '−'}${rub(Math.abs(d))})` : `<b>${rub(now)}</b>, не изменилась`; };
+function fineBody(o) {
+  const f = o.survey.fine, rows = Core.fineRows(o), left = rows.filter(q => q.now == null).length, view = Core.roomView(o), t = view.room ? `Цена комнаты «${E(view.room.name)}» без монтажа` : 'Цена заказа';
+  if (f.done) return `<p class="mute" style="margin:8px 0 0">${t}: ${priceNote(f.price, Core.roomPrice(view))}. Сравнение с черновым замером.</p>`;
+  const ch = rows.filter(q => q.diff), fx = ch.length ? Core.fineEffects(o) : [], next = Core.roomPrice(Core.fineOrder(view));
+  return `${ch.length ? `<div class="fxs">${fx.length ? fx.map(x => `<div class="${x.bad ? 'bad' : ''}">${ic('warnI')}<span>${E(x.text)}</span></div>`).join('') : o.products.length ? `<div class="ok">${ic('ok')}<span>Мебель встаёт и по новым размерам</span></div>` : ''}</div>
+    <p style="margin:8px 0 0">${t}: ${priceNote(f.price, next)}${fx.some(x => x.bad) ? '. Точная цена будет, когда поправите мебель под новые размеры' : ''}</p>` : ''}
+    <p class="mute" style="margin:8px 0 0">${left ? `Осталось измерить: ${left}. Кнопка «=» значит, что размер совпал.` : 'Все размеры есть. Нажмите кнопку, и они попадут в заказ.'}</p>`;
+}
+function fineCard(o) {
+  const f = (o.survey || {}).fine;
+  if (!f) return `<h3>Чистовой замер</h3><p class="mute" style="margin:0 0 8px">Когда ремонт закончен, снимите размеры ещё раз. Приложение покажет, что изменилось, встанет ли мебель и как это повлияло на цену.</p><div class="bar" style="margin-top:0"><button data-a="fineOn">Начать чистовой замер</button></div>`;
+  const rows = Core.fineRows(o), left = rows.filter(q => q.now == null).length;
+  return `<h3>${f.done ? `Чистовой замер снят ${fdate(f.done)}` : 'Чистовой замер'}</h3>
+    <div class="fine${f.done ? ' was' : ''}"><div class="fh"><span>Размер, мм</span><span>Черновой</span><span>Чистовой</span><span>Разница</span></div>
+    ${rows.map(q => `<div class="fr"><span>${E(q.name)}</span><span>${num(q.was)}</span>${f.done ? `<span>${num(q.now)}</span>` : `<span class="fin"><input id="f-fine-${E(q.key)}" data-fine="${E(q.key)}" inputmode="decimal" value="${q.now ?? ''}" aria-label="${E(q.name)}, чистовой"><button data-a="fineSame" data-k="${E(q.key)}" aria-label="${E(q.name)}: совпал" title="Совпал">=</button></span>`}<b data-fd="${E(q.key)}" class="${q.diff ? 'df' : ''}">${mmDiff(q.diff)}</b></div>`).join('')}</div>
+    <div id="fineb">${fineBody(o)}</div>
+    <div class="bar">${f.done ? '' : `<button class="pri" id="finego" data-a="fineTake" ${left ? 'disabled' : ''}>Взять чистовые в заказ</button>`}<button class="ghost" data-a="fineOff">${f.done ? 'Снять заново' : 'Отменить чистовой'}</button></div>`;
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-fine]'), o = cur(); if (!el || !o || !(o.survey || {}).fine) return;
+  const x = parseFloat(String(el.value).replace(',', '.').replace(/\s/g, '')), k = el.dataset.fine, f = o.survey.fine; if (x > 0) f.v[k] = x; else delete f.v[k]; touch(o);
+  const rows = Core.fineRows(o), q = rows.find(r => r.key === k), d = [...document.querySelectorAll('[data-fd]')].find(b => b.dataset.fd === k); if (d) { d.textContent = mmDiff(q.diff); d.className = q.diff ? 'df' : ''; }
+  $('#fineb').innerHTML = fineBody(o); $('#finego').disabled = rows.some(r => r.now == null);
+});
 function vSurvey(o) {
   const ph = photosOf(o), L = o.layout, q = 'layout.';
   if (ph.some(p => !photoUrl.has(p.id))) setTimeout(() => photosLoad(o), 0);
@@ -3003,7 +3044,8 @@ function vSurvey(o) {
     <div class="phgrid">${ph.map((p, i) => { const u = photoUrl.get(p.id); const n = p.marks.filter(m => m.t === 'a').length;
       return `<button class="pth" data-a="photo:${E(p.id)}" aria-label="Фото ${i + 1}, размеров ${n}">${u ? `<img src="${u}" alt="">` : `<span class="nop">${photoUrl.has(p.id) ? 'фото на другом устройстве' : '…'}</span>`}<span class="pn">${i + 1} · ${n} разм.</span></button>`; }).join('')}
       <label class="pth padd">${ic('cam')}<span>Фото стены</span><input type="file" accept="image/*" multiple class="hide" data-photo="1"></label></div>
-    <h3>Стена</h3>
+    ${fineCard(o)}
+    <h3>${(o.survey || {}).fine ? 'Стена в заказе' : 'Стена'}</h3>
     <div class="grid">${stp(q + 'wallLength', L.corner ? 'Стена 1, мм' : 'Длина, мм', o, 10)}${stp(q + 'wallHeight', 'Потолок, мм', o, 10)}${L.corner ? stp(q + 'wall2Length', 'Стена 2, мм', o, 10) : ''}</div>
     <h3>Точки на стене <span class="mute" style="font-weight:400;font-size:12px">центр: X от левого угла, Y от пола</span></h3>
     ${pts(o).map((p, i) => { const P = Core.pointOf(p), big = p.kind === 'boiler' || p.kind === 'pipe' || p.kind === 'other'; const b = `layout.points.${i}.`;
@@ -3054,6 +3096,8 @@ const LINKS = o => [['', '—'], ['layout.wallLength', o.layout.corner ? 'Дли
   ...pts(o).flatMap(p => [[`pt:${p.id}:x`, `${ptLabel(o, p)}: X от угла`], [`pt:${p.id}:y`, `${ptLabel(o, p)}: Y от пола`]])];
 function applyLink(o, m) {
   if (!m.to || !(+m.v > 0)) return;
+  // Идёт чистовой замер: размер с фото попадает в его таблицу, заказ пока не меняется.
+  const f = (o.survey || {}).fine, key = m.to.replace('layout.', ''); if (f && !f.done && key in f.rough) { f.v[key] = +m.v; return; }
   const pm = /^pt:([^:]+):([xy])$/.exec(m.to);
   if (pm) { const p = pts(o).find(x => x.id === pm[1]); if (p) p[pm[2]] = +m.v; }
   else if (m.to.startsWith('layout.')) setP(o, m.to, +m.v);
@@ -3283,6 +3327,9 @@ function surveyBlocks(o, hits, no, room) {
   if (hits.length) out.push(`<h2>${room}Вырезы под выводы</h2><table style="font-size:12px"><thead><tr><th>Модуль</th><th>Деталь</th><th>Что</th><th class="n">Вырез, мм</th><th class="n">Центр от левого края</th><th class="n">от нижнего края</th></tr></thead><tbody>
     ${hits.map(h => `<tr><td>${no[h.productId]}. ${E(h.product)}</td><td>${E(h.part)}</td><td>${(o.layout.points || []).findIndex(p => p.id === h.pointId) + 1}. ${E(h.point.kindName)}</td><td class="n">${h.cw}×${h.ch}</td><td class="n">${h.cx}</td><td class="n">${h.cy}</td></tr>`).join('')}</tbody></table>
     <p style="color:#555;font-size:12px;margin:4px 0">Размеры выреза с запасом 10 мм на сторону. Центр — от левого и нижнего края детали, вид спереди.</p>`);
+  const f = (o.survey || {}).fine;
+  if (f && f.done) out.push(`<h2>${room}Замер: черновой и чистовой</h2><table style="font-size:12px"><thead><tr><th>Размер, мм</th><th class="n">Черновой</th><th class="n">Чистовой</th><th class="n">Разница</th></tr></thead><tbody>${Core.fineRows(o).map(q => `<tr><td>${E(q.name)}</td><td class="n">${num(q.was)}</td><td class="n"><b>${num(q.now)}</b></td><td class="n">${mmDiff(q.diff)}</td></tr>`).join('')}</tbody></table>`);
+  else if (o.products.length) out.push(`<p style="color:#b4412f"><b>${room}Чистовой замер не снят.</b> Размеры стен черновые.</p>`);
   if (P.length) out.push(`<h2>${room}Точки на стене (замер)</h2><table style="font-size:12px"><thead><tr><th>№</th><th>Что</th>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">X центра от левого угла</th><th class="n">Y центра от пола</th><th class="n">Размер</th></tr></thead><tbody>
     ${P.map((p, i) => { const q = Core.pointOf(p); return `<tr><td>${i + 1}</td><td>${E(q.kindName)}</td>${o.layout.corner ? `<td>${+p.wall || 1}</td>` : ''}<td class="n">${p.x === '' ? '—' : num(q.x)}</td><td class="n">${p.y === '' ? '—' : num(q.y)}</td><td class="n">${num(q.w)}×${num(q.h)}</td></tr>`; }).join('')}</tbody></table>`);
   photosOf(o).forEach((ph, i) => { const w = ph.h > ph.w ? Math.round(560 * ph.w / ph.h) : 694; out.push(`<h2>${room}Фото замера ${i + 1}</h2>${photoBlock(o, ph, Math.min(694, w))}`); });
@@ -3305,7 +3352,7 @@ function vViyar(o) {
 // Путь заказа от замера до монтажа: где мы и что дальше.
 function pathStrip(o) {
   const rs = Core.roomsOf(o), ph = rs.reduce((a, r) => a + photosOf(r).length, 0), P = rs.reduce((a, r) => a + (r.layout.points || []).length, 0), n = Core.allProducts(o).length, w = openIssues(o, est).length, s = Core.scheduleOf(o);
-  const st = [['survey', 'Замер', ph || P, ph ? `фото ${ph}, точек ${P}` : P ? `точек ${P}` : 'фото и выводы', 'panel:survey'],
+  const st = [['survey', 'Замер', ph || P || rs.some(r => ((r.survey || {}).fine || {}).done), filled(o) && !Core.fineMissing(o).length ? 'чистовой снят' : ph ? `фото ${ph}, точек ${P}` : P ? `точек ${P}` : 'фото и выводы', 'panel:survey'],
     ['proj', 'Проект', n && !w, n ? `модулей ${n}${w ? `, замечаний ${w}` : ''}` : 'мебель на стене', w ? 'tab:check' : n ? 'panel:list' : 'panel:add'],
     ['kp', 'КП', !!s.done.prepay, s.done.prepay ? 'предоплата есть' : 'цена клиенту', 'pdfClient'],
     ['prod', 'Цех', false, 'PDF и этикетки', 'pdfProd'],
