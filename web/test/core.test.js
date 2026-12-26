@@ -204,7 +204,7 @@ test('конструктор: стойка делит полки, штанга, 
   assert.strictEqual(part.length, 2200 - 16 - 70 - 16);
   const sh = b.parts.filter(x => x.role === 'shelf');
   // левая секция 16..592 = 576-2, правая 608..1184 = 576-2
-  assert.deepStrictEqual(sh.map(x => [x.name, x.length, x.quantity]).sort((a, b) => a[0].localeCompare(b[0])), [['Полка', 574, 2], ['Полка стационарная', 574, 1]]);
+  assert.deepStrictEqual(sh.map(x => [x.name, x.length, x.quantity]).sort((a, b) => a[0].localeCompare(b[0])), [['Полка', 574, 2], ['Полка стационарная', 576, 1]]);
   assert.ok(b.hardware.some(h => h.kind === 'rod' && h.quantity === 0.57));
   assert.ok(b.hardware.some(h => h.kind === 'slidingSet' && h.quantity === 2));
   assert.ok(!b.hardware.some(h => h.kind === 'hinge' || h.kind === 'handle'));

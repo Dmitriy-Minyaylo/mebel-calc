@@ -387,6 +387,8 @@ main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px 
 
 .rail button{position:relative}.rail button em{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c8402c;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
 .stchk{border:0;background:none;padding:0 0 0 4px;min-height:0;color:var(--warn);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.prc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 32px}.prc dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0;align-items:baseline}.prc dt{color:var(--mute)}.prc dd{margin:0;text-align:right;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}.prc .chips{margin-bottom:10px}
+.fitr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:14px}.fitr small{display:block;font-size:12.5px;margin-top:2px}.fitr button{min-width:112px;min-height:40px}.fitr b{font-weight:500;min-width:112px;text-align:center}
 .chksum{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#fbe9e4;color:#8f2f20}.chksum.fine{background:#e6f2e6;color:#2f6b3f}.chksum+h3{margin-top:16px}.pb>.chk+h3{margin-top:18px}.chksum svg{width:26px;height:26px;flex:none}.chksum b{display:block;font-size:17px}.chksum .mute{display:block;font-size:13px;margin-top:2px}
 .chk{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;border:1px solid var(--line);border-left:5px solid #d99a3d;border-radius:12px;background:var(--zone);padding:4px}.chk.l-stop{border-left-color:#c8402c}.chk.l-use{border-left-color:#d8c06a}.chk.l-price{border-left-color:#b07a45}.chk.l-note{border-left-color:#9aa3ab}
 .chk .go{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font-size:14px;line-height:1.35;display:flex;flex-direction:column;gap:3px;font-weight:400}.chk .go i,.chkln i{font-style:normal;color:var(--acc);font-weight:600;font-size:13px}
@@ -772,7 +774,7 @@ document.addEventListener('click', e => { document.querySelectorAll('details.ome
 function getP(obj, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], obj); }
 function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], obj); t[last] = v; }
 // Поля цен: пустая или нулевая цена показывается красным полем с «!» (класс pr, срабатывает на пустое поле и при вводе).
-const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^(services|hardwareList)\.\d+\.price$/;
+const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^price\.(meter|factor)$|^(services|hardwareList)\.\d+\.price$/;
 const inp = (path, label, o, type = 'text', extra = '') => {
   const pr = PRICE.test(path), v0 = getP(o, path), v = pr && !+v0 ? '' : v0; if (pr) extra += ' class="pr" placeholder="!"';
   return `<label>${E(label)}<input id="f-${E(path)}" data-b="${E(path)}" ${type === 'number' ? 'type="text" inputmode="decimal" data-t="n"' : 'type="' + type + '"'} value="${E(v ?? '')}" ${extra}></label>`;
@@ -982,6 +984,13 @@ const actions = {
   },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
+  priceMode: k => { const o = cur(); o.price = { ...(o.price || {}), mode: k }; touch(o); render(); },
+  fit: (n, up) => {
+    const o = cur(), was = Core.estimate(o).total, f = Core.fitRow(o, +n, !!+up, fitGap(o)), why = 'Иначе двери провиснут, полки прогнутся или не встанет мойка.';
+    if (!f.list.length) return toast(`Подогнать нечем. ${f.row === f.fixed ? 'В этом ряду ширина у всех модулей закреплена' : why}`);
+    Core.fitApply(o, f); touch(o); render(); const d = Core.estimate(o).total - was;
+    toast(`${f.left > 0 ? `Осталось ещё ${num(f.left)} мм, добавьте модуль. ${why}` : f.left < 0 ? `Не хватает ещё ${num(-f.left)} мм, уберите модуль. ${why}` : 'Ряд подогнан.'} Изменено модулей: ${f.list.length}. ${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
+  },
   applyRow: kind => {
     const o = cur(), L = o.layout; let n = 0;
     o.products.forEach(p => { if (p.source !== 'template' || p.params.kind !== kind || Core.isFree(p)) return; n++;
@@ -1165,6 +1174,7 @@ const actions = {
   bazis: mode => { bzMode = mode; $('#bzf').click(); },
   photo: id => openPhoto(id),
   viyar: i => beforeCut(() => { const o = cur(), f = viyarFiles(o)[+i]; if (f) save(viyarName(o, f), new Blob([Core.cp1251(f.text)], { type: 'text/csv' })); }),
+  cnc: () => beforeCut(() => { const o = cur(); save(`CNC_${fname()}.zip`, new Blob([Core.zip(Cnc.files(o))], { type: 'application/zip' })); }),
   viyarAll: () => beforeCut(() => { const o = cur(), fs = viyarFiles(o); save(`Viyar_${fname()}.zip`, new Blob([Core.zip(fs.map(f => ({ name: viyarName(o, f), data: Core.cp1251(f.text) })))], { type: 'application/zip' })); }),
   ptAdd: k => { const o = cur(); addPoint(o, k); touch(o); render(); },
   ptDel: id => { const o = cur(); o.layout.points = pts(o).filter(p => p.id !== id); photosOf(o).forEach(ph => { ph.marks = ph.marks.filter(m => m.pointId !== id); }); touch(o); render(); },
@@ -1245,12 +1255,6 @@ async function copy(text) {
 
 // ---------- отрисовка ----------
 let est = null;
-// Погонные метры: длина нижнего ряда по всем стенам (как считают кухни и шкафы в цене за п. м).
-function runMeters(o) {
-  if (o.rooms) return Core.roomsOf(o).reduce((a, r) => a + runMeters(r), 0);
-  const walls = o.layout.corner ? [Core.wallOrder(o, 1), Core.wallOrder(o, 2)] : [o];
-  return walls.reduce((a, w) => { const sc = Core.scene(w, { noRoom: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
-}
 // Позиции без цены: итог по ним занижен.
 // Карточка «итог занижен»: пустые цены вводятся прямо здесь, затем их можно сохранить в справочник.
 function gapCard(o, e) {
@@ -1261,7 +1265,7 @@ function gapCard(o, e) {
   kinds.forEach(k => rows.push(inp(`hardwarePrices.${k}`, k === 'rod' ? HWS(k) : `${HWS(k)}, шт`, o, 'number')));
   e.kitchen.forEach(k => { if (!k.off && !k.unitPrice) rows.push(inp(`kitchenPrices.${k.key}`, `${k.name}, за ${k.unit === 'м' ? 'м' : 'шт'}`, o, 'number')); });
   const named = e.hardware.filter(h => !+h.unitPrice && (!h.kind || h.kind === 'other')).map(h => h.name);
-  return `<div class="card gapcard"><b>Итог занижен: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, итог пересчитается сразу.</p>
+  return `<div class="card gapcard"><b>${e.price.mode === 'meter' ? 'Заработок завышен' : 'Итог занижен'}: нет цены у ${priceGaps(e).length} позиций</b><p class="mute" style="margin:4px 0 8px">Впишите цены здесь, ${e.price.mode === 'meter' ? 'и станет видно, сколько остаётся вам' : 'итог пересчитается сразу'}.</p>
     <div class="crow">${rows.map(r => cw(140, r)).join('')}</div>${named.length ? `<div class="mute" style="margin-top:6px">Ещё без цены: ${E(named.join(', '))} (цена в «Модуль» → фурнитура)</div>` : ''}
     <div class="bar"><button class="pri" data-a="toCat">Сохранить эти цены в справочник</button><button data-a="fromCat">Взять из справочника</button></div></div>`;
 }
@@ -1270,7 +1274,8 @@ function priceGaps(e) {
     ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
 }
 // Всё, чего нет в цене: позиции без цены, детали без материала и детали больше листа.
-const missingInPrice = e => [...new Set([...priceGaps(e), ...e.cutting.missingMaterial.map(p => `${p.name} (нет материала)`), ...e.cutting.unplaced.map(p => `${p.name} (больше листа)`)])];
+// Цена за метр от этих позиций не зависит, поэтому в КП они не становятся «не входит в цену».
+const missingInPrice = e => [...new Set([...(e.price.mode === 'meter' ? [] : priceGaps(e)), ...e.cutting.missingMaterial.map(p => `${p.name} (нет материала)`), ...e.cutting.unplaced.map(p => `${p.name} (больше листа)`)])];
 const doorCount = (o, p) => p.source === 'template' ? (Core.isLift(p.params) ? 0 : p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => !d.lift && (d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || '')))).length;
 // Сторона петель каждой двери: касание меняет сторону, ручка в 3D, на чертеже и в КП переезжает следом.
 function hingeRow(o, p, i) {
@@ -1528,7 +1533,7 @@ function renderSettings() {
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
 const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник', hanger: 'Навес' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
-const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
+const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'], mfEnd: ['Минификс, канал в торце', '#86aee0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
 const DRILL_F = [
   ['Крепёж корпуса', [['jointEdge', 'Отступ от края'], ['jointStep', 'Шаг, не больше']]],
@@ -1571,7 +1576,7 @@ function drillDemo(pf) {
   const c = b.drill.counts, hw = [[c.confirmat, 'конфирмат'], [c.minifix, 'минификс'], [c.hinge, 'петли'], [c.shelfSupport, 'полкодерж.'], [c.leg, 'опоры']].filter(x => x[0]);
   return `<div class="card"><h3 style="margin:0 0 4px">Как это выглядит: тумба 600 × 720 × 560</h3><p class="mute" style="margin:0 0 6px">${hw.map(x => x[1] + ' ' + x[0]).join(' · ')}</p>
     <div class="demo2"><figure><figcaption>${E(sd.name)} ${num(sd.length)}×${num(sd.width)}</figcaption>${ss}</figure><figure><figcaption>${E(dd.name)} ${num(dd.length)}×${num(dd.width)}</figcaption>${ds}</figure></div>
-    <div class="legend">${Object.entries(HOLE).filter(([k]) => pf.joint === 'minifix' ? !/^conf/.test(k) : !/^(minifix|mfBolt)$/.test(k)).map(([, [t, c]]) => `<span><span class="hdot" style="background:${c}"></span>${t}</span>`).join('')}</div></div>`;
+    <div class="legend">${Object.entries(HOLE).filter(([k]) => pf.joint === 'minifix' ? !/^conf/.test(k) : !/^(minifix|mfBolt|mfEnd)$/.test(k)).map(([, [t, c]]) => `<span><span class="hdot" style="background:${c}"></span>${t}</span>`).join('')}</div></div>`;
 }
 function renderRules() {
   $('#dock').classList.add('hide');
@@ -1889,6 +1894,7 @@ function vRoom(o) {
     <div class="chips">${[300, 320, 340, 350].map(v => `<button aria-pressed="${+L.upperDepth === v}" data-a="udepth:${v}">${v}</button>`).join('')}</div>
     <div class="bar"><button class="ghost" data-a="applyRow:wallCabinet">Применить ко всем верхним</button></div>
     <div class="info" id="info">${roomInfo(o)}</div>
+    ${fitCard(o)}
     ${o.products.length ? '' : `<div class="bar"><button class="pri" data-a="panel:add">Дальше: добавить модули</button></div>`}
     <h3>Другая комната</h3><p class="mute" style="margin:0 0 8px">Квартира целиком в одном заказе: у каждой комнаты свои стены и мебель, итог общий.</p>
     <div class="bar" style="margin-top:0"><button data-a="roomAdd">${ic('plus')} Комната</button></div>`;
@@ -1906,7 +1912,25 @@ function roomInfo(o) {
     `<div style="display:flex;justify-content:space-between"><span>Низ верхних от пола</span><b>${num(uy)} мм</b></div>` +
     (top > +L.wallHeight ? `<div class="warn">Верхние выше потолка на ${num(top - L.wallHeight)} мм</div>` : `<div style="display:flex;justify-content:space-between"><span>До потолка над верхними</span><b>${num(L.wallHeight - top)} мм</b></div>`);
 }
-function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); }
+// Подгонка рядов под стену: строка на каждый ряд, где есть модули и осталось место или его не хватает.
+const fitGap = o => o.layout.fitGap == null || o.layout.fitGap === '' ? 5 : Math.max(0, +o.layout.fitGap || 0);
+const FIT_ROWS = o => (o.layout.corner ? [1, 2] : [0]).flatMap(n => [[n, 0], [n, 1]]);
+const fitName = (n, up) => (up ? 'Верхний ряд' : 'Нижний ряд') + (n ? `, стена ${n}` : '');
+function fitRows(o) {
+  const w = Core.wallFit(o), gap = fitGap(o);
+  return FIT_ROWS(o).map(([n, up]) => {
+    const free = (w.find(q => q.n === n) || {})[up ? 'upper' : 'floor']; if (free == null) return '';
+    const d = Math.round(free - gap), ok = Math.abs(d) < 1;
+    return `<div class="fitr"><span>${fitName(n, up)}<small class="${free < 0 ? 'warn' : 'mute'}">${free < 0 ? `не хватает ${num(-free)} мм` : `у стены ${num(free)} мм`}</small></span>${ok ? `<b class="mute">подогнан</b>` : `<button data-a="fit:${n}:${up}">${d > 0 ? 'Растянуть' : 'Сжать'}</button>`}</div>`;
+  }).join('');
+}
+function fitCard(o) {
+  if (!o.products.length) return '';
+  o.layout.fitGap ??= 5;
+  return `<h3>Подогнать под стену</h3><p class="mute" style="margin:0 0 4px">Ширина модулей меняется так, чтобы ряд занял всю стену. Техника и угловые модули остаются как есть, двери не станут шире ${Core.LIMITS.doorW} мм.</p>
+    <div id="fitb">${fitRows(o)}</div><div class="crow" style="margin-top:8px">${cw(150, inp('layout.fitGap', 'Зазор у стены, мм', o, 'number'))}</div>`;
+}
+function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); const f = $('#fitb'); if (f && o) f.innerHTML = fitRows(o); }
 // Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
 const thumbCache = new Map(); let thumbCv = null;
 // Снимок 3D в картинку: каталог (без комнаты) и КП клиенту (с полом и стенами).
@@ -2261,6 +2285,7 @@ function vProduct(o, p, i) {
       ${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
       ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', built.lift ? 'Фасадов вверх' : 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
       ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      <div class="full">${chk(`products.${i}.fixW`, 'Не менять ширину при подгонке под стену', o)}</div>
       ${doorTypeRow(pp, i, built)}
       ${drawerRows(o, p, i, built)}
       ${hingeRow(o, p, i)}
@@ -2435,7 +2460,7 @@ function vCut(o) {
 // Цена каждой комнаты: общий итог делится пропорционально расчёту комнат по отдельности (листы общие, поэтому точно поделить нельзя).
 function roomSplit(o, total) {
   const rs = Core.roomsOf(o).filter(r => r.products.length); if (!Core.manyRooms(o) || !rs.length) return [];
-  const w = rs.map(r => Math.max(1, Core.estimate({ ...r, laborCost: 0, services: (o.services || []).filter(v => v.unit !== 'order' && v.unit !== 'qty') }).total)), S = w.reduce((a, x) => a + x, 0); let left = total;
+  const w = rs.map(r => Math.max(1, Core.estimate({ ...r, price: null, laborCost: 0, services: (o.services || []).filter(v => v.unit !== 'order' && v.unit !== 'qty') }).total)), S = w.reduce((a, x) => a + x, 0); let left = total;
   return rs.map((r, i) => { const v = i === rs.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [r, v]; });
 }
 function roomTable(o, e) {
@@ -2447,6 +2472,16 @@ function roomTable(o, e) {
     <p class="mute">Листы и услуги общие, поэтому доли примерные, а итог точный.</p>`;
 }
 
+// Как считается цена и что остаётся мастеру. Две цифры: сколько остаётся после закупки и сколько после всех расходов.
+function priceCard(o, e) {
+  const p = e.price, mode = p.want, q = p.meters || Core.runMeters(o), left = e.total - e.buyCost, clean = e.markupAmount;
+  const hint = { markup: 'К себестоимости прибавляется процент.', meter: `Длина мебели ${num2(q)} м умножается на вашу цену. Входит всё, кроме монтажа.`, factor: 'Закупка (плиты, кромка, фурнитура, столешница) умножается на число. Входит всё, кроме монтажа.' }[mode];
+  const field = mode === 'markup' ? cw(120, inp('markupPercent', 'Наценка, %', o, 'number')) : mode === 'meter' ? cw(140, inp('price.meter', 'Цена метра, ' + sym(), o, 'number')) : cw(140, inp('price.factor', 'Умножить на', o, 'number'));
+  return `<div class="card prc"><div><h3 style="margin-top:0">Как считать цену</h3><div class="chips">${Object.entries(Core.PRICE_MODES).map(([k, t]) => `<button aria-pressed="${mode === k}" data-a="priceMode:${k}">${t}</button>`).join('')}</div>
+    <div class="crow">${field}</div><p class="${p.gap ? 'warn' : 'mute'}" style="margin:8px 0 0">${p.gap ? `Впишите число. Пока цена считается по наценке ${num(+o.markupPercent || 0)} %.` : hint}</p></div>
+    <div><h3 style="margin-top:0">Что остаётся вам</h3><dl><dt>После закупки</dt><dd>${rub(left)}</dd><dt>После всех расходов</dt><dd class="${clean < 0 ? 'warn' : ''}">${rub(clean)}</dd></dl>
+    <p class="${clean < 0 ? 'warn' : 'mute'}" style="margin:8px 0 0">${clean < 0 ? 'Цена ниже себестоимости.' : `Из каждых 100 ${sym()} клиента вам остаётся ${num(e.total > 0 ? clean / e.total * 100 : 0)}.`} Расходы: закупка, услуги и монтаж.</p></div></div>`;
+}
 function vEst(o) {
   const e = est;
   const rows = [
@@ -2457,8 +2492,9 @@ function vEst(o) {
     ...e.services.map(v => [v.name, `${num(v.quantity)} ${({ sheet: 'л.', cut_m: 'м реза', edge_m: 'м', part: 'дет.', module: 'мод.', order: '', qty: 'шт' })[v.unit]} × ${rub(v.unitPrice)}`, v.cost, !v.unitPrice])
   ];
   return `<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between">
-    <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div><div class="mute">себестоимость ${rub(e.costPrice)} · наценка ${rub(e.markupAmount)}</div>${(() => { const pm = runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num(pm)} п. м)</div>` : ''; })()}</div>
-    <div class="crow" style="flex:0 1 auto;margin:0">${cw(86, inp('laborCost', 'Монтаж, ' + sym(), o, 'number'))}${cw(74, inp('discountPercent', 'Скидка, %', o, 'number'))}${cw(80, inp('markupPercent', 'Наценка, %', o, 'number'))}</div></div>
+    <div><div class="mute">Цена для клиента</div><div class="big">${rub(e.total)}</div>${(() => { const pm = Core.runMeters(o); return pm > 0.2 ? `<div class="mute">за погонный метр: <b>${rub(e.total / pm)}</b> (${num2(pm)} п. м)</div>` : ''; })()}</div>
+    <div class="crow" style="flex:0 1 auto;margin:0">${cw(86, inp('laborCost', 'Монтаж, ' + sym(), o, 'number'))}${cw(74, inp('discountPercent', 'Скидка, %', o, 'number'))}</div></div>
+  ${priceCard(o, e)}
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const n = openIssues(o, e).length; return n ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>${nIssues(n)} до распила</span><i>Открыть проверку →</i></button>` : ''; })()}
   ${roomTable(o, e)}
@@ -2469,7 +2505,7 @@ function vEst(o) {
   ${e.laborCost ? `<tr><td>Монтаж и прочее</td><td></td><td class="n">${rub(e.laborCost)}</td></tr>` : ''}
   ${e.discountAmount ? `<tr><td>Скидка мебельщика ${num(e.discountPercent)} %</td><td class="mute">на плиты, кромку и фурнитуру</td><td class="n">−${rub(e.discountAmount)}</td></tr>` : ''}
   <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
-  <tr><td>Наценка ${num(+o.markupPercent || 0)} %</td><td></td><td class="n">${rub(e.markupAmount)}</td></tr>
+  <tr><td>${e.price.mode === 'markup' ? `Наценка ${num(+o.markupPercent || 0)} %` : 'Сверх себестоимости'}</td><td>${e.price.mode === 'meter' ? `${num2(e.price.meters)} м × ${rub(o.price.meter)}${e.laborCost ? ' и монтаж' : ''}, минус себестоимость` : e.price.mode === 'factor' ? `закупка × ${num2(+o.price.factor)}${e.laborCost ? ' и монтаж' : ''}, минус себестоимость` : ''}</td><td class="n">${rub(e.markupAmount)}</td></tr>
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
   ${o.bazis ? bazisCompare(o) : ''}
   <h2>Настройки раскроя</h2><div class="crow">${cw(76, inp('cutting.kerf', 'Пропил, мм', o, 'number'))}${cw(96, inp('cutting.trim', 'Обрезка, мм', o, 'number'))}${cw(96, inp('cutting.edgeAllowance', 'Запас кромки', o, 'number'))}</div>`;
@@ -3027,7 +3063,7 @@ function fineCard(o) {
     <div class="fine${f.done ? ' was' : ''}"><div class="fh"><span>Размер, мм</span><span>Черновой</span><span>Чистовой</span><span>Разница</span></div>
     ${rows.map(q => `<div class="fr"><span>${E(q.name)}</span><span>${num(q.was)}</span>${f.done ? `<span>${num(q.now)}</span>` : `<span class="fin"><input id="f-fine-${E(q.key)}" data-fine="${E(q.key)}" inputmode="decimal" value="${q.now ?? ''}" aria-label="${E(q.name)}, чистовой"><button data-a="fineSame" data-k="${E(q.key)}" aria-label="${E(q.name)}: совпал" title="Совпал">=</button></span>`}<b data-fd="${E(q.key)}" class="${q.diff ? 'df' : ''}">${mmDiff(q.diff)}</b></div>`).join('')}</div>
     <div id="fineb">${fineBody(o)}</div>
-    <div class="bar">${f.done ? '' : `<button class="pri" id="finego" data-a="fineTake" ${left ? 'disabled' : ''}>Взять чистовые в заказ</button>`}<button class="ghost" data-a="fineOff">${f.done ? 'Снять заново' : 'Отменить чистовой'}</button></div>`;
+    <div class="bar">${f.done ? '' : `<button class="pri" id="finego" data-a="fineTake" ${left ? 'disabled' : ''}>Взять чистовые в заказ</button>`}<button class="ghost" data-a="fineOff">${f.done ? 'Снять заново' : 'Отменить чистовой'}</button></div>${f.done && /data-a="fit:/.test(fitRows(o)) ? fitCard(o) : ''}`;
 }
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-fine]'), o = cur(); if (!el || !o || !(o.survey || {}).fine) return;
@@ -3348,6 +3384,16 @@ function vViyar(o) {
     <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`;
 }
 
+// Файлы для станка: пробная выгрузка, на настоящем станке ещё не проверена, и мастер должен это видеть.
+function vCnc(o) {
+  if (!filled(o)) return '';
+  const { list, rest } = Cnc.parts(o), holes = list.reduce((a, p) => a + p.holes.length * p.qty, 0), n = rest.reduce((a, p) => a + p.qty, 0);
+  return `<h2>Станок с ЧПУ, проба</h2><p class="mute">Архив: чертёж DXF на каждую деталь с контуром и отверстиями, список деталей и таблица отверстий. Слои названы так, как их ждёт woodWOP (станки HOMAG).</p>
+    <div class="bar"><button class="pri" data-a="cnc">Файлы для станка (ZIP)</button></div>
+    <p class="mute">Разных деталей ${list.length}, отверстий ${Math.round(holes)}.${n ? ` Без отверстий ${Math.round(n)} дет. ящиков и планок.` : ''} Отверстий под ручки и направляющие пока нет.</p>
+    <p class="warn">На настоящем станке ещё не проверено. Сначала сделайте одну боковину и одну дверь.</p>`;
+}
+
 // ---------- документы ----------
 // Путь заказа от замера до монтажа: где мы и что дальше.
 function pathStrip(o) {
@@ -3396,6 +3442,7 @@ function vDocs(o) {
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
   ${vViyar(o)}
+  ${vCnc(o)}
   <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
   <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
   <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
@@ -3481,7 +3528,7 @@ function labelBlocks(o, e) {
 function priceSplit(o, total) {
   const ps = Core.roomsOf(o).flatMap(r => r.products.filter(p => !Core.isFree(p) || (p.hardware || []).length).map(p => [r, p]));
   if (ps.length < 2) return [];
-  const w = ps.map(([r, p]) => { try { return Math.max(1, Core.estimate({ ...r, products: [p], laborCost: 0, layout: { ...r.layout, noTop: true } }).total); } catch { return 1; } });
+  const w = ps.map(([r, p]) => { try { return Math.max(1, Core.estimate({ ...r, price: null, products: [p], laborCost: 0, layout: { ...r.layout, noTop: true } }).total); } catch { return 1; } });
   const S = w.reduce((a, x) => a + x, 0); let left = total;
   return ps.map(([r, p], i) => { const v = i === ps.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v, r.room && Core.manyRooms(o) ? r.room.name : '']; });
 }
@@ -3673,13 +3720,13 @@ function clientBlocks(o, e) {
     });
   });
   // Столешница, фартук, мойка — отдельными строками; что у клиента или без цены, пишем прямо.
-  const mk = 1 + (+o.markupPercent || 0) / 100, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
+  const mk = e.price.goods, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], missingInPrice(e).map(n));
-  const items = e.total - Math.round(e.laborCost * mk) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
+  const items = e.total - Math.round(e.price.labor) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
   out.push(`<h2>${t('Стоимость', 'Вартість')}</h2><table><tbody>
     ${split.length > 1 ? split.map(([p, v, rn]) => `<tr><td>${rn ? E(n(rn)) + ': ' : ''}${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>${t('Изделия, материалы и фурнитура', 'Вироби, матеріали та фурнітура')}</td><td class="n">${rub(items)}</td></tr>`}
     ${kit.map(([k, v]) => `<tr><td>${E(n(k.name))}, ${num2(k.quantity)} ${k.unit}</td><td class="n">${rub(v)}</td></tr>`).join('')}
-    ${e.laborCost ? `<tr><td>${t('Работа, доставка, монтаж', 'Робота, доставка, монтаж')}</td><td class="n">${rub(e.laborCost * (1 + (+o.markupPercent || 0) / 100))}</td></tr>` : ''}
+    ${e.laborCost ? `<tr><td>${t('Работа, доставка, монтаж', 'Робота, доставка, монтаж')}</td><td class="n">${rub(e.price.labor)}</td></tr>` : ''}
     <tr><td><b>${t('Итого', 'Разом')}</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
     ${notIn.length ? `<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(notIn.join(', '))}.</p>` : ''}
     <p style="color:#555">${t('Предложение действительно', 'Пропозиція дійсна')} ${E(c.note || 14)} ${t('дней. Цвета на эскизе условные.', 'днів. Кольори на ескізі умовні.')}</p>`);

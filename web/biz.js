@@ -8,7 +8,7 @@ const Biz = (() => {
     const [body, facade, back] = o.materials, front = facade || body, t = C.thicknessOf(o, body.id, 16), e1 = (o.edgeBands[0] || {}).id || null, e2 = (o.edgeBands[1] || {}).id || e1;
     const parts = [], hw = [];
     const put = (kind, name, x, y, z, length, width, q = {}) => parts.push({ id: C.uid(), name, role: q.role || 'other', length: Math.round(length), width: Math.round(width), quantity: 1,
-      materialID: q.front ? front.id : q.role === 'back' && back ? back.id : body.id, edges: q.role === 'back' ? C.edges() : q.edge === 'all' ? C.allEdges(q.front ? e2 : e1) : C.edges(e1), pos: { o: kind, x: Math.round(x), y: Math.round(y), z: Math.round(z) } });
+      materialID: q.front ? front.id : q.role === 'back' && back ? back.id : body.id, edges: q.role === 'back' ? C.edges() : q.edge === 'all' ? C.allEdges(q.front ? e2 : e1) : kind === 'f' ? C.edges(e1) : C.edges(null, e1), pos: { o: kind, x: Math.round(x), y: Math.round(y), z: Math.round(z) } });
     const m = {
       t, tb: back ? C.thicknessOf(o, back.id, 3) : t, hw: (kind, quantity, name) => { if (quantity > 0) hw.push({ kind, name: name || C.HW[kind], quantity }); },
       v: (n, x, y, z, H, D, q) => put('v', n, x, y, z, H, D, q), h: (n, x, y, z, W, D, q) => put('h', n, x, y, z, W, D, q), f: (n, x, y, z, W, H, q) => put('f', n, x, y, z, H, W, q),

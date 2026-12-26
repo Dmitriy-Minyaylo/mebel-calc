@@ -93,6 +93,8 @@ const Core = (() => {
   const rulesOf = order => { const r = { ...DRILL, ...((order && order.drill) || {}) };
     for (const k of Object.keys(DRILL)) if (typeof DRILL[k] === 'number') r[k] = r[k] === '' || r[k] == null || !Number.isFinite(+r[k]) ? DRILL[k] : +r[k];
     return r; };
+  // Отступ петли от края. У низкой двери и узкого подъёмного фасада он меньше, иначе петли встают друг на друга или за край.
+  const hingeEdgeAt = (len, R) => (len < 2.5 * R.hingeEdge ? len / 4 : R.hingeEdge);
   const hingeCount = (h, R) => (h <= R.hinge2 ? 2 : h <= R.hinge3 ? 3 : h <= R.hinge4 ? 4 : 5);
   const AXD = { x: 'dx', y: 'dy', z: 'dz' };
   const thinAx = g => (g.dx <= g.dy && g.dx <= g.dz ? 'x' : g.dy <= g.dz ? 'y' : 'z');
@@ -130,7 +132,7 @@ const Core = (() => {
             push(B, 'mfBolt', R.mfBoltD, R.mfBoltDepth, p, a);
             const q = { ...p }; q[a] = endA + inward * R.mfDist;
             q[tA] = mid[tA] > tc ? ga[tA] + ga[AXD[tA]] : ga[tA];      // эксцентрик с внутренней стороны
-            push(A, 'minifix', R.mfD, R.mfDepth, q, tA); cnt.minifix++;
+            push(A, 'minifix', R.mfD, R.mfDepth, q, tA); push(A, 'mfEnd', R.mfBoltD, R.mfDist, p, a); cnt.minifix++; // канал штока в торце, до центра эксцентрика
           } else { push(B, 'confirmat', R.confD, gb[da], p, a); push(A, 'confEnd', R.confEndD, R.confDepth, p, a); cnt.confirmat++; }
         }
       }
@@ -153,7 +155,7 @@ const Core = (() => {
         const g = it.g, n = liftHinges(g.dx), top = g.y + g.dy;
         const V = boards.filter(v => thinAx(v.g) === 'y' && v.g.y > top - 40 && v.g.y < top + 40 && v.g.x < g.x + g.dx && v.g.x + v.g.dx > g.x).sort((p, q) => Math.abs(p.g.y - top) - Math.abs(q.g.y - top))[0];
         for (let j = 0; j < n; j++) {
-          const x = g.x + R.hingeEdge + (g.dx - 2 * R.hingeEdge) * j / (n - 1);
+          const e = hingeEdgeAt(g.dx, R), x = g.x + e + (g.dx - 2 * e) * j / (n - 1);
           push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x, y: top - R.hingeCupOffset, z: g.z }, 'z');
           if (V) for (const dx of [-16, 16]) push(V, 'plate', 5, 10, { x: x + dx, y: V.g.y, z: V.g.z + V.g.dz - R.hingePlate }, 'y');
           cnt.hinge++;
@@ -167,7 +169,7 @@ const Core = (() => {
         const ex = hl ? g.x : g.x + g.dx, cx = hl ? g.x + R.hingeCupOffset : g.x + g.dx - R.hingeCupOffset;
         const V = verts.filter(v => v.g.y <= g.y + g.dy && v.g.y + v.g.dy >= g.y).sort((p, q) => Math.abs((hl ? p.g.x + p.g.dx : p.g.x) - ex) - Math.abs((hl ? q.g.x + q.g.dx : q.g.x) - ex))[0];
         for (let j = 0; j < n; j++) {
-          const y = g.y + R.hingeEdge + (g.dy - 2 * R.hingeEdge) * (n === 1 ? 0.5 : j / (n - 1));
+          const e = hingeEdgeAt(g.dy, R), y = g.y + e + (g.dy - 2 * e) * (n === 1 ? 0.5 : j / (n - 1));
           push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x: cx, y, z: g.z }, 'z');
           if (V) for (const dy of [-16, 16]) push(V, 'plate', 5, 10, { x: hl ? V.g.x + V.g.dx : V.g.x, y: y + dy, z: V.g.z + V.g.dz - R.hingePlate }, 'x');
           cnt.hinge++;
@@ -236,7 +238,8 @@ const Core = (() => {
     const lift = !oven && !tall && isLift(p);
     const parts = [], hw = [];
     // Кромка корпуса: по умолчанию передний торец, по галочке — все стороны.
-    const be = () => p.bodyEdgeAll ? allEdges(e) : edges(e);
+    // Длина и глубина детали идут от заднего левого угла, поэтому передний торец у деталей во всю глубину — вторая длинная сторона (l2).
+    const be = () => p.bodyEdgeAll ? allEdges(e) : edges(null, e), be1 = () => p.bodyEdgeAll ? allEdges(e) : edges(e);
     let fixedShelves = 0;
     // Номер детали постоянный, пока не меняется набор деталей: по нему находится деталь из QR-этикетки.
     const add = (name, role, length, width, qty, materialID, ed, geo) =>
@@ -255,7 +258,7 @@ const Core = (() => {
       // У холодильника дно, полка и крыша короче сзади: по этому каналу уходит тёплый воздух.
       add('Крыша', 'top', iw, D - vent, 1, body, be(), [box(t, H - t, vent, iw, t, D - vent)]);
       add('Дно', 'bottom', iw, D - vent, 1, body, be(), [box(t, by, vent, iw, t, D - vent)]);
-      if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, 1, body, be(), [box(t, 0, D - t - 20, iw, plinth, t)]);
+      if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, 1, body, be1(), [box(t, 0, D - t - 20, iw, plinth, t)]);
       innerBottom = by + t; innerTop = H - t;
     }
     const inner = !oven && !tall && p.inner && (p.inner.partitions || p.inner.shelves || p.inner.rods) ? p.inner : null;
@@ -280,7 +283,8 @@ const Core = (() => {
       (inner.shelves || []).forEach((q, i) => {
         const y = clamp(+q.y || 0, innerBottom, innerTop - t);
         const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, t);
-        const len = Math.round(r - l - 2), k = len + (q.fixed ? 'f' : ''), g = box(l + 1, y, 0, len, t, D - T.shelfBack);
+        // Съёмная полка короче секции на 2 мм, стационарная стоит вплотную: её стягивает крепёж.
+        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, 0, len, t, D - T.shelfBack);
         (sg[k] ||= { len, fixed: !!q.fixed, geo: [] }).geo.push(g); innerGeo.shelves.push({ i, ...g });
         if (q.fixed) fixed++; else removable++;
       });
@@ -387,8 +391,8 @@ const Core = (() => {
       const slide = Math.max(250, Math.floor((D - 30) / 50) * 50);
       const bw = iw - 2 * T.slide;
       [...boxes].forEach(([bh, n], i) => {
-        add('Ящик: бок', 'drawerBox', slide, bh, 2 * n, body, be());
-        add('Ящик: перед/зад', 'drawerBox', bw - 2 * t, bh, 2 * n, body, be()); boxEnds.push(parts[parts.length - 1].id);
+        add('Ящик: бок', 'drawerBox', slide, bh, 2 * n, body, be1());
+        add('Ящик: перед/зад', 'drawerBox', bw - 2 * t, bh, 2 * n, body, be1()); boxEnds.push(parts[parts.length - 1].id);
         if (!i && p.backMaterialID) add('Ящик: дно', 'drawerBox', slide - 4, bw - 4, drawers, p.backMaterialID, edges());
       });
       hw.push({ kind: 'drawerSlides', name: `Направляющие ${slide} мм (пара)`, quantity: drawers });
@@ -743,44 +747,80 @@ const Core = (() => {
     return out;
   }
 
-  /** Гильотинный раскрой: крупные детали первыми, лучший участок по короткой стороне. */
-  function layoutMaterial(parts, m, s) {
-    const kerf = +s.kerf, trim = +s.trim;
-    const ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim;
-    const pieces = [];
-    parts.forEach(p => { if (p.quantity > 0 && p.length > 0 && p.width > 0) for (let i = 0; i < p.quantity; i++) pieces.push(p); });
-    pieces.sort((a, b) => (b.length * b.width - a.length * a.width) || (Math.max(b.length, b.width) - Math.max(a.length, a.width)));
-    const orient = p => {
-      const o = [[+p.length, +p.width, false]];
-      if (!m.hasGrain && p.length !== p.width) o.push([+p.width, +p.length, true]);
-      return o;
-    };
-    const free = [], sheets = [], unplaced = new Map();
+  // ——— Раскрой: гильотина (сквозные резы пилой) ———
+  // Порядок деталей, выбор участка и линия первого реза. Первый способ из каждого списка — основной.
+  const NEST_ORDER = [
+    (a, b) => (b.length * b.width - a.length * a.width) || (Math.max(b.length, b.width) - Math.max(a.length, a.width)),
+    (a, b) => Math.max(b.length, b.width) - Math.max(a.length, a.width) || Math.min(b.length, b.width) - Math.min(a.length, a.width),
+    (a, b) => Math.min(b.length, b.width) - Math.min(a.length, a.width) || Math.max(b.length, b.width) - Math.max(a.length, a.width),
+    (a, b) => (+b.length + +b.width) - (+a.length + +a.width) || b.length - a.length,
+    (a, b) => b.width - a.width || b.length - a.length, (a, b) => b.length - a.length || b.width - a.width];
+  const NEST_FIT = [(r, x, y) => Math.min(r.w - x, r.h - y), (r, x, y) => r.w * r.h - x * y, (r, x, y) => Math.max(r.w - x, r.h - y)];
+  const NEST_CUT = [(r, x, y) => r.w - x < r.h - y, (r, x, y) => r.w - x >= r.h - y, (r, x, y) => (r.w - x) * y <= x * (r.h - y), (r, x, y) => (r.w - x) * y > x * (r.h - y)];
+
+  /** Одна раскладка. pieces — уже по порядку, limit — больше стольких листов не интересно (вернёт null). */
+  function packSheets(pieces, m, s, fit, cut, limit = Infinity) {
+    const kerf = +s.kerf, trim = +s.trim, ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim, free = [], sheets = [];
     for (const p of pieces) {
-      if (!orient(p).some(([a, b]) => a <= ux && b <= uy)) { unplaced.set(p.id, p); continue; }
-      let best = null;
-      free.forEach((rects, si) => rects.forEach((r, ri) => orient(p).forEach(([sx, sy, rot]) => {
-        if (sx <= r.w && sy <= r.h) {
-          const score = Math.min(r.w - sx, r.h - sy);
-          if (!best || score < best.score) best = { si, ri, sx, sy, rot, score };
-        }
-      })));
-      if (!best) {
-        free.push([{ x: trim, y: trim, w: ux, h: uy }]);
-        sheets.push({ materialID: m.id, sheetLength: +m.sheetLength, sheetWidth: +m.sheetWidth, placements: [] });
-        const [sx, sy, rot] = orient(p).find(([a, b]) => a <= ux && b <= uy);
-        best = { si: free.length - 1, ri: 0, sx, sy, rot };
+      const L = +p.length, W = +p.width, turn = !m.hasGrain && L !== W; let si = -1, ri = -1, rot = false, best = Infinity;
+      for (let i = 0; i < free.length; i++) for (let j = 0; j < free[i].length; j++) {
+        const r = free[i][j];
+        if (L <= r.w && W <= r.h) { const v = fit(r, L, W); if (v < best) { best = v; si = i; ri = j; rot = false; } }
+        if (turn && W <= r.w && L <= r.h) { const v = fit(r, W, L); if (v < best) { best = v; si = i; ri = j; rot = true; } }
       }
-      const r = free[best.si].splice(best.ri, 1)[0];
-      sheets[best.si].placements.push({ partID: p.id, name: p.name, x: r.x, y: r.y, sizeX: best.sx, sizeY: best.sy, rotated: best.rot });
-      free[best.si].push(...split(r, best.sx, best.sy, kerf));
+      if (si < 0) {
+        if (sheets.length >= limit) return null;
+        free.push([{ x: trim, y: trim, w: ux, h: uy }]); si = free.length - 1; ri = 0; rot = !(L <= ux && W <= uy);
+        sheets.push({ materialID: m.id, sheetLength: +m.sheetLength, sheetWidth: +m.sheetWidth, placements: [] });
+      }
+      const sx = rot ? W : L, sy = rot ? L : W, r = free[si].splice(ri, 1)[0];
+      sheets[si].placements.push({ partID: p.id, name: p.name, x: r.x, y: r.y, sizeX: sx, sizeY: sy, rotated: rot });
+      free[si].push(...split(r, sx, sy, kerf, cut(r, sx, sy)));
+    }
+    return sheets;
+  }
+  // Найденный способ для того же набора деталей: смета считается при каждой правке, заново перебирать не нужно.
+  const nestMemo = new Map();
+  /** Раскрой материала. Сначала основной способ; если листов больше, чем требует площадь, перебираются другие порядки
+   *  и линии реза. Другой раскрой берётся, только когда он экономит лист: цена от перебора может лишь снизиться. */
+  function layoutMaterial(parts, m, s) {
+    const trim = +s.trim, ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim, all = [], unplaced = new Map();
+    parts.forEach(p => { if (p.quantity > 0 && p.length > 0 && p.width > 0) { if (p.length <= ux && p.width <= uy || !m.hasGrain && p.width <= ux && p.length <= uy) for (let i = 0; i < p.quantity; i++) all.push(p); else unplaced.set(p.id, p); } });
+    all.sort((a, b) => NEST_ORDER[0](a, b) || b.length - a.length); // раскрой не зависит от того, в каком порядке детали лежат в заказе
+    const run = ([o, f, c, seed], limit) => packSheets(nestOrder(all, o, seed), m, s, NEST_FIT[f], NEST_CUT[c], limit);
+    const area = all.reduce((a, p) => a + p.length * p.width, 0), need = Math.ceil(area / (ux * uy) - 1e-9), base = run([0, 0, 0, 0]);
+    let sheets = base;
+    if (base.length > Math.max(1, need)) {
+      const key = [m.sheetLength, m.sheetWidth, !!m.hasGrain, s.kerf, s.trim, ...all.map(p => `${p.length}x${p.width}`)].join('|');
+      let way = nestMemo.get(key);
+      if (way === undefined) {
+        way = null; let n = base.length; const tries = Math.min(NEST_MAX, Math.ceil(NEST_WORK / (all.length * Math.max(4, base.length))));
+        for (let i = 1; i < tries && n > need; i++) {
+          const w = i < 72 ? [i % 6, (i / 6 | 0) % 3, i / 18 | 0, 0] : [i % 6, i % 3, i % 4, i], r = run(w, n - 1);
+          if (r) { way = w; n = r.length; }
+        }
+        if (nestMemo.size > 200) nestMemo.delete(nestMemo.keys().next().value);
+        nestMemo.set(key, way);
+      }
+      if (way) sheets = run(way);
     }
     return { sheets, unplaced: [...unplaced.values()] };
   }
+  /** Сколько листов даёт один основной способ, без перебора. */
+  const nestBase = (parts, m, s) => packSheets(nestOrder(parts.flatMap(p => Array(p.quantity).fill(p)).sort((a, b) => NEST_ORDER[0](a, b) || b.length - a.length), 0, 0), m, s, NEST_FIT[0], NEST_CUT[0]).length;
+  const NEST_MAX = 150, NEST_WORK = 200000;
+  // seed — небольшая перестановка соседей: размер детали умножается на случайное число от 0,75 до 1,25. Одинаковый seed даёт одинаковый раскрой.
+  function nestOrder(pieces, o, seed) {
+    if (!seed) return [...pieces].sort(NEST_ORDER[o]);
+    let q = seed * 7919 % 2147483647; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, by = new Map();
+    const key = p => `${p.length}x${p.width}`;
+    pieces.forEach(p => { if (!by.has(key(p))) by.set(key(p), 0.75 + rnd() / 2); });
+    return pieces.map(p => ({ p, length: p.length * by.get(key(p)), width: p.width * by.get(key(p)) })).sort(NEST_ORDER[o]).map(x => x.p);
+  }
 
-  function split(r, sx, sy, kerf) {
+  function split(r, sx, sy, kerf, across) {
     const rx = r.w - sx - kerf, ry = r.h - sy - kerf, out = [];
-    if (r.w - sx < r.h - sy) {
+    if (across) {
       if (rx > 0) out.push({ x: r.x + sx + kerf, y: r.y, w: rx, h: sy });
       if (ry > 0) out.push({ x: r.x, y: r.y + sy + kerf, w: r.w, h: ry });
     } else {
@@ -803,6 +843,27 @@ const Core = (() => {
   }
 
   const used = s => s.placements.reduce((a, p) => a + p.sizeX * p.sizeY, 0);
+
+  /** Погонные метры: длина ряда по всем стенам, как считают кухни и шкафы в цене за метр. */
+  function runMeters(order) {
+    if (order.rooms) return roomsOf(order).reduce((a, r) => a + runMeters(r), 0);
+    const L = layoutOf(order), walls = L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order];
+    return walls.reduce((a, w) => { const sc = sceneRow(w, { noRoom: true, noPoints: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
+  }
+  /** Цена для клиента. Три способа: наценка на себестоимость, цена погонного метра, закупка × число.
+   *  У метра и числа в цену входит всё, кроме монтажа: он прибавляется отдельно. Пока цифра не вписана, цена идёт по наценке (gap — чего не хватает).
+   *  goods — во сколько раз цена изделий больше их себестоимости, labor — монтаж в цене клиента. */
+  const PRICE_MODES = { markup: 'Наценка', meter: 'За метр', factor: 'Материал × число' };
+  function priceBy(order, { costPrice, buyCost, laborCost }) {
+    const q = order.price || {}, want = PRICE_MODES[q.mode] ? q.mode : 'markup', v = +q[want] || 0, k = 1 + (+order.markupPercent || 0) / 100;
+    const meters = want === 'meter' ? runMeters(order) : 0, mode = want !== 'markup' && v > 0 && (want !== 'meter' || meters > 0) ? want : 'markup';
+    const gap = mode === want ? '' : want === 'meter' ? 'цена погонного метра' : 'число для умножения';
+    if (mode === 'markup') return { want, mode, gap, meters, sum: costPrice * k, goods: k, labor: laborCost * k };
+    // Комплектация дороже или дешевле основной на разницу закупки с наценкой: метров в них поровну.
+    const tier = mode === 'meter' && order.tierBase != null ? (costPrice - order.tierBase) * k : 0;
+    const goods = Math.max(0, (mode === 'meter' ? v * meters + tier : buyCost * v)), own = costPrice - laborCost;
+    return { want, mode, gap, meters, sum: goods + laborCost, goods: own > 0 ? goods / own : 1, labor: laborCost };
+  }
 
   /** Смета: материалы, кромка, фурнитура, работа, наценка, итог. */
   function estimate(order) {
@@ -848,7 +909,7 @@ const Core = (() => {
     const discountPercent = Math.min(100, Math.max(0, +order.discountPercent || 0));
     const discountAmount = (materialsCost + edgesCost + hardwareCost) * discountPercent / 100;
     const costPrice = materialsCost + edgesCost + hardwareCost - discountAmount + kitchenCost + servicesCost + laborCost;
-    const markupAmount = costPrice * (+order.markupPercent || 0) / 100;
+    const buyCost = materialsCost + edgesCost + hardwareCost - discountAmount + kitchenCost, price = priceBy(order, { costPrice, buyCost, laborCost }), markupAmount = price.sum - costPrice;
     const warnings = [
       ...cut.missingMaterial.map(p => `Нет материала для детали «${p.name}»`),
       ...cut.unplaced.map(p => `Деталь «${p.name}» ${p.length}×${p.width} не помещается на лист`),
@@ -856,7 +917,7 @@ const Core = (() => {
       ...kitchen.filter(k => !k.off && !k.unitPrice).map(k => `Не указана цена: ${k.name}`)
     ];
     return { cutting: cut, parts, materials, edges: edgesOut, hardware, materialsCost, edgesCost, hardwareCost,
-      kitchen, kitchenCost, services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, markupAmount, total: Math.round(costPrice + markupAmount), warnings };
+      kitchen, kitchenCost, services, servicesCost, laborCost, discountPercent, discountAmount, costPrice, buyCost, price, markupAmount, total: Math.round(price.sum), warnings };
   }
 
   /** Столешница, фартук, мойка и смеситель: то, что нарисовано над тумбами, должно быть и в цене.
@@ -1167,7 +1228,7 @@ const Core = (() => {
   }
   /** Проверка размеров изделия: что нельзя сделать или что поведёт и провиснет. Границы — обычная практика для ДСП и МДФ 16–18 мм. */
   const ZERO_SIZE = 'у детали нулевой или отрицательный размер';
-  const LIMITS = { doorW: 600, doorH: 2400, slideW: 1200, slideH: 2750, shelf16: 1000, shelf18: 1100, liftW: 1800, liftMin: 205, liftMax: 600, drawerW: 1000, drawerH: 140, inner: 200 };
+  const LIMITS = { doorW: 600, doorH: 2400, slideW: 1200, slideH: 2750, doorMin: 200, shelf16: 1000, shelf18: 1100, liftW: 1800, liftMin: 205, liftMax: 600, drawerW: 1000, drawerH: 140, inner: 200 };
   function sizeWarnings(pr, order) {
     const out = [], n = v => Math.round(v), parts = productParts(pr, order);
     const built = pr.source === 'template' ? buildTemplate(pr.params, order, pr.id) : null, sliding = !!(built && built.sliding);
@@ -1181,6 +1242,7 @@ const Core = (() => {
       } else if (d.role === 'door' || (d.role === 'other' && /^двер/i.test(nm))) {
         const slide = sliding || /купе/i.test(nm), mw = slide ? LIMITS.slideW : LIMITS.doorW, mh = slide ? LIMITS.slideH : LIMITS.doorH;
         if (W > mw) add(`дверь ${n(W)} × ${n(L)} шире ${mw} мм — ${slide ? 'тяжела для роликов' : 'провиснет на петлях'}, добавьте дверь`);
+        if (!slide && !d.noHinge && L > 0 && L < LIMITS.doorMin) add(`дверь высотой ${n(L)} мм слишком низкая для двух петель, нужно не меньше ${LIMITS.doorMin}: уменьшите ящики или уберите дверь`);
         if (L > mh) add(`дверь высотой ${n(L)} мм, больше ${mh} — ${slide ? 'проверьте систему купе' : 'может повести, разделите или поставьте выпрямитель'}`);
       }
       if (d.role === 'shelf') { const t = thicknessOf(order, d.materialID, 16), mx = t < 18 ? LIMITS.shelf16 : LIMITS.shelf18;
@@ -1277,6 +1339,41 @@ const Core = (() => {
       return { n, floor: sc.floorWidth ? WL - (+l.offsetFloor || 0) - sc.floorWidth : null, upper: sc.upperWidth ? WL - (+l.offsetUpper || 0) - sc.upperWidth : null, long: names(m => m.ox < -1 || m.ox + m.W > WL + 1), high: names(m => m.oy + m.H > +L.wallHeight + 1) };
     });
   }
+  // ——— Подгонка ряда под стену ———
+  /** Модуль новой ширины: стойки, полки и штанги внутри остаются на своих долях ширины. */
+  function widen(p, w) {
+    const k = w / +p.width, q = { ...p, width: w };
+    if (p.inner) q.inner = Object.fromEntries(Object.entries(p.inner).map(([n, a]) => [n, Array.isArray(a) ? a.map(v => +v.x ? { ...v, x: Math.round(+v.x * k) } : v) : a]));
+    return q;
+  }
+  /** Можно ли тянуть ширину: у техники, угловых модулей и модулей из деталей она своя. */
+  const canWiden = pr => pr.source === 'template' && !applOf(pr) && !(+pr.params.blind > 0) && !pr.fixW;
+  /** Подогнать ряд (upper — верхние) стены n (0 — стена одна) так, чтобы у стены осталось gap мм.
+   *  Разница делится по ширине модулей, каждый остаётся в пределах, где двери не провиснут и полки не прогнутся.
+   *  Возвращает { list: [{ id, name, was, now }], left } — left: сколько ещё свободно (или не хватает, если меньше нуля). */
+  function fitRow(order, n, upper, gap = 0) {
+    const o = n ? wallOrder(order, n) : order, L = layoutOf(o), sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), isUp = k => k === 'wallCabinet';
+    const row = o.products.filter(p => isUp(kindOf(p)) === !!upper && sc.modules.some(m => m.productId === p.id)), used = upper ? sc.upperWidth : sc.floorWidth;
+    let left = Math.round(+L.wallLength - (+(upper ? L.offsetUpper : L.offsetFloor) || 0) - gap - used);
+    const warns = (p, w) => { const pr = { ...p, params: widen(p.params, w) }; return new Set([...sizeWarnings(pr, order), ...insideWarnings(pr, order)].map(t => t.replace(/\d+/g, '#'))); };
+    const mv = row.filter(canWiden).map(p => {
+      const was = +p.params.width, now = warns(p, was), fits = w => [...warns(p, w)].every(t => now.has(t));
+      const low = Math.max(200, p.params.hob ? 600 : p.params.sink ? 500 : was / 2), end = left > 0 ? Math.min(2 * was, was + left) : Math.min(was, Math.max(low, was + left)); let a = was, b = Math.round(end);
+      if (!fits(b)) while (Math.abs(b - a) > 1) { const c = Math.round((a + b) / 2); if (fits(c)) a = c; else b = c; } else a = b;
+      return { p, was, now: was, lim: a, q: Math.max(1, Math.round(+p.quantity || 1)) };
+    });
+    const dir = Math.sign(left), room = m => (m.lim - m.now) * dir;
+    // Сначала доли по ширине, потом остаток по миллиметру самым широким.
+    for (let k = 0; k < 30 && left * dir > 0; k++) {
+      const open = mv.filter(m => room(m) > 0), sum = open.reduce((a, m) => a + m.was * m.q, 0), all = left * dir; if (!open.length) break;
+      let moved = 0; for (const m of open) { const d = Math.min(room(m), Math.floor(all * m.was / sum)); m.now += d * dir; left -= d * dir * m.q; moved += d; }
+      if (!moved) { for (const m of open.sort((a, b) => b.was - a.was)) if (left * dir >= m.q) { m.now += dir; left -= dir * m.q; moved++; } if (!moved) break; }
+    }
+    return { list: mv.filter(m => m.now !== m.was).map(m => ({ id: m.p.id, name: m.p.name, was: m.was, now: m.now })), left: left + 0, row: row.length, fixed: row.length - mv.length };
+  }
+  /** Записать подогнанные ширины в заказ. */
+  const fitApply = (order, fit) => fit.list.forEach(q => { const p = order.products.find(x => x.id === q.id); if (p) p.params = widen(p.params, q.now); });
+
   /** Что изменится от чистовых размеров: чего не было по черновым. bad — мешает поставить мебель, иначе подсказка. */
   function fineEffects(order) {
     order = roomView(order); const next = fineOrder(order), was = new Set(layoutIssues(order).map(q => q.text)), out = [];
@@ -1504,6 +1601,7 @@ const Core = (() => {
     }
     const gaps = [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
       ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
+    if (e.price.gap) gaps.push(e.price.gap);
     if (gaps.length) add('price', `Нет цены: ${gaps.join(', ')}`, { tab: 'est' });
     const fm = fineMissing(order);
     if (fm.length) put('fine', `Чистовой замер не снят${many ? ': ' + fm.map(r => r.room.name).join(', ') : ''}`, { panel: 'survey', ...(many ? { roomId: fm[0].room.id } : {}) });
@@ -1559,7 +1657,7 @@ const Core = (() => {
     const mix = list => (list || []).map(p => p.source === 'template' ? { ...p, params: { ...p.params, ...(f ? { facadeMaterialID: f } : {}), ...(b ? { bodyMaterialID: b } : {}) } } : { ...p, parts: (p.parts || []).map(swap) });
     const products = mix(order.products), rooms = order.rooms ? { rooms: order.rooms.map(r => r.products ? { ...r, products: mix(r.products) } : r) } : {};
     const extra = +tier.extra || 0;
-    return { ...order, ...rooms, products, services: (order.services || []).concat(extra > 0 ? [{ id: 'tier', name: tier.note || `Комплектация «${tier.name}»`, unit: 'order', price: extra }] : []) };
+    return { ...order, ...rooms, products, ...((order.price || {}).mode === 'meter' ? { tierBase: estimate(order).costPrice } : {}), services: (order.services || []).concat(extra > 0 ? [{ id: 'tier', name: tier.note || `Комплектация «${tier.name}»`, unit: 'order', price: extra }] : []) };
   }
   /** Обещано в КП, но в смете без цены: монтаж, доставка и другое. */
   function offerGaps(order, est) {
@@ -1643,7 +1741,7 @@ const Core = (() => {
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
-        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
+        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price ? { price: base.price } : {}),
         cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [] } };
     }
     if (prev) {
@@ -1793,7 +1891,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
