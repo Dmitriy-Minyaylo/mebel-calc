@@ -164,7 +164,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .pop{position:absolute;top:0;max-height:100%;z-index:4;background:var(--zone);border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 60px -18px rgba(60,40,20,.45);display:flex;flex-direction:column;overflow:hidden}
 .pop.l{left:76px;width:min(660px,calc(100% - 170px))}
 .pop.r{right:76px;width:min(410px,calc(100% - 170px))}
-@media(min-width:760px){.pop.l.k-client,.pop.l.k-materials,.pop.l.k-check{width:min(440px,calc(100% - 170px))}.pop.l.k-est{width:min(530px,calc(100% - 170px))}}
+@media(min-width:760px){.pop.l.k-client,.pop.l.k-materials,.pop.l.k-check,.pop.l.k-buy{width:min(440px,calc(100% - 170px))}.pop.l.k-est{width:min(530px,calc(100% - 170px))}}
 .pop .ph{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line)}.pop .ph b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-family:"Space Grotesk",Inter,sans-serif}
 .pop .ph .rb{width:42px;height:42px;border:0}
 .pop .pb{flex:1;min-height:0;overflow:auto;padding:4px 14px 18px;overscroll-behavior:contain}
@@ -307,6 +307,13 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .stage-row .tgb{display:grid;place-items:center}
 .crow.mat select{padding-left:7px;padding-right:18px;background-position:right 4px center}
 @media(max-width:600px){.crow.mat{gap:6px}#lpop .crow.mat>label.grow{flex:1 1 170px;max-width:none!important}#lpop .crow.mat>label.grow input{width:100%;min-width:0}#lpop .crow.mat>.del{order:1}.crow.mat>label:nth-child(n+3){order:2}}
+.pb .bar button:has(>svg),.pb button.pri:has(>svg){display:inline-flex;align-items:center;gap:6px}.pb .bar button>svg,.pb button.pri>svg{width:18px;height:18px;flex:none}
+/* Список закупки */
+.bysum{padding:12px 14px;border-radius:16px;background:var(--zone2);margin:8px 0}.bysum b{display:block;font-size:17px}.bysum .mute{font-size:13px}
+.byr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-size:15px}
+.byr b{font-weight:600}.byr small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.byr .q{text-align:right;white-space:nowrap}.byr .more{color:var(--warn)}
+.byr .bx{width:22px;height:22px;border:1.5px solid #cdb9a0;border-radius:7px;background:var(--zone);display:grid;place-items:center}.byr.done .bx{background:var(--acc);border-color:var(--acc)}.byr.done .bx::after{content:"";width:5px;height:10px;border:solid #fffaf3;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.byr.done span b{color:var(--mute);text-decoration:line-through;font-weight:500}
 /* Версия приложения */
 .ver{min-height:32px;padding:4px 12px;font-size:13px;color:var(--mute);background:var(--zone);white-space:nowrap;flex:none}.ver.try{color:var(--acc);border-color:var(--acc)}
 .vers{scroll-margin-top:calc(var(--toph,76px) + 12px)}.vers h3{margin:0 0 10px}.vers p{margin:10px 0 6px}.vers ul{margin:6px 0 12px;padding-left:20px}.vers li{margin:4px 0}.vers details+details,.vers h3+details{border-top:1px solid var(--line)}
@@ -404,6 +411,7 @@ const IC = {
   book: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  buy: '<path d="M3 4h2.2l2.3 11h10l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
   explode: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
@@ -427,7 +435,7 @@ const IC = {
 };
 IC.project = IC.scene; IC.add = IC.sofa; IC.mod = IC.scene; IC.room = IC.wall; IC.orders = IC.list; IC.catalog = IC.book; IC.settings = IC.gear;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const TABS = [['client', 'Клиент'], ['materials', 'Цены'], ['project', 'Проект'], ['cut', 'Раскрой'], ['est', 'Смета'], ['docs', 'КП']];
+const TABS = [['client', 'Клиент'], ['materials', 'Цены'], ['project', 'Проект'], ['cut', 'Раскрой'], ['est', 'Смета'], ['buy', 'Закупка'], ['docs', 'КП']];
 const SITE = 'https://dmitriy-minyaylo.github.io/mebel-calc/';
 const LIBS = Object.assign({
   html2canvas: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -827,7 +835,7 @@ const actions = {
     if (k === 'file') return actions.backupLoad();
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
-      const o = JSON.parse(JSON.stringify(last)); o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+      const o = JSON.parse(JSON.stringify(last)); delete o.bought; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
       o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey;
       o.products.forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
@@ -920,8 +928,8 @@ const actions = {
   currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
   tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
-  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
-  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
+  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
+  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
   addMat: () => { const o = target(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); touchT(o); render(); },
   delMat: i => { const o = target(); const id = o.materials[i].id; const usedBy = o !== catalog && Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); touchT(o); render(); },
   addEdge: () => { const o = target(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); touchT(o); render(); },
@@ -1045,6 +1053,10 @@ const actions = {
     const el = g.partId && document.querySelector('#rpop .pform'); if (el) el.scrollIntoView({ block: 'center' });
   },
   checkOk: i => { const o = cur(), q = checkList(o, est)[+i]; if (!q) return; const s = new Set(o.checkOk || []); q.ok ? s.delete(q.text) : s.add(q.text); const all = new Set(checkList(o, est).map(x => x.text)); o.checkOk = [...s].filter(t => all.has(t)); touch(o); render(); },
+  buy: i => { const o = cur(), B = Core.purchaseList(o), x = B.items[+i]; if (!x) return; const keys = new Set(B.items.map(q => q.key)), m = Object.fromEntries(Object.entries(o.bought || {}).filter(([k]) => keys.has(k))); if (x.done) delete m[x.key]; else m[x.key] = x.qty; o.bought = m; touch(o); updateSum(); },
+  buyCopy: () => { const o = cur(); if (!Core.purchaseList(o).open) return toast('Всё уже куплено'); copy(buyText(o)); },
+  buyShare: async () => { const o = cur(); if (!Core.purchaseList(o).open) return toast('Всё уже куплено'); try { await navigator.share({ text: buyText(o) }); } catch (e) { if (!e || e.name !== 'AbortError') copy(buyText(o)); } },
+  buyPdf: () => makePdf('buy'),
   csvCopy: () => copy(Core.partsCSV(cur())),
   json: () => save(`Заказ_${fname()}.json`, JSON.stringify(cur(), null, 1)),
   importJson: () => $('#imp').click(),
@@ -1186,8 +1198,33 @@ function checkBadge(o) {
 function refreshCheck(o) {
   checkBadge(o);
   const mw = $('#mwarn'), mp = mw && o.products.find(x => x.id === selProd); if (mp) mw.innerHTML = modWarn(o, mp);
-  if (tab !== 'check') return;
-  const pb = document.querySelector('#lpop .pb'); if (pb) { const y = pb.scrollTop; pb.innerHTML = vCheck(o); pb.scrollTop = y; }
+  if (tab !== 'check' && tab !== 'buy') return;
+  const pb = document.querySelector('#lpop .pb'); if (pb) { const y = pb.scrollTop; pb.innerHTML = tab === 'buy' ? vBuy(o) : vCheck(o); pb.scrollTop = y; }
+}
+// ---------- список закупки ----------
+const buyQty = (v, u) => u === 'л.' ? `${num2(v)} ${plural(v, 'лист', 'листа', 'листов')}` : `${num2(v)}${u ? ' ' + u : ''}`;
+function vBuy(o) {
+  if (!o.products.length) return '<p class="mute">Добавьте модули, и список соберётся сам.</p>';
+  const B = Core.purchaseList(o, est), n = B.items.length, share = !!navigator.share;
+  const row = x => { const part = x.have > 0 && !x.done; return `<button class="byr${x.done ? ' done' : ''}" role="checkbox" aria-checked="${x.done}" data-a="buy:${B.items.indexOf(x)}"><i class="bx" aria-hidden="true"></i><span><b>${E(x.name)}</b>${x.note ? `<small>${E(x.note)}</small>` : ''}${part ? `<small class="more">куплено ${buyQty(x.have, x.unit)}, докупить ${buyQty(x.left, x.unit)}</small>` : ''}</span><span class="q"><b>${buyQty(x.qty, x.unit)}</b><small>${x.price ? rub(x.cost) : '<span class="nopr">! нет цены</span>'}</small></span></button>`; };
+  return `<div class="bysum"><div><b>${B.open ? `Осталось купить: ${B.open} из ${n}` : 'Всё куплено'}</b><span class="mute">${B.open < n && B.open ? `ещё на ${rub(B.rest)}, всего ${rub(B.total)}` : `всего ${rub(B.total)}`}${est.discountPercent ? `, со скидкой ${num(est.discountPercent)} %` : ''}</span></div></div>
+    ${B.gaps ? `<button class="chkln" data-a="tab:est">${ic('warnI')}<span>Без цены: ${B.gaps}, сумма неполная</span><i>Вписать →</i></button>` : ''}
+    ${B.missing.length ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>Не вошли в листы: ${E([...new Set(B.missing)].join(', '))}</span><i>Проверка →</i></button>` : ''}
+    <div class="bar">${share ? `<button class="pri" data-a="buyShare">${ic('send')} Отправить</button>` : ''}<button class="${share ? '' : 'pri'}" data-a="buyCopy">${ic('copy')} Скопировать</button><button data-a="buyPdf">${ic('save')} PDF</button></div>
+    <p class="mute" style="margin:0">Нажмите на строку, когда купили. В сообщение попадёт только то, что осталось, без цен.</p>
+    ${B.groups.map(g => `<h3>${g.title}</h3>${g.items.map(row).join('')}`).join('')}
+    ${B.client.length ? `<h3>Покупает клиент</h3><p class="mute" style="margin:0">${E(B.client.join(', '))}</p>` : ''}
+    <p class="mute">Листы посчитаны по раскрою. Кромка с запасом ${num((+o.cutting.edgeAllowance || 0) * 100)} %, метры округлены вверх.</p>`;
+}
+function buyText(o) {
+  const B = Core.purchaseList(o);
+  return [`Закупка, заказ № ${o.number}`, ...B.groups.map(g => [g.title, ...g.items.filter(x => !x.done).map(x => `• ${x.name}: ${buyQty(x.left, x.unit)}${x.note && !x.have ? ` (${x.note})` : ''}`)]).filter(a => a.length > 1).map(a => a.join('\n'))].join('\n\n');
+}
+function buyBlocks(o, e) {
+  const B = Core.purchaseList(o, e);
+  return [`<h1>Закупка, заказ № ${E(o.number)}</h1><p>${E(o.date)} · позиций: ${B.items.length}${B.open < B.items.length ? `, уже куплено: ${B.items.length - B.open}` : ''}</p>`,
+    ...B.groups.flatMap(g => { const out = []; for (let k = 0; k < g.items.length; k += 24) out.push(`${k ? '' : `<h2>${g.title}</h2>`}<table><tbody>${g.items.slice(k, k + 24).map(x => `<tr><td style="width:22px"><span style="display:block;width:12px;height:12px;border:1.5px solid #8a5a2b;border-radius:3px;background:${x.done ? '#8a5a2b' : '#fff'}"></span></td><td><b>${E(x.name)}</b>${x.note ? `<br><span style="color:#666">${E(x.note)}</span>` : ''}</td><td class="n" style="white-space:nowrap"><b>${buyQty(x.qty, x.unit)}</b>${x.have && !x.done ? `<br><span style="color:#666">докупить ${buyQty(x.left, x.unit)}</span>` : ''}</td></tr>`).join('')}</tbody></table>`); return out; }),
+    ...(B.client.length ? [`<h2>Покупает клиент</h2><p>${E(B.client.join(', '))}</p>`] : [])];
 }
 // Перед файлами на распил: если замечания не разобраны, сначала показываем их.
 function beforeCut(fn) {
@@ -1639,7 +1676,7 @@ function presetIcon(kind, pr) {
 }
 // ---------- экран «Проект»: визуализация + боковая панель ----------
 // Слева — организационное (клиент, цены, раскрой, смета, КП), справа — построение и всё про модули.
-const LPOPS = [['client', 'Клиент', 'Клиент и сроки'], ['materials', 'Цены', 'Материалы и цены'], ['cut', 'Раскрой', 'Раскрой листов'], ['est', 'Смета', 'Смета и цена'], ['check', 'Проверка', 'Проверка перед распилом'], ['docs', 'КП', 'КП, PDF и Базис']];
+const LPOPS = [['client', 'Клиент', 'Клиент и сроки'], ['materials', 'Цены', 'Материалы и цены'], ['cut', 'Раскрой', 'Раскрой листов'], ['est', 'Смета', 'Смета и цена'], ['buy', 'Закупка', 'Список закупки'], ['check', 'Проверка', 'Проверка перед распилом'], ['docs', 'КП', 'КП, PDF и Базис']];
 const RPOPS = [['survey', 'Замер', 'Замер по фото'], ['room', 'Стена', 'Стена и угол'], ['add', 'Мебель', 'Мебель'], ['mod', 'Модуль', 'Модуль'], ['list', 'Список', 'Модули заказа']];
 const narrow = () => innerWidth < 760;
 const planOrder = o => o.layout.corner ? Core.wallOrder(o, planWall) : o;
@@ -1661,7 +1698,7 @@ function renderLPop() {
   const o = cur(), el = $('#lpop'); if (!o || !el) return;
   const d = LPOPS.find(t => t[0] === tab);
   if (d && el.dataset.k !== d[0]) lastSide = 'l';
-  el.innerHTML = d ? popHtml('l', d[0], d[2], ({ client: vClient, materials: vMaterials, cut: vCut, est: vEst, check: vCheck, docs: vDocs })[d[0]](o)) : '';
+  el.innerHTML = d ? popHtml('l', d[0], d[2], ({ client: vClient, materials: vMaterials, cut: vCut, est: vEst, buy: vBuy, check: vCheck, docs: vDocs })[d[0]](o)) : '';
   el.dataset.k = d ? d[0] : ''; markRails();
 }
 const stp = (path, label, o, step = 10) => {
@@ -3140,15 +3177,15 @@ async function busyOn(title, step, frac) {
 }
 function busyOff() { if (busy) { busy.remove(); busy = null; } }
 async function makePdf0(kind, o, e) {
-  const T = ({ client: 'Готовлю КП для клиента', labels: 'Готовлю этикетки', prod: 'Готовлю PDF для производства' })[kind];
+  const T = ({ client: 'Готовлю КП для клиента', labels: 'Готовлю этикетки', prod: 'Готовлю PDF для производства', buy: 'Готовлю список закупки' })[kind];
   await busyOn(T, 'Загружаю модуль PDF…', 0.03);
   try {
     for (const k of ['html2canvas', 'jspdf'].concat(kind === 'labels' ? ['qrcode'] : [])) await loadScript(LIBS[k]);
   } catch { busyOff(); return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
   await busyOn(T, kind === 'client' ? 'Рисую 3D и чертежи стен…' : 'Собираю страницы…', 0.08);
-  const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : prodBlocks(o, e);
+  const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : kind === 'buy' ? buyBlocks(o, e) : prodBlocks(o, e);
   const box = $('#pdf'); box.innerHTML = '';
-  const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : `Заказ № ${E(o.number)} — производство`;
+  const title = kind === 'client' ? `Коммерческое предложение № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : kind === 'buy' ? `Заказ № ${E(o.number)}, закупка` : `Заказ № ${E(o.number)} — производство`;
   const pages = [];
   const newPage = () => {
     const pg = document.createElement('div'); pg.className = 'pg';
@@ -3172,7 +3209,7 @@ async function makePdf0(kind, o, e) {
   }
   box.innerHTML = '';
   await busyOn(T, 'Сохраняю файл…', 0.98);
-  await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
+  await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство', buy: 'Закупка' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
 }
 
 // Этикетки 2 × 7 на лист A4, каждая с QR-кодом детали.

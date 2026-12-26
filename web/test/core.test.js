@@ -624,3 +624,17 @@ test('пенал под встроенный холодильник: канал 
   assert.deepStrictEqual(Core.hingeSides({ ...q, kind: 'wardrobe', hinges: ['r'] }, 3), [false, false, false]);
   o.products[0].params.height = 1800; assert.match(Core.applWarnings(o)[0].text, /ниша 1775 мм не помещается/);
 });
+
+test('список закупки: целые листы и метры, отметки «куплено» и докупка после правки', () => {
+  const o = order({ products: [{ id: 'a', name: 'Шкаф', quantity: 1, source: 'template', params: { ...wardrobe, inner: { partitions: [], shelves: [], rods: [{ x: 500, y: 1800 }] } }, hardware: [], parts: [] }] });
+  const B = Core.purchaseList(o), e = Core.estimate(o), by = (l, k) => l.items.find(x => x.key === k);
+  assert.strictEqual(by(B, 'm:chip').qty, e.materials.find(m => m.material.id === 'chip').sheets);
+  assert.strictEqual(by(B, 'e:e').qty, Math.ceil(e.edges[0].meters));
+  assert.match(B.items.find(x => x.unit === 'м' && x.key.startsWith('h:')).note, /^964 мм$/);
+  assert.ok(B.items.every(x => x.unit === 'м' || Number.isInteger(x.qty)));
+  o.bought = Object.fromEntries(B.items.map(x => [x.key, x.qty]));
+  const all = Core.purchaseList(o); assert.strictEqual(all.open, 0); assert.strictEqual(all.rest, 0);
+  o.products[0].quantity = 3;
+  const more = by(Core.purchaseList(o), 'm:chip'); assert.ok(!more.done && more.left === more.qty - by(B, 'm:chip').qty && more.left > 0);
+  o.discountPercent = 10; assert.ok(Math.abs(by(Core.purchaseList(o), 'm:chip').cost - more.cost * 0.9) < 0.01);
+});
