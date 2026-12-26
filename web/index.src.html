@@ -321,6 +321,19 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .vnow{display:flex;align-items:center;gap:14px}.vnow>b{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;line-height:1;color:var(--acc)}.vnow strong,.vnow small{display:block}.vnow small,.vers summary small{color:var(--mute);font-size:13px}
 .vers summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:44px;padding:6px 0;line-height:1.25;color:var(--ink);list-style:none}.vers summary::-webkit-details-marker{display:none}.vers summary b{color:var(--acc)}.vers .vb{margin-left:52px}.vers .vb ul{padding-left:18px}.vers p+h3,.vers .vold{margin-top:18px}.vers .vp summary{grid-template-columns:minmax(0,1fr) 14px}.vers summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center}.vers details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Страница клиента по ссылке */
+.rpl{color:#fff;background:var(--ok);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:600}
+.shr b{font-size:16px}.shr p{margin:6px 0 10px;line-height:1.5}
+.clb .top .row1{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}.clb .top img{max-height:40px;max-width:150px}.clb .top a{margin-left:auto;color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
+main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom));font-size:16px;line-height:1.5}
+.cl h1{font-size:28px;line-height:1.2;margin:4px 0}.cl h2{font-size:19px;margin:26px 0 10px}.cl .card h1,.cl .card h2{margin-top:0}
+.cl .c3w{position:relative;margin:14px 0;border-radius:16px;background:var(--zone2);overflow:hidden}.cl .c3w canvas{height:min(56vh,420px);touch-action:pan-y}.cl .c3w span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
+.ct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ct button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;height:auto;padding:14px;border-radius:16px;text-align:left;white-space:normal;background:var(--zone);border:2px solid var(--line);color:var(--ink);font-weight:400}.ct button[aria-checked=true]{border-color:var(--acc);background:var(--zone2)}.ct b{color:var(--acc)}.ct strong{font-size:22px;line-height:1.2}.ct small,.ct span{font-size:13.5px;line-height:1.4;color:var(--mute)}
+@media(max-width:600px){.ct{grid-template-columns:1fr}}
+.cl .cp span,.cl .cp small{display:block;color:var(--mute)}.cl .cp strong{display:block;font-size:34px;line-height:1.2;margin:2px 0 6px}
+.cl ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px}.cl li{padding-left:22px;position:relative}.cl li::before{content:'✓';position:absolute;left:0;color:var(--ok);font-weight:700}.cl .dot li::before{content:'•';color:var(--wood)}
+.cl dl{margin:0}.cl dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.cl dt{color:var(--mute)}.cl dd{margin:0;font-weight:600}
+.cl form{display:grid;gap:12px}.cl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.cl form input,.cl form textarea{width:100%;font-size:16px;min-height:48px}.cl form p{margin:0}.cl form .warn:empty{display:none}.cl form .pri,.cl .btn{min-height:52px;font-size:17px;width:100%}.cl .btn{display:grid;place-items:center;border:1px solid var(--line);border-radius:26px;color:var(--acc);text-decoration:none;font-weight:600}#cs{font-size:18px;font-weight:600;margin:0 0 12px}#cs:empty{display:none}
 #pdf{position:fixed;left:-10000px;top:0;color:#111;background:#fff;font:12px/1.4 Inter,sans-serif}
 #pdf .pg{width:794px;height:1123px;padding:48px 50px;background:#fff;overflow:hidden;position:relative}
 #pdf h1{font-size:24px;color:#111}#pdf h2{font-size:16px;margin:16px 0 6px;color:#111}
@@ -329,7 +342,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 #pdf .foot{position:absolute;bottom:24px;left:50px;right:50px;font-size:10px;color:#777;display:flex;justify-content:space-between}
 #pdf .kph{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:46px;margin:-8px 0 14px;font-size:12px}#pdf .kph img{max-width:210px;max-height:64px;display:block}#pdf .kph div{text-align:right;line-height:1.5}#pdf .kph b{font-size:15px}
 #pdf .kpp{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:16px;padding:16px 20px;border-radius:10px;background:#f6efe4}#pdf .kpp span{display:block;color:#6b5440}#pdf .kpp strong{font-size:32px;line-height:1.2;white-space:nowrap}#pdf .kpp p{margin:0;font-size:13px;line-height:1.6}
-#pdf .kpt{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pdf .kpt>div{border:1px solid #dccdb9;border-radius:10px;padding:10px 12px 12px;background:#fffdf9}#pdf .kpt img{width:100%;height:auto;display:block;margin-bottom:6px}#pdf .kpt b{display:block;font-size:14px;color:#8a5a2b}#pdf .kpt strong{display:block;font-size:21px;line-height:1.35}#pdf .kpt i{display:block;font-style:normal;color:#555}#pdf .kpt p{margin:5px 0 0;font-size:11.5px}
+#pdf .kpt{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pdf .kpt>div{border:1px solid #dccdb9;border-radius:10px;padding:10px 12px 12px;background:#fffdf9}#pdf .kpt img{width:100%;aspect-ratio:218/150;display:block;margin-bottom:6px}#pdf .kpt b{display:block;font-size:14px;color:#8a5a2b}#pdf .kpt strong{display:block;font-size:21px;line-height:1.35}#pdf .kpt i{display:block;font-style:normal;color:#555}#pdf .kpt p{margin:5px 0 0;font-size:11.5px}
 #pdf .kpl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 14px;font-size:12.5px}#pdf .kpl span{padding-left:17px;position:relative}#pdf .kpl span::before{content:'✓';position:absolute;left:0;color:#4c8a4a;font-weight:700}#pdf .kpl.dot span::before{content:'•';color:#9a6533}
 .grid.incs{grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:4px 10px;margin:2px 0 6px;max-width:none}.tier .grid{grid-template-columns:1fr 1fr;max-width:none}.logorow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:4px 0 10px}.logorow img{max-width:150px;max-height:52px;display:block}
 @media(max-width:600px){.crow.terms>label{flex:1 1 calc(50% - 8px)!important}}
@@ -568,7 +581,8 @@ function touch(o) {
 // ---------- отмена и возврат шага (Ctrl+Z / Ctrl+Shift+Z) ----------
 // Снимок заказа после каждого изменения; правки быстрее 0,7 с подряд (ввод числа, стрелки ±) идут одним шагом.
 const hist = { id: null, past: [], future: [], snap: null, t: 0, lock: false };
-const snapOf = o => JSON.stringify({ ...o, updatedAt: 0 });
+// Ссылка клиенту в снимок не входит: отмена шага не должна терять то, что клиент уже получил.
+const snapOf = o => JSON.stringify({ ...o, share: undefined, updatedAt: 0 });
 // Последние 30 шагов отмены хранятся на устройстве и переживают перезагрузку страницы.
 const LSH = 'mebel.hist.v1';
 function histReset(o) {
@@ -597,6 +611,7 @@ function histRecord(o) {
 function histButtons() { const u = document.getElementById('undo'), r = document.getElementById('redo'); if (u) u.disabled = !hist.past.length; if (r) r.disabled = !hist.future.length; }
 function histApply(s) {
   const o = JSON.parse(s), i = orders.findIndex(x => x.id === o.id); if (i < 0) return;
+  if (orders[i].share) o.share = orders[i].share;
   orders[i] = o; hist.snap = s; hist.t = 0; hist.lock = true; touch(o); hist.lock = false;
   if (selProd && !o.products.some(p => p.id === selProd)) selProd = null;
   picked = null; selInner = null; render(); histSave();
@@ -618,6 +633,7 @@ async function flush() {
   writing = false; if (pending.size) flush();
 }
 async function removeOrder(id) {
+  const gone = orders.find(o => o.id === id); if (gone && gone.share) shareDrop(gone.share.id).catch(() => {});
   orders = orders.filter(o => o.id !== id); saveLocal(); fbDelete(id);
   if (db) try { await db.doc(dbPath + '/' + id).delete(); } catch {}
 }
@@ -662,7 +678,7 @@ async function fbSignIn() {
   }
 }
 async function fbSignOut() { try { localStorage.removeItem(LSF); await fb.auth.signOut(); } catch {} fbStop(); fb.state = 'off'; render(); toast('Вы вышли. Заказы остались на этом устройстве'); }
-function fbStop() { fb.unsub.forEach(f => { try { f(); } catch {} }); fb.unsub = []; fb.user = null; if (fb.state === 'in') fb.state = 'off'; }
+function fbStop() { fb.unsub.forEach(f => { try { f(); } catch {} }); fb.unsub = []; fb.user = null; shareStop(); if (fb.state === 'in') fb.state = 'off'; }
 const fbUser = () => fb.fs.collection('users').doc(fb.user.uid);
 const fbPack = o => ({ data: JSON.stringify(o), updatedAt: +o.updatedAt || Date.now() });
 function fbStart(u) {
@@ -682,6 +698,7 @@ function fbStart(u) {
     if (first) { first = false; orders.forEach(o => { if (!fb.remoteAt.has(o.id) || (o.updatedAt || 0) > fb.remoteAt.get(o.id)) fbPush(o, true); }); }
     fb.at = Date.now();
     if (changed) { saveLocal(); render(); } else if (wasFirst && !cur()) render();
+    shareWatch();
   }, fbFail));
   fb.unsub.push(fbUser().collection('meta').doc('catalog').onSnapshot(doc => {
     if (doc.metadata.hasPendingWrites) return;
@@ -844,7 +861,7 @@ const actions = {
     if (k === 'file') return actions.backupLoad();
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
-      const o = JSON.parse(JSON.stringify(last)); delete o.bought; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+      const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
       o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey;
       o.products.forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
@@ -944,8 +961,8 @@ const actions = {
   currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
   tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
-  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
-  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
+  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
+  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; delete o.share; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
   addMat: () => { const o = target(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); touchT(o); render(); },
   delMat: i => { const o = target(); const id = o.materials[i].id; const usedBy = o !== catalog && Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); touchT(o); render(); },
   addEdge: () => { const o = target(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); touchT(o); render(); },
@@ -1050,13 +1067,15 @@ const actions = {
   unpick: () => { picked = null; if (scn && scn.draw) scn.draw(); renderPanel(); },
   scan: () => scanQr(),
   pdfLabels: () => makePdf('labels'),
-  pdfClient: () => {
-    // Пустые цены и детали вне раскроя занижают итог: сначала показываем, чего не хватает.
-    const o = cur(), e = Core.estimate(o), of = Core.offerOf(o), tiers = of.mode === 'key' ? of.tiers : [];
-    const g = [...new Set([e, ...tiers.map(t => Core.estimate(Core.tierOrder(o, t)))].flatMap(missingInPrice).concat(Core.offerGaps(o, e).map(t => t.toLowerCase())))];
-    if (!e.parts.length || !g.length) return makePdf('client');
-    ask(`Цена в КП будет занижена. Не посчитано: ${g.join(', ')}.`, 'Заполнить цены', () => { tab = 'est'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, ['Всё равно собрать', () => makePdf('client')]);
-  },
+  pdfClient: () => offerCheck('Всё равно собрать', () => makePdf('client')),
+  shareNew: () => offerCheck('Всё равно создать', () => { const o = cur(); shareSend(o); render(); }),
+  shareCopy: () => copy(shareUrl(cur().share.id)),
+  shareGo: async () => { const o = cur(), url = shareUrl(o.share.id); if (!navigator.share) return copy(url); try { await navigator.share({ title: kpLang(o).t('Предложение на мебель', 'Пропозиція на меблі'), url }); } catch (e) { if (!e || e.name !== 'AbortError') copy(url); } },
+  shareOff: () => ask('Закрыть ссылку? Клиент больше не откроет КП. Заказ останется.', 'Закрыть', async () => {
+    const o = cur(); try { await shareDrop(o.share.id); } catch (e) { console.error(e); return toast('Не получилось закрыть: нет связи'); }
+    delete o.share; touch(o); render(); toast('Ссылка закрыта'); }),
+  shareRules: () => copy(Share.RULES),
+  shareConsole: () => open(SHARE_CONSOLE, '_blank', 'noopener'),
   offerLang: k => { const o = cur(); Core.offerOf(o); o.company.lang = k; touch(o); render(); },
   offerMode: k => { const o = cur(); Core.offerOf(o); o.company.offer = k; touch(o); render(); },
   tierTake: i => {
@@ -1127,10 +1146,18 @@ document.addEventListener('input', e => { if (e.target.id === 'oq') { orderQuery
 $('#impf').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) backupImport(f); });
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
 async function checkUpdate() {
-  if (!window.MEBEL_BUILD || !navigator.onLine) return;
+  if (!window.MEBEL_BUILD || !navigator.onLine || Share.parseHash(location.hash)) return;
   try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.build && j.build !== window.MEBEL_BUILD) { $('#upd span').textContent = j.v && j.v !== VERSIONS[0].v ? 'Вышла версия ' + j.v : 'Есть обновление приложения'; $('#upd').classList.remove('hide'); } } catch {}
 }
 if (window.MEBEL_BUILD) { setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); }); }
+// Пустые цены и детали вне раскроя занижают итог: перед КП и ссылкой показываем, чего не хватает.
+function offerCheck(okText, go) {
+  const o = cur(), e = Core.estimate(o), of = Core.offerOf(o), tiers = of.mode === 'key' ? of.tiers : [];
+  const g = [...new Set([e, ...tiers.map(t => Core.estimate(Core.tierOrder(o, t)))].flatMap(missingInPrice).concat(Core.offerGaps(o, e).map(t => t.toLowerCase())))];
+  if (!e.parts.length) return toast('Добавьте изделия');
+  if (!g.length) return go();
+  ask(`Цена в КП будет занижена. Не посчитано: ${g.join(', ')}.`, 'Заполнить цены', () => { tab = 'est'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, [okText, go]);
+}
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hide'), 2600); }
 function ask(text, okText, fn, alt) {
   const d = $('#dlg');
@@ -1348,7 +1375,7 @@ function renderList() {
   m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="list">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null;
-    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
+    return `<div class="orow"><button class="o" data-a="open:${E(o.id)}"><span><b>Заказ ${E(o.number)}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</b><span class="mute">${o.share && o.share.reply && !(o.schedule.done || {}).prepay ? '<span class="rpl">Клиент заказал</span> ' : ''}Этап: ${st.title}${dl && st.key !== 'closed' ? ` · срок ${fdate(dl)} <span class="${left < 0 ? 'warn' : ''}">(${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.)</span>` : ''}${o.customer.address ? ' · ' + E(o.customer.address) : ''}</span></span><span class="sum">${priceGaps(e).length ? '<span class="warn" title="Нет цен у части позиций">⚠ </span>' : ''}${rub(e.total, o)}</span></button><details class="omenu gearm"><summary class="rb" aria-label="Настройки заказа ${E(o.number)}" title="Настройки заказа">${ic('gear')}</summary><div class="mn"><button data-a="open:${E(o.id)}">${ic('scene')}Открыть</button><button data-a="edit:${E(o.id)}">${ic('edit')}Изменить данные</button><button data-a="dupOrderId:${E(o.id)}">${ic('copy')}Копировать</button><button class="del" data-a="delOrderId:${E(o.id)}">${ic('trash')}Удалить</button></div></details></div>`;
   }).join('')}</div>`)
     : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="newPick">+ Новый заказ</button></div></div>` + syncCard() + backupCard();
 }
@@ -3240,7 +3267,7 @@ function tierCards(o, of) {
 }
 function vDocs(o) {
   return `${pathStrip(o)}<h2>Для клиента</h2>${offerForm(o)}
-  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>
+  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>${Core.offerOf(o).mode === 'key' ? shareCard(o) : ''}
   <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
@@ -3347,31 +3374,149 @@ const kpLang = o => { const uk = Core.offerOf(o).lang === 'uk'; return { t: (ru,
 // Шапка КП: логотип и контакты мастерской.
 const kpHead = o => { const c = o.company || {}, t = [c.name, c.phone].filter(Boolean);
   return catalog.logo || t.length ? `<div class="kph">${catalog.logo ? `<img src="${E(catalog.logo)}" alt="">` : '<span></span>'}<div>${t.map((x, i) => i || t.length === 1 && !c.name ? E(x) : `<b>${E(x)}</b>`).join('<br>')}</div></div>` : ''; };
-/** КП «под ключ»: 3D, цена или три комплектации, что входит, условия. Размеров и цен по модулям нет. */
-function keyBlocks(o, e) {
-  const { t, n } = kpLang(o);
-  const c = o.company, of = Core.offerOf(o), cust = o.customer, matName = id => n((o.materials.find(m => m.id === id) || {}).name || '');
+/** Содержание КП «под ключ» без картинок: одно и то же для PDF и для страницы по ссылке. Размеров и цен по модулям нет. */
+function keyData(o, e) {
+  const { t, n } = kpLang(o), c = o.company, of = Core.offerOf(o), matName = id => n((o.materials.find(m => m.id === id) || {}).name || '');
   const names = q => { const u = k => [...new Set(q.products.filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
   const pay = total => of.prepay ? Math.round(total * of.prepay / 100) : 0;
-  const li = (a, cls = 'yes') => `<div class="kpl ${cls}">${a.map(x => `<span>${E(x)}</span>`).join('')}</div>`;
-  // С одной ценой КП помещается на один лист, поэтому картинка ниже.
-  const ih = of.tiers.length ? 400 : 300, img = o.products.length ? shot(o, 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
-  const out = [`${kpHead(o)}<h1>${t('Мебель под ключ', 'Меблі під ключ')}</h1><p>${t('Предложение', 'Пропозиція')} № ${E(o.number)} ${t('от', 'від')} ${E(o.date ? fdate(o.date) : '')}${cust.name ? `<br><b>Для кого:</b> ${E(cust.name)}` : ''}${cust.address ? `<br><b>${t('Адрес', 'Адреса')}:</b> ${E(cust.address)}` : ''}</p>${img ? `<img src="${img}" alt="" style="width:694px;height:${ih}px;display:block;border-radius:8px">` : ''}`];
-  if (of.tiers.length) out.push(`<h2>${t('Три комплектации на выбор', 'Три комплектації на вибір')}</h2><div class="kpt">${of.tiers.map(tr => { const q = Core.tierOrder(o, tr), x = Core.estimate(q), [f, b] = names(q), g = missingInPrice(x);
-    return `<div><img src="${shot(q, 218, 150, false, { yaw: -0.5, pitch: 0.3, zoom: 1.15 })}" alt=""><b>${E(n(tr.name))}</b><strong>${g.length ? t('цена уточняется', 'ціна уточнюється') : rub(x.total)}</strong>${!g.length && pay(x.total) ? `<i>${t('предоплата', 'передоплата')} ${rub(pay(x.total))}</i>` : ''}${f ? `<p>${t('Фасады', 'Фасади')}: ${E(f)}</p>` : ''}${b ? `<p>Корпус: ${E(b)}</p>` : ''}${tr.note ? `<p>${E(tr.note)}</p>` : ''}</div>`; }).join('')}</div>`);
-  else { const [f, b] = names(o); out.push(`<div class="kpp"><div><span>${t('Цена под ключ', 'Ціна під ключ')}</span><strong>${rub(e.total)}</strong></div>${f || b ? `<p>${f ? `${t('Фасады', 'Фасади')}: ${E(f)}` : ''}${f && b ? '<br>' : ''}${b ? `Корпус: ${E(b)}` : ''}</p>` : ''}</div>`); }
-  if (of.inc.length) out.push(`<h2>${t('Что входит в цену', 'Що входить у ціну')}</h2>${li(of.inc.map(x => t(x.t, x.uk)))}`);
   // Состав без размеров: одинаковые названия складываются.
   const set = new Map(); o.products.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
-  const kit = e.kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name)), has = [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kit);
-  if (has.length) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(has, 'dot')}`);
+  const kit = e.kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name));
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], of.tiers.length ? [] : missingInPrice(e).map(n));
-  if (notIn.length) out.push(`<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E([...new Set(notIn)].join(', '))}.</p>`);
-  const p = pay(e.total), one = !of.tiers.length, term = +o.schedule.termDays || 0;
-  const rows = [term && [t('Срок', 'Термін'), `${term} ${t('рабочих дней', 'робочих днів')} ${of.prepay ? t('после предоплаты', 'після передоплати') : t('после замера', 'після заміру')}`], p && [t('Предоплата', 'Передоплата'), one ? `${num(of.prepay)} %, ${rub(p)}` : `${num(of.prepay)} % ${t('от выбранной комплектации', 'від обраної комплектації')}`], p && of.prepay < 100 && [t('Остаток', 'Залишок'), one ? rub(e.total - p) : `${num(100 - of.prepay)} %`],
-    of.warranty && [t('Гарантия', 'Гарантія'), `${num(of.warranty)} ${t('мес.', 'міс.')}`], [t('Цена действует', 'Ціна діє'), `${E(c.note || 14)} ${t('дней от даты предложения', 'днів від дати пропозиції')}`]].filter(Boolean);
-  out.push(`<h2>${t('Условия', 'Умови')}</h2><table><tbody>${rows.map(([a, b]) => `<tr><td style="width:180px;color:#555">${a}</td><td><b>${b}</b></td></tr>`).join('')}</tbody></table><p style="color:#555">${t('Цвета на картинке условные, образцы материалов покажем при встрече.', 'Кольори на зображенні умовні, зразки матеріалів покажемо під час зустрічі.')}</p>`);
+  const p = pay(e.total), one = !of.tiers.length, term = +o.schedule.termDays || 0, [f, b] = names(o);
+  return {
+    lang: of.lang, number: String(o.number || ''), date: o.date || '', days: +c.note || 14, name: o.customer.name || '', company: c.name || '', phone: c.phone || '', price: one ? rub(e.total, o) : '', f, b,
+    tiers: of.tiers.map(tr => { const q = Core.tierOrder(o, tr), x = Core.estimate(q), [f, b] = names(q), g = missingInPrice(x), pre = pay(x.total);
+      return { name: n(tr.name), price: g.length ? '' : rub(x.total, o), pre: !g.length && pre ? rub(pre, o) : '', f, b, note: tr.note || '' }; }),
+    inc: of.inc.map(x => t(x.t, x.uk)), get: [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kit), notIn: [...new Set(notIn)],
+    rows: [term && [t('Срок', 'Термін'), `${term} ${t('рабочих дней', 'робочих днів')} ${of.prepay ? t('после предоплаты', 'після передоплати') : t('после замера', 'після заміру')}`],
+      p && [t('Предоплата', 'Передоплата'), one ? `${num(of.prepay)} %, ${rub(p, o)}` : `${num(of.prepay)} % ${t('от выбранной комплектации', 'від обраної комплектації')}`], p && of.prepay < 100 && [t('Остаток', 'Залишок'), one ? rub(e.total - p, o) : `${num(100 - of.prepay)} %`],
+      of.warranty && [t('Гарантия', 'Гарантія'), `${num(of.warranty)} ${t('мес.', 'міс.')}`], [t('Цена действует', 'Ціна діє'), `${c.note || 14} ${t('дней от даты предложения', 'днів від дати пропозиції')}`]].filter(Boolean)
+  };
+}
+/** КП «под ключ» в PDF: 3D, цена или три комплектации, что входит, условия. */
+function keyBlocks(o, e) {
+  const { t } = kpLang(o), d = keyData(o, e), of = Core.offerOf(o), cust = o.customer;
+  const li = (a, cls = 'yes') => `<div class="kpl ${cls}">${a.map(x => `<span>${E(x)}</span>`).join('')}</div>`;
+  // С одной ценой КП помещается на один лист, поэтому картинка ниже.
+  const ih = d.tiers.length ? 400 : 300, img = o.products.length ? shot(o, 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  const out = [`${kpHead(o)}<h1>${t('Мебель под ключ', 'Меблі під ключ')}</h1><p>${t('Предложение', 'Пропозиція')} № ${E(d.number)} ${t('от', 'від')} ${E(d.date ? fdate(d.date) : '')}${cust.name ? `<br><b>Для кого:</b> ${E(cust.name)}` : ''}${cust.address ? `<br><b>${t('Адрес', 'Адреса')}:</b> ${E(cust.address)}` : ''}</p>${img ? `<img src="${img}" alt="" style="width:694px;height:${ih}px;display:block;border-radius:8px">` : ''}`];
+  const mats = (f, b, w) => `${f ? w(`${t('Фасады', 'Фасади')}: ${E(f)}`) : ''}${b ? w(`Корпус: ${E(b)}`) : ''}`;
+  if (d.tiers.length) out.push(`<h2>${t('Три комплектации на выбор', 'Три комплектації на вибір')}</h2><div class="kpt">${d.tiers.map((x, i) =>
+    `<div><img src="${shot(Core.tierOrder(o, of.tiers[i]), 218, 150, false, { yaw: -0.5, pitch: 0.3, zoom: 1.15 })}" alt=""><b>${E(x.name)}</b><strong>${x.price || t('цена уточняется', 'ціна уточнюється')}</strong>${x.pre ? `<i>${t('предоплата', 'передоплата')} ${x.pre}</i>` : ''}${mats(x.f, x.b, y => `<p>${y}</p>`)}${x.note ? `<p>${E(x.note)}</p>` : ''}</div>`).join('')}</div>`);
+  else out.push(`<div class="kpp"><div><span>${t('Цена под ключ', 'Ціна під ключ')}</span><strong>${d.price}</strong></div>${d.f || d.b ? `<p>${mats(d.f, d.b, y => `${y}<br>`)}</p>` : ''}</div>`);
+  if (d.inc.length) out.push(`<h2>${t('Что входит в цену', 'Що входить у ціну')}</h2>${li(d.inc)}`);
+  if (d.get.length) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}`);
+  if (d.notIn.length) out.push(`<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(d.notIn.join(', '))}.</p>`);
+  out.push(`<h2>${t('Условия', 'Умови')}</h2><table><tbody>${d.rows.map(([a, b]) => `<tr><td style="width:180px;color:#555">${E(a)}</td><td><b>${E(b)}</b></td></tr>`).join('')}</tbody></table><p style="color:#555">${t('Цвета на картинке условные, образцы материалов покажем при встрече.', 'Кольори на зображенні умовні, зразки матеріалів покажемо під час зустрічі.')}</p>`);
   return out;
+}
+
+// ---------- ссылка клиенту ----------
+// На сервер уходит только содержание КП и 3D: без адреса и телефона клиента, себестоимости и размеров в тексте.
+const SHARE_CONSOLE = `https://console.firebase.google.com/project/${FB_CONFIG.projectId}/firestore/rules`;
+const shareUrl = id => (isSite() ? location.origin + location.pathname : SITE) + '#k.' + id;
+const shareSet = new Map(); let shareErr = '', shareBusy = false;
+function sharePack(o, e) {
+  const boxesOf = q => { const sc = Core.scene(q); return sc.items.concat(sc.decor); };
+  return { v: 1, ...keyData(o, e), logo: catalog.logo || '', scene: Share.packBoxes(boxesOf(o), Core.offerOf(o).tiers.map(t => boxesOf(Core.tierOrder(o, t)))) };
+}
+async function shareSend(o) {
+  if (shareBusy || fb.state !== 'in') return; shareBusy = true; shareErr = '';
+  try {
+    const e = Core.estimate(o), sig = Share.sign(keyData(o, e)), old = o.share, ref = old && !old.reply ? fb.fs.collection('shares').doc(old.id) : fb.fs.collection('shares').doc();
+    await ref.set({ uid: fb.user.uid, data: JSON.stringify(sharePack(o, e)), updatedAt: Date.now() });
+    o.share = { id: ref.id, at: Date.now(), sig }; touch(o); shareWatch();
+    if (old && old.id !== ref.id) shareDrop(old.id).catch(() => {});
+    toast(old ? 'Ссылка обновлена' : 'Ссылка готова');
+  } catch (err) { console.error(err); shareErr = err && err.code === 'permission-denied' ? 'rules' : 'net'; }
+  shareBusy = false; render();
+}
+async function shareDrop(id) {
+  const un = shareSet.get(id); if (un) { un(); shareSet.delete(id); }
+  if (fb.state !== 'in') throw new Error('нет входа');
+  // Сначала ответ: права на него проверяются по самому предложению.
+  const d = fb.fs.collection('shares').doc(id); await d.collection('reply').doc('order').delete(); await d.delete();
+}
+// Ответы клиентов приходят сами, пока приложение открыто.
+function shareWatch() {
+  if (fb.state !== 'in') return;
+  orders.filter(o => o.share && !o.share.reply && !shareSet.has(o.share.id)).slice(-40).forEach(o => {
+    const id = o.share.id, oid = o.id;
+    shareSet.set(id, fb.fs.collection('shares').doc(id).collection('reply').doc('order').onSnapshot(doc => {
+      const x = orders.find(q => q.id === oid); if (!doc.exists || !x || !x.share || x.share.id !== id || x.share.reply) return;
+      let r; try { r = Share.cleanReply(JSON.parse(doc.data().data)); } catch { return; }
+      const at = doc.data().at; x.share.reply = { ...r, at: at && at.toMillis ? at.toMillis() : Date.now() }; touch(x); render(); toast(`Клиент заказал: заказ ${x.number}`);
+    }, () => { shareSet.delete(id); }));
+  });
+}
+function shareStop() { shareSet.forEach(un => un()); shareSet.clear(); }
+function shareCard(o) {
+  const s = o.share, h = '<h3>Ссылка клиенту</h3>';
+  if (!fbAvail()) return `${h}<p class="mute">Клиент открывает КП на телефоне, крутит 3D и нажимает «Заказать». Ссылка создаётся на сайте после входа в Google.</p>`;
+  if (fb.state !== 'in') return `${h}<p class="mute">Клиент открывает КП на телефоне, крутит 3D и нажимает «Заказать». Чтобы создать ссылку, войдите в Google.</p><div class="bar"><button data-a="cab:sync">Войти</button></div>`;
+  const err = shareErr === 'rules' ? `<div class="card"><p style="margin-top:0"><b>Firebase пока не разрешает ссылки.</b> Это включается один раз: скопируйте блок, откройте правила и вставьте его перед двумя последними скобками «}». Остальные правила не меняйте, потом нажмите Publish.</p><div class="bar"><button class="pri" data-a="shareRules">${ic('copy')} Скопировать блок</button><button data-a="shareConsole">Открыть правила</button></div></div>`
+    : shareErr ? '<p class="warn">Не получилось: нет связи с сервером. Попробуйте ещё раз.</p>' : '';
+  if (!s) return `${h}<p class="mute">Клиент открывает КП на телефоне, крутит 3D и нажимает «Заказать». Открыть может любой, у кого есть ссылка. Адреса и телефона клиента в ней нет.</p>${err}<div class="bar"><button class="pri" data-a="shareNew">${shareBusy ? 'Создаю…' : 'Создать ссылку'}</button></div>`;
+  const r = s.reply, old = !r && s.sig !== Share.sign(keyData(o, est)), tiers = Core.offerOf(o).tiers;
+  if (r) return `${h}<div class="card shr"><b>Клиент заказал${r.tierName ? ` «${E(r.tierName)}»` : ''}${r.price ? ', ' + E(r.price) : ''}</b><p>${E([r.name, r.phone].filter(Boolean).join(', '))}${r.note ? `<br>${E(r.note)}` : ''}<br><span class="mute">${new Date(r.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></p>
+    <div class="bar">${tiers[r.tier] ? `<button class="pri" data-a="tierTake:${r.tier}">Взять в заказ</button>` : ''}<button data-a="shareNew">Новая ссылка</button><button class="del" data-a="shareOff">Закрыть ссылку</button></div></div>${err}`;
+  return `${h}${old ? `<div class="gapln">${ic('warnI')}<span>Заказ изменился. Клиент видит прежнее КП. <button class="ghost" data-a="shareNew">Обновить ссылку</button></span></div>` : '<p class="mute">Ссылка открыта. Когда клиент нажмёт «Заказать», ответ появится здесь и в списке заказов.</p>'}${err}
+    <div class="bar"><button class="pri" data-a="shareGo">${ic('send')} Отправить</button><button data-a="shareCopy">${ic('copy')} Скопировать</button><button class="del" data-a="shareOff">Закрыть ссылку</button></div>`;
+}
+
+/** Страница клиента: КП по ссылке, 3D и заявка. Приложение мебельщика при этом не запускается. */
+async function clientPage(id) {
+  const top = $('#top'), m = $('#main'); $('#dock').classList.add('hide'); m.className = 'cl'; document.body.classList.add('clb');
+  const say = (a, b) => { top.innerHTML = ''; m.innerHTML = `<div class="card"><h1>${a}</h1><p>${b}</p></div>`; };
+  m.innerHTML = '<p class="mute">Відкриваю пропозицію…</p>';
+  let d, ref;
+  try {
+    for (const k of ['fbApp', 'fbStore']) await loadScript(LIBS[k]);
+    firebase.initializeApp(FB_CONFIG); ref = firebase.firestore().collection('shares').doc(id);
+    const doc = await ref.get(); if (!doc.exists) return say('Пропозиція закрита', 'Попросіть майстра надіслати нове посилання.');
+    d = JSON.parse(doc.data().data);
+  } catch (e) { console.error(e); return say('Не вдалося відкрити', 'Перевірте інтернет і оновіть сторінку.'); }
+  const uk = d.lang === 'uk', t = (ru, ua) => uk ? ua : ru; document.documentElement.lang = uk ? 'uk' : 'ru';
+  document.title = `${t('Мебель под ключ', 'Меблі під ключ')}${d.company ? ' · ' + d.company : ''}`;
+  const tel = String(d.phone || '').replace(/[^\d+]/g, ''), logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo || '') ? d.logo : '';
+  top.innerHTML = logo || d.company || tel ? `<div class="row1">${logo ? `<img src="${logo}" alt="">` : ''}<b>${E(d.company)}</b>${tel ? `<a href="tel:${E(tel)}">${E(d.phone)}</a>` : ''}</div>` : '';
+  const ts = d.tiers || [], LSK = 'mebel.k.' + id, li = (a, cls) => `<ul class="${cls}">${a.map(x => `<li>${E(x)}</li>`).join('')}</ul>`;
+  let sel = ts.length ? Math.max(0, ts.findIndex((x, i) => i && x.price)) : -1, done = false; try { done = !!localStorage.getItem(LSK); } catch {}
+  const end = d.date ? new Date(Date.parse(d.date) + (d.days || 14) * 864e5) : null, late = end && end < new Date();
+  m.innerHTML = `<h1>${t('Мебель под ключ', 'Меблі під ключ')}</h1><p class="mute">${t('Предложение', 'Пропозиція')} № ${E(d.number)}${d.date ? ` ${t('от', 'від')} ${fdate(d.date)}` : ''}${d.name ? ` · ${E(d.name)}` : ''}</p>
+    <div class="c3w"><canvas class="c3" aria-label="${t('3D-модель мебели', '3D-модель меблів')}"></canvas><span>${t('Модель можно вращать', 'Модель можна обертати')}</span></div>
+    ${ts.length ? `<h2>${t('Выберите комплектацию', 'Оберіть комплектацію')}</h2><div class="ct" role="radiogroup">${ts.map((x, i) => `<button role="radio" data-i="${i}"><b>${E(x.name)}</b><strong>${E(x.price) || t('цена уточняется', 'ціна уточнюється')}</strong>${x.pre ? `<small>${t('предоплата', 'передоплата')} ${E(x.pre)}</small>` : ''}${x.f ? `<span>${t('Фасады', 'Фасади')}: ${E(x.f)}</span>` : ''}${x.b ? `<span>Корпус: ${E(x.b)}</span>` : ''}${x.note ? `<span>${E(x.note)}</span>` : ''}</button>`).join('')}</div>`
+      : `<div class="card cp"><span>${t('Цена под ключ', 'Ціна під ключ')}</span><strong>${E(d.price)}</strong>${d.f ? `<small>${t('Фасады', 'Фасади')}: ${E(d.f)}</small>` : ''}${d.b ? `<small>Корпус: ${E(d.b)}</small>` : ''}</div>`}
+    ${late ? `<p class="warn">${t('Срок действия цены прошёл. Отправьте заявку, и мастер подтвердит цену.', 'Термін дії ціни минув. Надішліть заявку, і майстер підтвердить ціну.')}</p>` : ''}
+    ${d.inc.length ? `<h2>${t('Что входит в цену', 'Що входить у ціну')}</h2>${li(d.inc, 'yes')}` : ''}${d.get.length ? `<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}` : ''}
+    ${d.notIn.length ? `<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(d.notIn.join(', '))}.</p>` : ''}
+    <h2>${t('Условия', 'Умови')}</h2><dl>${d.rows.map(([a, b]) => `<div><dt>${E(a)}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>
+    <p class="mute">${t('Цвета на картинке условные, образцы материалов покажем при встрече.', 'Кольори на зображенні умовні, зразки матеріалів покажемо під час зустрічі.')}</p><section class="card" id="cf"></section>`;
+  const c = m.querySelector('canvas'), v = { yaw: -0.5, pitch: 0.36, zoom: 1.05 }; let boxes = Share.unpackBoxes(d.scene, sel);
+  const draw = () => draw3d(c, boxes, v); new ResizeObserver(draw).observe(c);
+  attachViewer(c, v, draw, () => {}, () => { v.yaw = -0.5; v.pitch = 0.36; v.zoom = 1.05; draw(); }); c.onwheel = null;
+  const form = $('#cf'), pick = () => ts[sel] || { name: '', price: d.price };
+  const thanks = () => { form.innerHTML = `<h2>${t('Заявка отправлена', 'Заявку надіслано')}</h2><p>${t('Мастер свяжется с вами, чтобы согласовать замер и предоплату.', 'Майстер зв’яжеться з вами, щоб узгодити замір і передоплату.')}</p>${tel ? `<a class="btn" href="tel:${E(tel)}">${t('Позвонить мастеру', 'Зателефонувати майстру')}</a>` : ''}`; };
+  const sum = () => { const x = pick(), el = $('#cs'); if (el) el.textContent = [x.name, x.price].filter(Boolean).join(', '); };
+  const mark = () => { m.querySelectorAll('.ct button').forEach((b, i) => b.setAttribute('aria-checked', i === sel)); sum(); };
+  m.querySelectorAll('.ct button').forEach(b => { b.onclick = () => { sel = +b.dataset.i; boxes = Share.unpackBoxes(d.scene, sel); draw(); mark(); }; });
+  if (done) thanks(); else {
+    form.innerHTML = `<h2>${t('Заказать', 'Замовити')}</h2><p id="cs"></p><form novalidate><label>${t('Имя', 'Ім’я')}<input name="n" autocomplete="name" maxlength="80"></label><label>Телефон<input name="p" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" placeholder="+380"></label><label>${t('Комментарий, если нужен', 'Коментар, якщо потрібен')}<textarea name="c" rows="3" maxlength="500"></textarea></label>
+      <p class="warn" role="alert"></p><button class="pri">${t('Заказать', 'Замовити')}</button><p class="mute">${t('Это заявка, платить сейчас не нужно. Имя и телефон увидит только мастер.', 'Це заявка, платити зараз не потрібно. Ім’я та телефон побачить лише майстер.')}</p></form>`;
+    const f = form.querySelector('form'), er = f.querySelector('.warn'), btn = f.querySelector('.pri');
+    f.onsubmit = async ev => {
+      ev.preventDefault(); er.textContent = '';
+      if (!Share.validPhone(f.p.value)) { er.textContent = t('Впишите телефон, чтобы мастер мог перезвонить.', 'Впишіть телефон, щоб майстер міг передзвонити.'); f.p.focus(); return; }
+      const x = pick(); btn.disabled = true;
+      try {
+        await ref.collection('reply').doc('order').set({ data: JSON.stringify(Share.cleanReply({ tier: sel, tierName: x.name, price: x.price, name: f.n.value, phone: f.p.value, note: f.c.value })), at: firebase.firestore.FieldValue.serverTimestamp() });
+        try { localStorage.setItem(LSK, '1'); } catch {} thanks();
+      } catch (e) { btn.disabled = false;
+        er.textContent = e && e.code === 'permission-denied' ? t('Заявка по этой ссылке уже есть или ссылка закрыта. Позвоните мастеру.', 'Заявка за цим посиланням уже є або посилання закрите. Зателефонуйте майстру.') : t('Не получилось отправить. Проверьте интернет и попробуйте ещё раз.', 'Не вдалося надіслати. Перевірте інтернет і спробуйте ще раз.'); }
+    };
+  }
+  mark();
 }
 function clientBlocks(o, e) {
   const c = o.company || {};
@@ -3478,6 +3623,9 @@ bzf.onchange = async () => {
   toast(`Импорт: ${o.products.length} блоков, ${Core.allParts(o).reduce((a, p) => a + p.quantity, 0)} деталей`);
 };
 
+const shareId = Share.parseHash(location.hash);
+addEventListener('hashchange', () => { if (Share.parseHash(location.hash) !== shareId) location.reload(); });
+if (shareId) clientPage(shareId); else {
 orders = loadLocal();
 catalog = loadCatalog();
 if (!catalog) { catalog = initCatalog([...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]); try { localStorage.setItem(LSC, JSON.stringify(catalog)); } catch {} }
@@ -3488,6 +3636,7 @@ fromHash();
 addEventListener('hashchange', fromHash);
 if (fbAvail() && localStorage.getItem(LSF) === '1') { fb.state = 'loading'; fbLoad().catch(() => { fb.state = 'error'; fb.err = 'Нет связи с сервером. Заказы сохраняются на устройстве.'; render(); }); }
 connectCloud().then(() => { if (!picked) fromHash(); });
+}
 }
 </script>
 </body>
