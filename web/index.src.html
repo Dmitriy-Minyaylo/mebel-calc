@@ -866,7 +866,7 @@ const actions = {
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
   applyRow: kind => {
     const o = cur(), L = o.layout; let n = 0;
-    o.products.forEach(p => { if (p.source !== 'template' || p.params.kind !== kind) return; n++;
+    o.products.forEach(p => { if (p.source !== 'template' || p.params.kind !== kind || Core.isFree(p)) return; n++;
       if (kind === 'wallCabinet') { p.params.height = L.upperHeight; p.params.depth = L.upperDepth; } else { p.params.height = L.baseHeight; p.params.depth = L.baseDepth; } });
     touch(o); render(); toast(n ? 'Обновлено модулей: ' + n : 'Таких модулей пока нет');
   },
@@ -1474,6 +1474,7 @@ const KU = (W, H, parts, shelves = [], rods = []) => ({ partitions: parts.map(x 
 const SETS = [
   { k: 'kitchen', t: 'Кухни', items: [
     { n: 'Прямая 2,4 м', d: 'мойка, ящики, 3 верхних', L: { wallLength: 2400 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['w', 800], ['w', 800], ['w', 800]] },
+    { n: 'С техникой, 3,6 м', d: 'духовка, посудомойка, холодильник', L: { wallLength: 3600 }, m: [['b', 400, { doors: 1 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { appl: 'dish' }], ['b', 600, { appl: 'oven', hob: true }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['p', 600, { appl: 'fridge', height: 2000, depth: 650 }], ['w', 400, { doors: 1 }], ['w', 800], ['w', 600], ['w', 600, { hoodIn: true }], ['w', 600]] },
     { n: 'Прямая 3 м с пеналом', d: 'пенал под технику в конце ряда', L: { wallLength: 3000 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
     { n: 'Угловая 2,8 × 1,8 м', d: 'угловая тумба с глухой частью', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['b', 550, { wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }], ['w', 650, { wall: 2 }]] },
     { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['p', 550, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }]] },
@@ -1544,7 +1545,8 @@ function setProducts(o, set, L) {
     const { wall, gapBefore, ...rest } = x;
     Object.assign(q, { width: w }, JSON.parse(JSON.stringify(rest)));
     if (q.sink) q.sink = true;
-    p.name = c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
+    if (q.appl) Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: 0 });
+    p.name = q.appl ? { dish: 'Под посудомойку', oven: 'Тумба под духовку' }[q.appl] || Core.APPL[q.appl].name : q.hoodIn ? 'Верхний, вытяжка' : c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
     if (gapBefore) p.gapBefore = gapBefore;
     if (wall === 2) p.wall = 2;
     return p;
@@ -1571,8 +1573,18 @@ const PRESETS = [
   ['Верхний, 2 двери', 'wallCabinet', { width: 800, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }],
   ['Верхний, 1 дверь', 'wallCabinet', { width: 400, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0 }],
   ['Угловая тумба, глухой угол', 'baseCabinet', { width: 1000, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0, blind: 620 }],
-  ['Угловой верхний, глухой угол', 'wallCabinet', { width: 650, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0, blind: 350 }]
+  ['Угловой верхний, глухой угол', 'wallCabinet', { width: 650, height: 720, depth: 300, shelves: 1, doors: 1, drawers: 0, blind: 350 }],
+  // Техника: своя группа каталога. free — размеры прибора, стена их не меняет.
+  ['Плита отдельная', 'wardrobe', { appl: 'stove', width: 600, height: 850, depth: 600 }, 'free'],
+  ['Тумба под духовку', 'baseCabinet', { appl: 'oven', hob: true, width: 600, height: 720, depth: 560 }, 'appl'],
+  ['Тумба под варочную', 'baseCabinet', { hob: true, width: 600, height: 720, depth: 560, shelves: 1, doors: 2, drawers: 0 }, 'appl'],
+  ['Под посудомойку 60', 'baseCabinet', { appl: 'dish', width: 600, height: 720, depth: 560 }, 'appl'],
+  ['Под посудомойку 45', 'baseCabinet', { appl: 'dish', width: 450, height: 720, depth: 560 }, 'appl'],
+  ['Холодильник', 'wardrobe', { appl: 'fridge', width: 600, height: 2000, depth: 650 }, 'free'],
+  ['Вытяжка купольная', 'wallCabinet', { appl: 'hood', width: 600, height: 700, depth: 480 }, 'free'],
+  ['Верхний со встроенной вытяжкой', 'wallCabinet', { hoodIn: true, width: 600, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }, 'appl']
 ];
+const isApplPreset = pr => pr[3] === 'appl' || pr[3] === 'free', APPL_AT = PRESETS.findIndex(isApplPreset);
 function presetIcon(kind, pr) {
   const W = pr.width, H = pr.height, s = 44 / Math.max(W, H), w = W * s, h = H * s, x = (40 - w) / 2, y = (48 - h) / 2;
   let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
@@ -1697,7 +1709,7 @@ function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type =
     const was = showEdges; showEdges = false;
     if (dimOpt) {
       // Карточка каталога: схематичные размеры (высота, ширина, глубина) и масштаб, при котором модель с размерами целиком влезает в картинку.
-      const dims = catDims(sc.items, dimOpt.labels, ord);
+      const dims = catDims(withAppl(sc), dimOpt.labels, ord);
       const f = draw3d(thumbCv, boxes, { ...v, zoom: 1 }, null, dims);
       if (f && f.tf) {
         const pts = dims.flatMap(d => [d.a, d.b]).map(P => f.tf(...P));
@@ -1716,6 +1728,8 @@ function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type =
 // Размерные линии вокруг модели: «В» по левому переднему ребру, «Ш» по низу, «Г» по верхнему правому ребру.
 // Если есть и верхние, и нижние модули — глубина подписана у каждого яруса отдельно.
 // labels — размеры из параметров (корпус без выступа фасадов); без них подписи по габариту модели.
+// Габарит считается и по технике: у плиты и холодильника деталей нет.
+const withAppl = sc => sc.items.concat(sc.decor.filter(b => b.role === 'appl'));
 function catDims(items, labels, ord) {
   const c = items.filter(b => b.partId); if (!c.length) return [];
   const ext = arr => ({ x0: Math.min(...arr.map(b => b.x)), x1: Math.max(...arr.map(b => b.x + b.dx)), y0: Math.min(...arr.map(b => b.y)), y1: Math.max(...arr.map(b => b.y + b.dy)), z0: Math.min(...arr.map(b => b.z)), z1: Math.max(...arr.map(b => b.z + b.dz)) });
@@ -1739,7 +1753,7 @@ function thumbOf(key, ord, labels) {
 // Габарит пресета так, как он встанет в заказ (высота и глубина тумб и верхних — из окна «Стена»).
 const presetDims = (o, i) => { const q = presetOrder(o, i).products[0].params; return { w: +q.width, h: +q.height, d: +q.depth }; };
 // Габарит набора: ширина и высота по модели, глубина — самая глубокая из корпусов (без выступа фасадов).
-const setDims = ord => { const it = Core.scene(ord, { noRoom: true }).items.filter(b => b.partId); if (!it.length) return null;
+const setDims = ord => { const it = withAppl(Core.scene(ord, { noRoom: true })).filter(b => b.partId); if (!it.length) return null;
   const ext = (a, d) => Math.max(...it.map(b => b[a] + b[d])) - Math.min(...it.map(b => b[a]));
   const dp = Math.max(0, ...ord.products.map(p => +((p.source === 'template' ? p.params : p.fromParams) || {}).depth || 0));
   return { w: ext('x', 'dx'), h: ext('y', 'dy'), d: dp || ext('z', 'dz') }; };
@@ -1748,6 +1762,8 @@ const dimTxt = L => `${Math.round(L.h)} × ${Math.round(L.w)} × ${Math.round(L.
 // пенал — на глубину тумб и в рост до верха верхних модулей (как в типовой кухне).
 function presetParams(o, i) {
   const [, k, pr, tag] = PRESETS[i], L = Core.layoutOf(o), q = { ...pr };
+  if (q.appl) Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: 0 });
+  if (tag === 'free') return q;
   if (k === 'wallCabinet') Object.assign(q, { height: +L.upperHeight, depth: +L.upperDepth });
   if (k === 'baseCabinet') Object.assign(q, { height: +L.baseHeight, depth: +L.baseDepth });
   if (tag === 'tall') { const top = Core.upperY(o) + +L.upperHeight; if (top > 1500 && top <= +L.wallHeight) q.height = Math.round(top); q.depth = +L.baseDepth || q.depth; }
@@ -1763,21 +1779,22 @@ function vAdd(o) {
   const ck = o.materials.map(m => m.color).join(), L = o.layout;
   const wallChips = L.corner ? `<span class="fl" style="margin-top:10px">На какую стену</span><div class="chips">${[1, 2].map(n => `<button data-a="addWall:${n}" aria-pressed="${addWall === n}">Стена ${n}</button>`).join('')}</div>` : '';
   if (!libG) {
-    const cards = [['mods', 'Отдельные модули', PRESETS.length + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1), presetDims(o, 1))]]
+    const cards = [['mods', 'Отдельные модули', APPL_AT + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1), presetDims(o, 1))],
+      ['appl', 'Техника', 'плита, духовка, холодильник', thumbOf(`pre:${APPL_AT}:` + ck, presetOrder(o, APPL_AT), presetDims(o, APPL_AT))]]
       .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', (so => thumbOf(`set:${gi}:0:${ck}`, so, setDims(so)))(setOrder(o, g.items[0]))]));
     return `<p class="mute" style="margin:12px 0 10px">Выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
       <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${libImg(img, t)}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
       <button class="lc" data-a="libG:own"><span class="noimg own">${ic('edit')}</span><b>Своё изделие</b><small>нестандарт: по размерам или деталями</small></button></div>`;
   }
   const g = SETS.findIndex(x => x.k === libG);
-  const title = libG === 'mods' ? 'Отдельные модули' : libG === 'own' ? 'Своё изделие' : SETS[g].t;
+  const title = libG === 'mods' ? 'Отдельные модули' : libG === 'appl' ? 'Техника' : libG === 'own' ? 'Своё изделие' : SETS[g].t;
   const crumb = `<div class="crumb"><button class="ghost" data-a="libG:">${ic('left')} Мебель</button><b>${E(title)}</b></div>`;
   if (libG === 'own') return crumb + wallChips + `<div class="lib2 one">
     <button class="lc" data-a="addCustom"><span class="noimg own">${ic('products')}</span><b>По размерам</b><small>Корпус любой ширины, высоты и глубины. Стойки, полки и штанги ставите на чертеже, двери и ящики числом.</small></button>
     <button class="lc" data-a="addManual"><span class="noimg own">${ic('list')}</span><b>Деталями</b><small>Любая конструкция: каждая деталь со своим размером, материалом, кромкой и положением.</small></button></div>
     <p class="mute">Пока рисуете, изделие видно на чертеже и в 3D. Вверху окна «Модуль» кнопки ✓ применить и ✕ отменить.</p>`;
-  if (libG === 'mods') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">Модуль встаёт следующим за предыдущим на этой стене. Размеры: высота × ширина × глубина, мм. Высота и глубина тумб и верхних берутся из окна «Стена».</p>
-    <div class="lib2">${PRESETS.map(([t, k, pr], i) => `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, presetOrder(o, i), presetDims(o, i)), t)}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
+  if (libG === 'mods' || libG === 'appl') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">${libG === 'appl' ? 'Техника занимает место в ряду. В раскрой идут только тумбы и фасады под неё, цена самих приборов в заказ не входит. Размеры: высота × ширина × глубина, мм.' : 'Модуль встаёт следующим за предыдущим на этой стене. Размеры: высота × ширина × глубина, мм. Высота и глубина тумб и верхних берутся из окна «Стена».'}</p>
+    <div class="lib2">${PRESETS.map(([t, k, pr], i) => isApplPreset(PRESETS[i]) !== (libG === 'appl') ? '' : `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, presetOrder(o, i), presetDims(o, i)), t)}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
   return crumb + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg((so => thumbOf(`set:${g}:${i}:${ck}`, so, setDims(so)))(setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small></button>`).join('')}</div>`;
 }
 const modCodes = o => Core.modCodes(o);
@@ -1840,6 +1857,7 @@ function modSVG(o) {
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${back ? '#efe6da' : '#fffdf9'}" stroke="#b9a58c" stroke-width="${sw}"/>`;
   const isSel = (type, i) => selInner && selInner.type === type && selInner.i === i;
   const sel = inn ? new Set([...ig.partitions.map(q => q.x + ',' + q.y), ...ig.shelves.map(q => q.x + ',' + q.y)]) : new Set();
+  b.extras.filter(x => x.role === 'appl' && x.z + x.dz > b.D - 60).forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".35" stroke="#5a6068" stroke-width="${sw * 0.8}"/>`; });
   boards.forEach(q => { if (inn && (q.role === 'partition' || q.role === 'shelf') && sel.has(q.x + ',' + q.y)) return;
     g += `<rect x="${q.x}" y="${Y(q.y + q.dy)}" width="${q.dx}" height="${q.dy}" fill="#e9dcc8" stroke="#5a3d22" stroke-width="${sw}"/>`; });
   if (inn) {
@@ -1897,20 +1915,22 @@ function planSVG(o) {
   const span = maxX - minX, fs = Math.max(span, WH) / (innerWidth < 600 ? 28 : 40), sw = fs / 14;
   const pad = fs * 5.2;
   const Y = y => WH - y;
-  const facades = sc.items.filter(b => b.role === 'door' || b.role === 'drawerFront');
-  const tops = sc.decor.filter(b => b.role === 'countertop' || b.role === 'plinth' || b.role === 'strip');
+  const facades = sc.items.filter(b => b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront' || b.role === 'blind');
+  const appl = sc.decor.filter(b => b.role === 'appl' && b.x != null);
+  const tops = sc.decor.filter(b => b.role === 'countertop' || b.role === 'hob' || b.role === 'plinth' || b.role === 'strip');
   const handles = sc.decor.filter(b => b.role === 'handle');
   let g = `<rect x="${minX}" y="0" width="${span}" height="${WH}" fill="#f6efe4" stroke="#b9a58c" stroke-width="${sw}"/>
     <line x1="${minX - pad / 2}" x2="${maxX + pad / 2}" y1="${WH}" y2="${WH}" stroke="#5a3d22" stroke-width="${sw * 2.5}"/>`;
   if (WL < maxX || minX < 0) g += `<rect x="0" y="0" width="${WL}" height="${WH}" fill="none" stroke="#b4412f" stroke-dasharray="${fs / 2} ${fs / 3}" stroke-width="${sw}"/>`;
-  tops.forEach(b => { g += `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${b.role === 'countertop' ? '#c99d6c' : '#d8cfc2'}" stroke="#6b5440" stroke-width="${sw}"/>`; });
+  tops.forEach(b => { g += `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${b.role === 'countertop' ? '#c99d6c' : b.role === 'hob' ? b.color : '#d8cfc2'}" stroke="#6b5440" stroke-width="${sw}"/>`; });
   mods.forEach(m => {
     const on = m.productId === selProd;
     g += `<g data-a="selMod:${E(m.productId)}" style="cursor:pointer"><rect x="${m.ox}" y="${Y(m.oy + m.H)}" width="${m.W}" height="${m.H}" fill="${on ? '#fde7d2' : '#fffdf9'}" stroke="${on ? '#e0782a' : '#5a3d22'}" stroke-width="${on ? sw * 3 : sw * 1.3}"/>`;
+    appl.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W && m.appl !== 'dish').forEach(f => { g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.6 : 0.5}" stroke="#5a6068" stroke-width="${sw * 0.7}"/>`; });
     facades.filter(f => f.productId === m.productId && f.x >= m.ox - 1 && f.x < m.ox + m.W - 1 && f.y >= m.oy - 1 && f.y < m.oy + m.H).forEach(f => {
       g += `<rect x="${f.x}" y="${Y(f.y + f.dy)}" width="${f.dx}" height="${f.dy}" fill="${f.color}" fill-opacity="${on ? 0.55 : 0.4}" stroke="#5a3d22" stroke-width="${sw}"/>`;
     });
-    g += `<text x="${m.ox + m.W / 2}" y="${Y(m.oy + m.H) + fs * 1.4}" font-size="${fs}" text-anchor="middle" fill="${on ? '#b35a17' : '#8a5a2b'}" font-weight="600">${codes[m.productId] || ''}</text></g>`;
+    g += `<text x="${m.ox + m.W / 2}" y="${Y(m.oy + m.H) + fs * 1.4}" font-size="${fs}" text-anchor="middle" fill="${on ? '#b35a17' : '#8a5a2b'}" font-weight="600" stroke="#fffdf9" stroke-width="${fs * 0.22}" paint-order="stroke">${codes[m.productId] || ''}</text></g>`;
   });
   handles.forEach(b => { g += `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="#5c4a3a" pointer-events="none"/>`; });
   // Точки из замера: выводы воды, розетки, приборы — с координатами от левого угла и от пола.
@@ -1958,15 +1978,33 @@ function planSVG(o) {
   return `<svg viewBox="${minX - pad} ${-pad * 0.5} ${span + pad * 2} ${WH + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Чертёж стены с модулями и размерами" font-family="Inter,sans-serif">${g}</svg>`;
 }
 
+// Окно техники: только то, что для неё имеет смысл. Приборы без корпуса деталей не дают.
+function applForm(o, p, i) {
+  const q = `products.${i}.params.`, k = Core.applOf(p), pp = p.params, free = Core.isFree(p), N = Core.NICHE, built = Core.buildTemplate(pp, o, p.id);
+  if (k === 'oven') { pp.niche ??= N.oven; if (pp.hob) pp.hobW ??= N.hobW; }
+  const note = { stove: 'Стоит на полу и прерывает столешницу и цоколь, фартук за ней продолжается.', fridge: 'Стоит на полу в конце или в разрыве ряда. Зазоры для вентиляции возьмите из паспорта.',
+    hood: 'Низ вытяжки на высоте верхних модулей. Высота вместе с коробом до потолка.', dish: `Машина встаёт под общую столешницу. В раскрой идёт только фасад. Обычно ей нужно ${N.dishMin}–${N.dishMax} мм от пола до столешницы.`,
+    oven: `Тумба без задней стенки: полка под прибором, под ней панель. Обычно духовке нужна ниша высотой ${N.ovenMin}–${N.ovenMax} мм.` }[k];
+  return `<p class="mute" style="margin:8px 0">${note} Сам прибор в цену не входит. Если продаёте его, добавьте строку в фурнитуру ниже.</p>
+    <div class="grid">${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
+      ${k === 'oven' ? stp(q + 'niche', 'Ниша, высота, мм', o, 1) : ''}
+      ${k === 'oven' ? `<div style="grid-column:1/-1">${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
+      ${k === 'oven' ? sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o)) + sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o)) : ''}
+      ${free ? '' : sel(q + 'facadeMaterialID', 'Фасад', o, matOpts(o)) + sel(q + 'facadeEdgeID', 'Кромка фасада', o, edgeOpts(o))}
+      ${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}</div>
+    ${free ? '' : `<h3 style="margin-top:16px">Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} дет.</h3>${tplParts(o, p, i)}${hwTable(built.hardware, o)}`}
+    ${extraHw(o, p, i, free)}`;
+}
 function vProduct(o, p, i) {
   const head = `<div class="grid" style="margin-bottom:8px;grid-template-columns:3fr 1fr"><div>${inp(`products.${i}.name`, 'Изделие', o)}</div>${inp(`products.${i}.quantity`, 'Кол-во', o, 'number')}</div>
-    <div class="bar"><span class="seg"><button aria-pressed="${p.source === 'template'}" data-a="${p.source === 'template' ? '' : 'toTemplate:' + i}">По шаблону</button><button aria-pressed="${p.source === 'manual'}" data-a="${p.source === 'manual' ? '' : 'toManual:' + i}">Деталями</button></span>
-    </div>
+    ${Core.isFree(p) || Core.applOf(p) === 'dish' ? '' : `<div class="bar"><span class="seg"><button aria-pressed="${p.source === 'template'}" data-a="${p.source === 'template' ? '' : 'toTemplate:' + i}">По шаблону</button><button aria-pressed="${p.source === 'manual'}" data-a="${p.source === 'manual' ? '' : 'toManual:' + i}">Деталями</button></span>
+    </div>`}
     ${o.layout.corner ? `<span class="fl">Стена</span><div class="chips">${[1, 2].map(n => `<button data-a="prodWall:${i}:${n}" aria-pressed="${(+p.wall === 2 ? 2 : 1) === n}">Стена ${n}</button>`).join('')}</div>` : ''}`;
   let body;
-  if (p.source === 'template') {
+  if (Core.applOf(p)) body = applForm(o, p, i);
+  else if (p.source === 'template') {
     const q = `products.${i}.params.`;
-    const pp = p.params;
+    const pp = p.params; if (pp.hob) pp.hobW ??= Core.NICHE.hobW;
     const built = Core.buildTemplate(pp, o, p.id);
     body = `<div class="grid">
       ${sel(q + 'kind', 'Тип', o, Object.entries(Core.KINDS))}
@@ -1975,7 +2013,8 @@ function vProduct(o, p, i) {
       ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}
       ${pp.doors > 1 ? `<div style="grid-column:1/-1"><span class="fl">Двери</span><div class="chips"><button aria-pressed="${pp.doorType !== 'sliding'}" data-a="doorType:${i}:hinged">Распашные</button><button aria-pressed="${pp.doorType === 'sliding'}" data-a="doorType:${i}:sliding">Купе</button></div></div>` : ''}
       ${hingeRow(o, p, i)}
-      ${pp.kind === 'baseCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}</div>` : ''}
+      ${pp.kind === 'baseCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
+      ${pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
       ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div style="grid-column:1/-1"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
       ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}
       ${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}
@@ -2209,20 +2248,21 @@ function frontSVG(o, p, forPdf) {
   const Y = y => H - y;
   const manual = !built;
   // Изделие «деталями»: все детали спереди, дальние сначала; фасады — по названию.
-  const isFac = b => b.role === 'door' || b.role === 'drawerFront' || (manual && /фасад|двер/i.test(b.name || ''));
+  const isFac = b => b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront' || (manual && /фасад|двер/i.test(b.name || ''));
   const body = manual ? bx.filter(b => !isFac(b)).sort((a, c) => (a.z + a.dz) - (c.z + c.dz)) : bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth', 'partition'].includes(b.role));
   const shelves = manual ? [] : bx.filter(b => b.role === 'shelf');
   const rods = built ? built.extras.filter(x => x.role === 'rod') : [];
   const fac = bx.filter(isFac);
   const fc = fac[0] ? fac[0].color : '#ccc';
   // Ручка там же, где в 3D: Core.handleBox и сторона петель каждой двери.
-  const isDoor = b => b.role === 'door' || (b.role !== 'drawerFront' && /двер/i.test(b.name || '')), drs = fac.filter(isDoor);
+  const isDoor = b => b.role === 'door' || (b.role !== 'drawerFront' && b.role !== 'applFront' && /двер/i.test(b.name || '')), drs = fac.filter(isDoor);
   const sides = Core.hingeSides(Core.hingeSrc(p), drs.length), kind = Core.kindOf(p);
   const handle = b => { const h = Core.handleBox(kind, { ...b, role: isDoor(b) ? 'door' : 'drawerFront' }, sides[drs.indexOf(b)]);
     return `<rect x="${h.x}" y="${Y(h.y + h.dy)}" width="${h.dx}" height="${h.dy}" rx="${Math.min(h.dx, h.dy) / 2}" fill="${ink}"/>`; };
   return `<svg viewBox="${-pad} ${-pad * .6} ${W + pad * 1.6} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Эскиз ${E(p.name)}" style="color:var(--ink)">
     ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" ${manual ? 'fill-opacity="0.55" ' : ''}stroke="${ink}" stroke-width="${sw}"/>`).join('')}
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
+    ${built ? built.extras.filter(x => x.role === 'appl' && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
     ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
     ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding ? '' : handle(b)}`).join('')}
     <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
@@ -2235,7 +2275,7 @@ function frontSVG(o, p, forPdf) {
 }
 
 // ---------- 3D-сцена заказа ----------
-const FACADE = new Set(['door', 'drawerFront', 'blind']);
+const FACADE = new Set(['door', 'drawerFront', 'blind', 'applFront']);
 function findPart(o, partId) { return Core.allParts(o).find(p => p.id === partId); }
 function pickCard(o) {
   if (!picked) return '';
@@ -2353,7 +2393,7 @@ function mdlData() {
   const one = { ...o, products: [{ ...p, quantity: 1 }], layout: { ...o.layout, start: 'left' } };
   const sc = Core.scene(one, { open: mdl.open && !mdl.f, holes: mdl.drill ? 'all' : null });
   const base = sc.items.filter(b => b.copy === 0), rods = sc.decor.filter(b => b.role === 'rod');
-  const rest = mdl.f > 0 ? [] : sc.decor.filter(b => b.role !== 'floor' && b.role !== 'wall' && b.role !== 'rod');
+  const rest = mdl.f > 0 && base.length ? [] : sc.decor.filter(b => b.role !== 'floor' && b.role !== 'wall' && b.role !== 'rod');
   const ex = explodeOffsets(base.concat(rods));
   const mv = b => { const off = ex.get(b) || { x: 0, y: 0, z: 0 }; return { ...b, x: b.x + off.x * mdl.f, y: b.y + off.y * mdl.f, z: b.z + off.z * mdl.f }; };
   mdl.items = base.concat(rods).map(mv).concat(rest);
@@ -2390,7 +2430,7 @@ function explodeOffsets(boxes) {
     const sgn = Math.sign(b[ax[0]] + b[ax[1]] / 2 - c[ax[0]]) || 1;
     off[ax[0]] += sgn * S[ax[0]] * 0.25;
     if (b.role === 'shelf' || b.role === 'drawerBox' || b.role === 'rod') off.z += S.z * 0.55;
-    if (b.role === 'door' || b.role === 'drawerFront') off.z += S.z * 0.6;
+    if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront') off.z += S.z * 0.6;
     m.set(b, off);
   }
   return m;
@@ -3104,11 +3144,13 @@ function labelBlocks(o, e) {
 }
 
 // Цена по изделиям для КП: общая сумма делится пропорционально расчёту каждого изделия отдельно (раскрой общий, поэтому точно поделить нельзя).
+// Приборы без деталей и без своей цены в разбивку не попадают: строка «1 ₴» только запутает.
 function priceSplit(o, total) {
-  if (o.products.length < 2) return [];
-  const w = o.products.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0, layout: { ...o.layout, noTop: true } }).total); } catch { return 1; } });
+  const ps = o.products.filter(p => !Core.isFree(p) || (p.hardware || []).length);
+  if (ps.length < 2) return [];
+  const w = ps.map(p => { try { return Math.max(1, Core.estimate({ ...o, products: [p], laborCost: 0, layout: { ...o.layout, noTop: true } }).total); } catch { return 1; } });
   const S = w.reduce((a, x) => a + x, 0); let left = total;
-  return o.products.map((p, i) => { const v = i === o.products.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v]; });
+  return ps.map((p, i) => { const v = i === ps.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v]; });
 }
 function manualDesc(o, p) {
   const bx = productBoxes(o, p), parts = Core.productParts(p, o), n = parts.reduce((a, d) => a + (+d.quantity || 0), 0);
@@ -3130,16 +3172,16 @@ function clientBlocks(o, e) {
   if (img) out.push(`<h2>Общий вид</h2><img src="${img}" alt="" style="width:694px;height:430px;display:block;border-radius:8px">`);
   (o.layout.corner ? [1, 2] : [0]).forEach(n => { const wo = n ? Core.wallOrder(o, n) : o; if (!wo.products.length) return;
     out.push(`<h2>Чертёж ${n ? 'стены ' + n : 'стены'}</h2><div style="width:694px;height:380px">${planSVG(wo).replace('<svg ', '<svg width="694" height="380" ')}</div>`); });
-  o.products.forEach(p => {
+  o.products.filter(p => !Core.isFree(p)).forEach(p => {
     const pr = p.source === 'template' ? p.params : p.fromParams;
-    const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г). Корпус: ${E(mat(pr.bodyMaterialID))}. Фасады: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? ' Полок: ' + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? ' Ящиков: ' + pr.drawers + '.' : ''}`
+    const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} Фасады: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? ' Полок: ' + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? ' Ящиков: ' + pr.drawers + '.' : ''}`
       : manualDesc(o, p);
     const svg = frontSVG(o, p, true);
     out.push(`<h2>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${svg ? `<div style="width:340px">${svg}</div>` : ''}`);
   });
   // Столешница, фартук, мойка — отдельными строками; что у клиента или без цены, пишем прямо.
   const mk = 1 + (+o.markupPercent || 0) / 100, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
-  const notIn = e.kitchen.filter(k => k.off).map(k => k.name.toLowerCase()).concat(missingInPrice(e));
+  const notIn = e.kitchen.filter(k => k.off).map(k => k.name.toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => q.name.toLowerCase()))], missingInPrice(e));
   const items = e.total - Math.round(e.laborCost * mk) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
   out.push(`<h2>Стоимость</h2><table><tbody>
     ${split.length > 1 ? split.map(([p, v]) => `<tr><td>${E(p.name)}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>Изделия, материалы и фурнитура</td><td class="n">${rub(items)}</td></tr>`}
@@ -3154,7 +3196,7 @@ function clientBlocks(o, e) {
 function prodBlocks(o, e) {
   const hits = Core.pointHits(o);
   const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>
-    <p>Модулей: ${o.products.length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>`];
+    <p>Модулей: ${o.products.length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>${(A => A.length ? `<p>Техника: ${E(A.map(q => q.name.toLowerCase() + (q.quantity > 1 ? ' × ' + q.quantity : '')).join(', '))}. Ниши и вырезы сверить с паспортом.</p>` : '')(Core.applianceList(o))}`];
   const img = o.products.length ? shot(o, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
   if (img) out.push(`<h2>Общий вид</h2><img src="${img}" alt="" style="width:694px;height:400px;display:block;border-radius:8px">`);
   const asm = asmBlocks(o, e, hits);

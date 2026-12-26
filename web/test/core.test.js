@@ -539,3 +539,50 @@ test('планка у угла: закрывает зазор, идёт в ра�
   for (const x of [make(0), make(400), make(50, { corner: false }), make(50, { noStrip: true })]) assert.deepStrictEqual(Core.stripParts(x), []);
   assert.deepStrictEqual(Core.openingClashes(o).filter(q => q.type === 'block'), []);
 });
+
+const applRow = (list, layout = {}) => {
+  const o = order({ layout: { ...Core.DEFAULT_LAYOUT, wallLength: 3600, ...layout } });
+  o.products = list.map(([kind, q], i) => { const p = Core.templateProduct(o, kind); p.id = 'm' + i; p.name = 'М' + (i + 1); Object.assign(p.params, { height: 720, depth: kind === 'wallCabinet' ? 300 : 560, doors: 1, shelves: 0, drawers: 0 }, q); return p; });
+  return o;
+};
+test('техника: приборы занимают место в ряду, но деталей и цены не дают', () => {
+  const o = applRow([['baseCabinet', { width: 600 }], ['wardrobe', { appl: 'stove', width: 600, height: 850, depth: 600 }], ['baseCabinet', { width: 800 }], ['wardrobe', { appl: 'fridge', width: 600, height: 2000, depth: 650 }]]);
+  const only = { ...o, products: o.products.filter(p => !p.params.appl) }, sc = Core.scene(o);
+  assert.deepStrictEqual(sc.modules.map(m => [m.ox, m.W]), [[0, 600], [600, 600], [1200, 800], [2000, 600]]);
+  assert.strictEqual(sc.floorWidth, 2600);
+  assert.strictEqual(Core.allParts(o).filter(p => /М2|М4/.test(p.name)).length, 0);
+  // Плита прерывает столешницу и цоколь, фартук за ней идёт дальше.
+  assert.deepStrictEqual(sc.decor.filter(b => b.role === 'countertop').map(b => [b.x, b.dx]), [[0, 600], [1200, 800]]);
+  assert.deepStrictEqual(sc.decor.filter(b => b.role === 'apron').map(b => [b.x, b.dx]), [[0, 2000]]);
+  assert.deepStrictEqual(Core.plinthRuns(o).map(r => r.length), [600, 800]);
+  const a = Core.estimate(o), b = Core.estimate(only);
+  assert.strictEqual(a.parts.filter(p => p.productId).length, b.parts.filter(p => p.productId).length);
+  assert.strictEqual(a.hardwareCost, b.hardwareCost);
+  assert.deepStrictEqual(Core.applianceList(o).map(q => q.name), ['Плита', 'Холодильник']);
+});
+test('посудомойка: один фасад под общей столешницей и опора с двух сторон', () => {
+  const o = applRow([['baseCabinet', { width: 600 }], ['baseCabinet', { appl: 'dish', width: 600 }], ['baseCabinet', { width: 600 }]]);
+  assert.deepStrictEqual(Core.productParts(o.products[1], o).map(p => [p.name, p.length, p.width, p.quantity]), [['Фасад посудомойки', 716, 596, 1]]);
+  assert.deepStrictEqual(Core.productHardware(o.products[1], o).map(h => h.kind), ['handle']);
+  const sc = Core.scene(o);
+  assert.deepStrictEqual(sc.decor.filter(b => b.role === 'countertop').map(b => [b.dx, b.dz]), [[1800, 600]]);
+  assert.deepStrictEqual(Core.applWarnings(o), []);
+  // Дверца откидывается вниз, а не вбок.
+  const f = Core.scene(o, { open: true }).items.find(b => b.role === 'applFront'); assert.ok(f.dy < 30 && f.dz > 700);
+  o.products.pop(); assert.match(Core.applWarnings(o)[0].text, /справа нет тумбы/);
+  o.layout.legs = 80; assert.match(Core.applWarnings(o)[0].text, /под столешницей 800 мм/);
+});
+test('духовка: ниша, полка, панель снизу; детали не пересекаются с прибором', () => {
+  const o = applRow([['baseCabinet', { width: 400 }], ['baseCabinet', { appl: 'oven', hob: true, width: 600, doors: 2, drawers: 3 }], ['wallCabinet', { width: 400 }], ['wallCabinet', { hoodIn: true, width: 600 }]]);
+  const b = Core.buildTemplate(o.products[1].params, o, 'x'), by = r => b.parts.filter(p => p.role === r);
+  assert.strictEqual(by('back').length + by('door').length + by('drawerFront').length, 0);
+  const shelf = by('shelf')[0].geo[0], panel = by('blind')[0].geo[0], rail = by('rail')[0].geo[0], front = b.extras.find(x => x.dx === 595);
+  assert.strictEqual(rail.y - shelf.y - shelf.dy, 590);
+  assert.ok(front.y - panel.y - panel.dy >= 2 && front.y + front.dy <= 718);
+  assert.ok(b.hardware.some(h => h.kind === 'confirmat') && !b.hardware.some(h => ['hinge', 'handle', 'shelfSupport'].includes(h.kind)));
+  assert.deepStrictEqual(Core.insideWarnings(o.products[1], o), []);
+  assert.deepStrictEqual(Core.applWarnings(o).map(q => q.level), ['use']); // 650 мм: для газовой мало
+  o.products[1].params.width = 550; assert.ok(Core.applWarnings(o).some(q => /внутри 518 мм/.test(q.text)));
+  o.products[1].params.width = 600; o.products[2].params.width = 700; assert.ok(Core.applWarnings(o).some(q => /смещена от плиты на 300/.test(q.text)));
+  o.layout.upperGap = 600; assert.ok(Core.applWarnings(o).some(q => q.level === 'warn' && /до вытяжки 600/.test(q.text)));
+});
