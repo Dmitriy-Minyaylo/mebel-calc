@@ -30,7 +30,7 @@ test('1500 случайных модулей собираются без оши�
     geo.forEach((a, k) => geo.slice(k + 1).forEach(b => { if (a.d.role === 'door' && b.d.role === 'door' && pr.params.doorType === 'sliding') return;
       assert.ok(!['x', 'y', 'z'].every(q => Math.min(a.g[q] + a.g['d' + q], b.g[q] + b.g['d' + q]) - Math.max(a.g[q], b.g[q]) > 0.6), `${a.d.name} и ${b.d.name}: ${say}`); }));
     plan.holes.forEach(h => { const { g, d } = geo.find(x => x.d.id === h.partId && x.k === h.k);
-      for (const q of ['x', 'y', 'z']) if (q !== h.ax) { const r = h.kind === 'confEnd' || h.kind === 'mfBolt' ? 2 : h.d / 2; assert.ok(h[q] >= g[q] + r - 0.6 && h[q] <= g[q] + g['d' + q] - r + 0.6, `${h.kind} за краем, ${d.name}: ${say}`); } });
+      for (const q of ['x', 'y', 'z']) if (q !== h.ax) { const r = ['confEnd', 'mfBolt', 'mfEnd'].includes(h.kind) ? 2 : h.d / 2; assert.ok(h[q] >= g[q] + r - 0.6 && h[q] <= g[q] + g['d' + q] - r + 0.6, `${h.kind} за краем, ${d.name}: ${say}`); } });
   }
   assert.ok(good > 300, String(good));
 });

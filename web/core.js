@@ -132,7 +132,7 @@ const Core = (() => {
             push(B, 'mfBolt', R.mfBoltD, R.mfBoltDepth, p, a);
             const q = { ...p }; q[a] = endA + inward * R.mfDist;
             q[tA] = mid[tA] > tc ? ga[tA] + ga[AXD[tA]] : ga[tA];      // эксцентрик с внутренней стороны
-            push(A, 'minifix', R.mfD, R.mfDepth, q, tA); cnt.minifix++;
+            push(A, 'minifix', R.mfD, R.mfDepth, q, tA); push(A, 'mfEnd', R.mfBoltD, R.mfDist, p, a); cnt.minifix++; // канал штока в торце, до центра эксцентрика
           } else { push(B, 'confirmat', R.confD, gb[da], p, a); push(A, 'confEnd', R.confEndD, R.confDepth, p, a); cnt.confirmat++; }
         }
       }
@@ -238,7 +238,8 @@ const Core = (() => {
     const lift = !oven && !tall && isLift(p);
     const parts = [], hw = [];
     // Кромка корпуса: по умолчанию передний торец, по галочке — все стороны.
-    const be = () => p.bodyEdgeAll ? allEdges(e) : edges(e);
+    // Длина и глубина детали идут от заднего левого угла, поэтому передний торец у деталей во всю глубину — вторая длинная сторона (l2).
+    const be = () => p.bodyEdgeAll ? allEdges(e) : edges(null, e), be1 = () => p.bodyEdgeAll ? allEdges(e) : edges(e);
     let fixedShelves = 0;
     // Номер детали постоянный, пока не меняется набор деталей: по нему находится деталь из QR-этикетки.
     const add = (name, role, length, width, qty, materialID, ed, geo) =>
@@ -257,7 +258,7 @@ const Core = (() => {
       // У холодильника дно, полка и крыша короче сзади: по этому каналу уходит тёплый воздух.
       add('Крыша', 'top', iw, D - vent, 1, body, be(), [box(t, H - t, vent, iw, t, D - vent)]);
       add('Дно', 'bottom', iw, D - vent, 1, body, be(), [box(t, by, vent, iw, t, D - vent)]);
-      if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, 1, body, be(), [box(t, 0, D - t - 20, iw, plinth, t)]);
+      if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, 1, body, be1(), [box(t, 0, D - t - 20, iw, plinth, t)]);
       innerBottom = by + t; innerTop = H - t;
     }
     const inner = !oven && !tall && p.inner && (p.inner.partitions || p.inner.shelves || p.inner.rods) ? p.inner : null;
@@ -390,8 +391,8 @@ const Core = (() => {
       const slide = Math.max(250, Math.floor((D - 30) / 50) * 50);
       const bw = iw - 2 * T.slide;
       [...boxes].forEach(([bh, n], i) => {
-        add('Ящик: бок', 'drawerBox', slide, bh, 2 * n, body, be());
-        add('Ящик: перед/зад', 'drawerBox', bw - 2 * t, bh, 2 * n, body, be()); boxEnds.push(parts[parts.length - 1].id);
+        add('Ящик: бок', 'drawerBox', slide, bh, 2 * n, body, be1());
+        add('Ящик: перед/зад', 'drawerBox', bw - 2 * t, bh, 2 * n, body, be1()); boxEnds.push(parts[parts.length - 1].id);
         if (!i && p.backMaterialID) add('Ящик: дно', 'drawerBox', slide - 4, bw - 4, drawers, p.backMaterialID, edges());
       });
       hw.push({ kind: 'drawerSlides', name: `Направляющие ${slide} мм (пара)`, quantity: drawers });

@@ -1174,6 +1174,7 @@ const actions = {
   bazis: mode => { bzMode = mode; $('#bzf').click(); },
   photo: id => openPhoto(id),
   viyar: i => beforeCut(() => { const o = cur(), f = viyarFiles(o)[+i]; if (f) save(viyarName(o, f), new Blob([Core.cp1251(f.text)], { type: 'text/csv' })); }),
+  cnc: () => beforeCut(() => { const o = cur(); save(`CNC_${fname()}.zip`, new Blob([Core.zip(Cnc.files(o))], { type: 'application/zip' })); }),
   viyarAll: () => beforeCut(() => { const o = cur(), fs = viyarFiles(o); save(`Viyar_${fname()}.zip`, new Blob([Core.zip(fs.map(f => ({ name: viyarName(o, f), data: Core.cp1251(f.text) })))], { type: 'application/zip' })); }),
   ptAdd: k => { const o = cur(); addPoint(o, k); touch(o); render(); },
   ptDel: id => { const o = cur(); o.layout.points = pts(o).filter(p => p.id !== id); photosOf(o).forEach(ph => { ph.marks = ph.marks.filter(m => m.pointId !== id); }); touch(o); render(); },
@@ -1532,7 +1533,7 @@ function renderSettings() {
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
 const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник', hanger: 'Навес' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
-const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'],
+const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'], mfEnd: ['Минификс, канал в торце', '#86aee0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
 const DRILL_F = [
   ['Крепёж корпуса', [['jointEdge', 'Отступ от края'], ['jointStep', 'Шаг, не больше']]],
@@ -1575,7 +1576,7 @@ function drillDemo(pf) {
   const c = b.drill.counts, hw = [[c.confirmat, 'конфирмат'], [c.minifix, 'минификс'], [c.hinge, 'петли'], [c.shelfSupport, 'полкодерж.'], [c.leg, 'опоры']].filter(x => x[0]);
   return `<div class="card"><h3 style="margin:0 0 4px">Как это выглядит: тумба 600 × 720 × 560</h3><p class="mute" style="margin:0 0 6px">${hw.map(x => x[1] + ' ' + x[0]).join(' · ')}</p>
     <div class="demo2"><figure><figcaption>${E(sd.name)} ${num(sd.length)}×${num(sd.width)}</figcaption>${ss}</figure><figure><figcaption>${E(dd.name)} ${num(dd.length)}×${num(dd.width)}</figcaption>${ds}</figure></div>
-    <div class="legend">${Object.entries(HOLE).filter(([k]) => pf.joint === 'minifix' ? !/^conf/.test(k) : !/^(minifix|mfBolt)$/.test(k)).map(([, [t, c]]) => `<span><span class="hdot" style="background:${c}"></span>${t}</span>`).join('')}</div></div>`;
+    <div class="legend">${Object.entries(HOLE).filter(([k]) => pf.joint === 'minifix' ? !/^conf/.test(k) : !/^(minifix|mfBolt|mfEnd)$/.test(k)).map(([, [t, c]]) => `<span><span class="hdot" style="background:${c}"></span>${t}</span>`).join('')}</div></div>`;
 }
 function renderRules() {
   $('#dock').classList.add('hide');
@@ -3383,6 +3384,16 @@ function vViyar(o) {
     <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`;
 }
 
+// Файлы для станка: пробная выгрузка, на настоящем станке ещё не проверена, и мастер должен это видеть.
+function vCnc(o) {
+  if (!filled(o)) return '';
+  const { list, rest } = Cnc.parts(o), holes = list.reduce((a, p) => a + p.holes.length * p.qty, 0), n = rest.reduce((a, p) => a + p.qty, 0);
+  return `<h2>Станок с ЧПУ, проба</h2><p class="mute">Архив: чертёж DXF на каждую деталь с контуром и отверстиями, список деталей и таблица отверстий. Слои названы так, как их ждёт woodWOP (станки HOMAG).</p>
+    <div class="bar"><button class="pri" data-a="cnc">Файлы для станка (ZIP)</button></div>
+    <p class="mute">Разных деталей ${list.length}, отверстий ${Math.round(holes)}.${n ? ` Без отверстий ${Math.round(n)} дет. ящиков и планок.` : ''} Отверстий под ручки и направляющие пока нет.</p>
+    <p class="warn">На настоящем станке ещё не проверено. Сначала сделайте одну боковину и одну дверь.</p>`;
+}
+
 // ---------- документы ----------
 // Путь заказа от замера до монтажа: где мы и что дальше.
 function pathStrip(o) {
@@ -3431,6 +3442,7 @@ function vDocs(o) {
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
   ${vViyar(o)}
+  ${vCnc(o)}
   <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
   <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
   <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
