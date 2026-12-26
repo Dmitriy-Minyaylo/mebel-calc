@@ -1317,6 +1317,41 @@ const Core = (() => {
       return { n, floor: sc.floorWidth ? WL - (+l.offsetFloor || 0) - sc.floorWidth : null, upper: sc.upperWidth ? WL - (+l.offsetUpper || 0) - sc.upperWidth : null, long: names(m => m.ox < -1 || m.ox + m.W > WL + 1), high: names(m => m.oy + m.H > +L.wallHeight + 1) };
     });
   }
+  // ——— Подгонка ряда под стену ———
+  /** Модуль новой ширины: стойки, полки и штанги внутри остаются на своих долях ширины. */
+  function widen(p, w) {
+    const k = w / +p.width, q = { ...p, width: w };
+    if (p.inner) q.inner = Object.fromEntries(Object.entries(p.inner).map(([n, a]) => [n, Array.isArray(a) ? a.map(v => +v.x ? { ...v, x: Math.round(+v.x * k) } : v) : a]));
+    return q;
+  }
+  /** Можно ли тянуть ширину: у техники, угловых модулей и модулей из деталей она своя. */
+  const canWiden = pr => pr.source === 'template' && !applOf(pr) && !(+pr.params.blind > 0) && !pr.fixW;
+  /** Подогнать ряд (upper — верхние) стены n (0 — стена одна) так, чтобы у стены осталось gap мм.
+   *  Разница делится по ширине модулей, каждый остаётся в пределах, где двери не провиснут и полки не прогнутся.
+   *  Возвращает { list: [{ id, name, was, now }], left } — left: сколько ещё свободно (или не хватает, если меньше нуля). */
+  function fitRow(order, n, upper, gap = 0) {
+    const o = n ? wallOrder(order, n) : order, L = layoutOf(o), sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), isUp = k => k === 'wallCabinet';
+    const row = o.products.filter(p => isUp(kindOf(p)) === !!upper && sc.modules.some(m => m.productId === p.id)), used = upper ? sc.upperWidth : sc.floorWidth;
+    let left = Math.round(+L.wallLength - (+(upper ? L.offsetUpper : L.offsetFloor) || 0) - gap - used);
+    const warns = (p, w) => { const pr = { ...p, params: widen(p.params, w) }; return new Set([...sizeWarnings(pr, order), ...insideWarnings(pr, order)].map(t => t.replace(/\d+/g, '#'))); };
+    const mv = row.filter(canWiden).map(p => {
+      const was = +p.params.width, now = warns(p, was), fits = w => [...warns(p, w)].every(t => now.has(t));
+      const low = Math.max(200, p.params.hob ? 600 : p.params.sink ? 500 : was / 2), end = left > 0 ? Math.min(2 * was, was + left) : Math.min(was, Math.max(low, was + left)); let a = was, b = Math.round(end);
+      if (!fits(b)) while (Math.abs(b - a) > 1) { const c = Math.round((a + b) / 2); if (fits(c)) a = c; else b = c; } else a = b;
+      return { p, was, now: was, lim: a, q: Math.max(1, Math.round(+p.quantity || 1)) };
+    });
+    const dir = Math.sign(left), room = m => (m.lim - m.now) * dir;
+    // Сначала доли по ширине, потом остаток по миллиметру самым широким.
+    for (let k = 0; k < 30 && left * dir > 0; k++) {
+      const open = mv.filter(m => room(m) > 0), sum = open.reduce((a, m) => a + m.was * m.q, 0), all = left * dir; if (!open.length) break;
+      let moved = 0; for (const m of open) { const d = Math.min(room(m), Math.floor(all * m.was / sum)); m.now += d * dir; left -= d * dir * m.q; moved += d; }
+      if (!moved) { for (const m of open.sort((a, b) => b.was - a.was)) if (left * dir >= m.q) { m.now += dir; left -= dir * m.q; moved++; } if (!moved) break; }
+    }
+    return { list: mv.filter(m => m.now !== m.was).map(m => ({ id: m.p.id, name: m.p.name, was: m.was, now: m.now })), left: left + 0, row: row.length, fixed: row.length - mv.length };
+  }
+  /** Записать подогнанные ширины в заказ. */
+  const fitApply = (order, fit) => fit.list.forEach(q => { const p = order.products.find(x => x.id === q.id); if (p) p.params = widen(p.params, q.now); });
+
   /** Что изменится от чистовых размеров: чего не было по черновым. bad — мешает поставить мебель, иначе подсказка. */
   function fineEffects(order) {
     order = roomView(order); const next = fineOrder(order), was = new Set(layoutIssues(order).map(q => q.text)), out = [];
@@ -1833,7 +1868,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,

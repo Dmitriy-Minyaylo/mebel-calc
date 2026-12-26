@@ -387,6 +387,7 @@ main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px 
 
 .rail button{position:relative}.rail button em{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c8402c;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
 .stchk{border:0;background:none;padding:0 0 0 4px;min-height:0;color:var(--warn);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.fitr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:14px}.fitr small{display:block;font-size:12.5px;margin-top:2px}.fitr button{min-width:112px;min-height:40px}.fitr b{font-weight:500;min-width:112px;text-align:center}
 .chksum{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#fbe9e4;color:#8f2f20}.chksum.fine{background:#e6f2e6;color:#2f6b3f}.chksum+h3{margin-top:16px}.pb>.chk+h3{margin-top:18px}.chksum svg{width:26px;height:26px;flex:none}.chksum b{display:block;font-size:17px}.chksum .mute{display:block;font-size:13px;margin-top:2px}
 .chk{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;border:1px solid var(--line);border-left:5px solid #d99a3d;border-radius:12px;background:var(--zone);padding:4px}.chk.l-stop{border-left-color:#c8402c}.chk.l-use{border-left-color:#d8c06a}.chk.l-price{border-left-color:#b07a45}.chk.l-note{border-left-color:#9aa3ab}
 .chk .go{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font-size:14px;line-height:1.35;display:flex;flex-direction:column;gap:3px;font-weight:400}.chk .go i,.chkln i{font-style:normal;color:var(--acc);font-weight:600;font-size:13px}
@@ -982,6 +983,12 @@ const actions = {
   },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
+  fit: (n, up) => {
+    const o = cur(), was = Core.estimate(o).total, f = Core.fitRow(o, +n, !!+up, fitGap(o)), why = 'Иначе двери провиснут, полки прогнутся или не встанет мойка.';
+    if (!f.list.length) return toast(`Подогнать нечем. ${f.row === f.fixed ? 'В этом ряду ширина у всех модулей закреплена' : why}`);
+    Core.fitApply(o, f); touch(o); render(); const d = Core.estimate(o).total - was;
+    toast(`${f.left > 0 ? `Осталось ещё ${num(f.left)} мм, добавьте модуль. ${why}` : f.left < 0 ? `Не хватает ещё ${num(-f.left)} мм, уберите модуль. ${why}` : 'Ряд подогнан.'} Изменено модулей: ${f.list.length}. ${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
+  },
   applyRow: kind => {
     const o = cur(), L = o.layout; let n = 0;
     o.products.forEach(p => { if (p.source !== 'template' || p.params.kind !== kind || Core.isFree(p)) return; n++;
@@ -1889,6 +1896,7 @@ function vRoom(o) {
     <div class="chips">${[300, 320, 340, 350].map(v => `<button aria-pressed="${+L.upperDepth === v}" data-a="udepth:${v}">${v}</button>`).join('')}</div>
     <div class="bar"><button class="ghost" data-a="applyRow:wallCabinet">Применить ко всем верхним</button></div>
     <div class="info" id="info">${roomInfo(o)}</div>
+    ${fitCard(o)}
     ${o.products.length ? '' : `<div class="bar"><button class="pri" data-a="panel:add">Дальше: добавить модули</button></div>`}
     <h3>Другая комната</h3><p class="mute" style="margin:0 0 8px">Квартира целиком в одном заказе: у каждой комнаты свои стены и мебель, итог общий.</p>
     <div class="bar" style="margin-top:0"><button data-a="roomAdd">${ic('plus')} Комната</button></div>`;
@@ -1906,7 +1914,25 @@ function roomInfo(o) {
     `<div style="display:flex;justify-content:space-between"><span>Низ верхних от пола</span><b>${num(uy)} мм</b></div>` +
     (top > +L.wallHeight ? `<div class="warn">Верхние выше потолка на ${num(top - L.wallHeight)} мм</div>` : `<div style="display:flex;justify-content:space-between"><span>До потолка над верхними</span><b>${num(L.wallHeight - top)} мм</b></div>`);
 }
-function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); }
+// Подгонка рядов под стену: строка на каждый ряд, где есть модули и осталось место или его не хватает.
+const fitGap = o => o.layout.fitGap == null || o.layout.fitGap === '' ? 5 : Math.max(0, +o.layout.fitGap || 0);
+const FIT_ROWS = o => (o.layout.corner ? [1, 2] : [0]).flatMap(n => [[n, 0], [n, 1]]);
+const fitName = (n, up) => (up ? 'Верхний ряд' : 'Нижний ряд') + (n ? `, стена ${n}` : '');
+function fitRows(o) {
+  const w = Core.wallFit(o), gap = fitGap(o);
+  return FIT_ROWS(o).map(([n, up]) => {
+    const free = (w.find(q => q.n === n) || {})[up ? 'upper' : 'floor']; if (free == null) return '';
+    const d = Math.round(free - gap), ok = Math.abs(d) < 1;
+    return `<div class="fitr"><span>${fitName(n, up)}<small class="${free < 0 ? 'warn' : 'mute'}">${free < 0 ? `не хватает ${num(-free)} мм` : `у стены ${num(free)} мм`}</small></span>${ok ? `<b class="mute">подогнан</b>` : `<button data-a="fit:${n}:${up}">${d > 0 ? 'Растянуть' : 'Сжать'}</button>`}</div>`;
+  }).join('');
+}
+function fitCard(o) {
+  if (!o.products.length) return '';
+  o.layout.fitGap ??= 5;
+  return `<h3>Подогнать под стену</h3><p class="mute" style="margin:0 0 4px">Ширина модулей меняется так, чтобы ряд занял всю стену. Техника и угловые модули остаются как есть, двери не станут шире ${Core.LIMITS.doorW} мм.</p>
+    <div id="fitb">${fitRows(o)}</div><div class="crow" style="margin-top:8px">${cw(150, inp('layout.fitGap', 'Зазор у стены, мм', o, 'number'))}</div>`;
+}
+function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerHTML = roomInfo(o); const f = $('#fitb'); if (f && o) f.innerHTML = fitRows(o); }
 // Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
 const thumbCache = new Map(); let thumbCv = null;
 // Снимок 3D в картинку: каталог (без комнаты) и КП клиенту (с полом и стенами).
@@ -2261,6 +2287,7 @@ function vProduct(o, p, i) {
       ${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}
       ${pp.inner ? '' : stp(q + 'shelves', 'Полок', o, 1)}${stp(q + 'doors', built.lift ? 'Фасадов вверх' : 'Дверей', o, 1)}${stp(q + 'drawers', 'Ящиков', o, 1)}
       ${pp.kind === 'wardrobe' ? stp(q + 'plinthHeight', 'Цоколь, мм', o, 10) : ''}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      <div class="full">${chk(`products.${i}.fixW`, 'Не менять ширину при подгонке под стену', o)}</div>
       ${doorTypeRow(pp, i, built)}
       ${drawerRows(o, p, i, built)}
       ${hingeRow(o, p, i)}
@@ -3027,7 +3054,7 @@ function fineCard(o) {
     <div class="fine${f.done ? ' was' : ''}"><div class="fh"><span>Размер, мм</span><span>Черновой</span><span>Чистовой</span><span>Разница</span></div>
     ${rows.map(q => `<div class="fr"><span>${E(q.name)}</span><span>${num(q.was)}</span>${f.done ? `<span>${num(q.now)}</span>` : `<span class="fin"><input id="f-fine-${E(q.key)}" data-fine="${E(q.key)}" inputmode="decimal" value="${q.now ?? ''}" aria-label="${E(q.name)}, чистовой"><button data-a="fineSame" data-k="${E(q.key)}" aria-label="${E(q.name)}: совпал" title="Совпал">=</button></span>`}<b data-fd="${E(q.key)}" class="${q.diff ? 'df' : ''}">${mmDiff(q.diff)}</b></div>`).join('')}</div>
     <div id="fineb">${fineBody(o)}</div>
-    <div class="bar">${f.done ? '' : `<button class="pri" id="finego" data-a="fineTake" ${left ? 'disabled' : ''}>Взять чистовые в заказ</button>`}<button class="ghost" data-a="fineOff">${f.done ? 'Снять заново' : 'Отменить чистовой'}</button></div>`;
+    <div class="bar">${f.done ? '' : `<button class="pri" id="finego" data-a="fineTake" ${left ? 'disabled' : ''}>Взять чистовые в заказ</button>`}<button class="ghost" data-a="fineOff">${f.done ? 'Снять заново' : 'Отменить чистовой'}</button></div>${f.done && /data-a="fit:/.test(fitRows(o)) ? fitCard(o) : ''}`;
 }
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-fine]'), o = cur(); if (!el || !o || !(o.survey || {}).fine) return;
