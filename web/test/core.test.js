@@ -517,3 +517,25 @@ test('двери и ящики в углу: что они заденут', () =>
   const lv = Core.checkOrder(order({ layout: L, products: [A({ blind: 300, facadeEdgeID: 'e' }), B()] })).filter(q => /заден|упр/.test(q.text)).map(q => q.level);
   assert.deepStrictEqual(lv, ['warn', 'warn', 'use']);
 });
+
+test('планка у угла: закрывает зазор, идёт в раскрой и цену', () => {
+  const m = (id, kind, params, x = {}) => ({ id, name: id, source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, kind, height: 720, shelves: 0, doors: 1, facadeEdgeID: 'e', ...params }, ...x });
+  const make = (gap, lay = {}) => order({ layout: { ...Core.DEFAULT_LAYOUT, corner: true, wallLength: 2800, wall2Length: 1800, ...lay }, products: [
+    m('н', 'baseCabinet', { width: 1000, depth: 560, blind: 620 }), m('в', 'wallCabinet', { width: 650, depth: 300, blind: 350 }),
+    m('н2', 'baseCabinet', { width: 600, depth: 560, doors: 0, drawers: 3 }, { wall: 2, gapBefore: gap }), m('в2', 'wallCabinet', { width: 800, depth: 300, doors: 2 }, { wall: 2, gapBefore: gap })] });
+  // Низ: ряд начинается в 600 + 50 мм от угла, фасады первой стены кончаются на 578. Верх: 300 + 50 − 318.
+  const o = make(50), ps = Core.stripParts(o);
+  assert.deepStrictEqual(ps.map(p => [p.length, p.width, p.materialID, p.edges.l1]), [[716, 72, 'mdf', 'e'], [716, 32, 'mdf', 'e']]);
+  const e = Core.estimate(o);
+  assert.ok(ps.every(p => e.cutting.sheets.some(s => s.placements.some(q => q.partID === p.id))) && Core.labels(o).some(l => l.partId === 'strip-1'));
+  assert.ok(Core.viyarFile(o, 'mdf').text.split('\r\n').some(l => l.startsWith('716;72;1;')));
+  // В 3D планка встаёт вплотную между фасадами обеих стен, слева и справа.
+  for (const start of ['left', 'right']) {
+    const s = Core.scene(make(50, { start })), b = s.decor.find(q => q.role === 'strip' && !q.upper), d = s.items.find(q => q.productId === 'н2' && q.role === 'side');
+    assert.strictEqual(b.z, 578); assert.strictEqual(b.dz, 72); assert.ok(d);
+    assert.strictEqual(Math.min(...s.items.filter(q => q.productId === 'н2').map(q => q.z)), 650);
+  }
+  // Без зазора, с широким проёмом, на прямой стене и при отключении планки нет.
+  for (const x of [make(0), make(400), make(50, { corner: false }), make(50, { noStrip: true })]) assert.deepStrictEqual(Core.stripParts(x), []);
+  assert.deepStrictEqual(Core.openingClashes(o).filter(q => q.type === 'block'), []);
+});
