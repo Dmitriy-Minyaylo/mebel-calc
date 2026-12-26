@@ -29,3 +29,11 @@ test('вторая стена угла считается от угла', () => 
   const o = make(3000, [600, 600, 600]); o.layout.corner = true; o.layout.wall2Length = 2000; o.products[1].wall = o.products[2].wall = 2;
   const f = Core.fitRow(o, 2, false, 0); Core.fitApply(o, f); assert.equal(o.products[0].params.width, 600); assert.equal(o.products[1].params.width + o.products[2].params.width, 2000 - o.layout.baseDepth - 40);
 });
+test('вся стена: верх едет по швам низа, не залезает на пенал', () => {
+  for (const wall of [2700, 3000, 3200, 3600]) {
+    const o = make(3000, [800, 800, 600]), up = [800, 800].map(w => { const p = Core.templateProduct(o, 'wallCabinet'); p.params.width = w; return p; }), tall = Core.templateProduct(o, 'wardrobe'); tall.params.width = 600; tall.params.height = 2200; o.products[2] = tall; o.products.push(...up);
+    o.layout.wallLength = 2200; const r = Core.fitWall(o, 0, 5, wall), w = widths(o); assert.equal(w[3], w[0]); assert.equal(w[4], w[1]); assert.equal(w[0] + w[1] + w[2] + r.left, wall - 5);
+    assert.equal(Core.layoutIssues(o).filter(q => q.kind === 'wall').length, 0);
+  }
+});
+test('деталь не становится больше листа', () => { const o = make(3400, [2600], { 0: { kind: 'wardrobe', height: 2200, doors: 3, doorType: 'sliding', shelves: 0, inner: { partitions: [{ x: 860 }, { x: 1720 }], shelves: [], rods: [] } } }), f = Core.fitRow(o, 0, false, 0); Core.fitApply(o, f); assert.ok(f.left > 0); assert.equal(Core.estimate(o).cutting.unplaced.length, 0); });
