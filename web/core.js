@@ -93,6 +93,8 @@ const Core = (() => {
   const rulesOf = order => { const r = { ...DRILL, ...((order && order.drill) || {}) };
     for (const k of Object.keys(DRILL)) if (typeof DRILL[k] === 'number') r[k] = r[k] === '' || r[k] == null || !Number.isFinite(+r[k]) ? DRILL[k] : +r[k];
     return r; };
+  // Отступ петли от края. У низкой двери и узкого подъёмного фасада он меньше, иначе петли встают друг на друга или за край.
+  const hingeEdgeAt = (len, R) => (len < 2.5 * R.hingeEdge ? len / 4 : R.hingeEdge);
   const hingeCount = (h, R) => (h <= R.hinge2 ? 2 : h <= R.hinge3 ? 3 : h <= R.hinge4 ? 4 : 5);
   const AXD = { x: 'dx', y: 'dy', z: 'dz' };
   const thinAx = g => (g.dx <= g.dy && g.dx <= g.dz ? 'x' : g.dy <= g.dz ? 'y' : 'z');
@@ -153,7 +155,7 @@ const Core = (() => {
         const g = it.g, n = liftHinges(g.dx), top = g.y + g.dy;
         const V = boards.filter(v => thinAx(v.g) === 'y' && v.g.y > top - 40 && v.g.y < top + 40 && v.g.x < g.x + g.dx && v.g.x + v.g.dx > g.x).sort((p, q) => Math.abs(p.g.y - top) - Math.abs(q.g.y - top))[0];
         for (let j = 0; j < n; j++) {
-          const x = g.x + R.hingeEdge + (g.dx - 2 * R.hingeEdge) * j / (n - 1);
+          const e = hingeEdgeAt(g.dx, R), x = g.x + e + (g.dx - 2 * e) * j / (n - 1);
           push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x, y: top - R.hingeCupOffset, z: g.z }, 'z');
           if (V) for (const dx of [-16, 16]) push(V, 'plate', 5, 10, { x: x + dx, y: V.g.y, z: V.g.z + V.g.dz - R.hingePlate }, 'y');
           cnt.hinge++;
@@ -167,7 +169,7 @@ const Core = (() => {
         const ex = hl ? g.x : g.x + g.dx, cx = hl ? g.x + R.hingeCupOffset : g.x + g.dx - R.hingeCupOffset;
         const V = verts.filter(v => v.g.y <= g.y + g.dy && v.g.y + v.g.dy >= g.y).sort((p, q) => Math.abs((hl ? p.g.x + p.g.dx : p.g.x) - ex) - Math.abs((hl ? q.g.x + q.g.dx : q.g.x) - ex))[0];
         for (let j = 0; j < n; j++) {
-          const y = g.y + R.hingeEdge + (g.dy - 2 * R.hingeEdge) * (n === 1 ? 0.5 : j / (n - 1));
+          const e = hingeEdgeAt(g.dy, R), y = g.y + e + (g.dy - 2 * e) * (n === 1 ? 0.5 : j / (n - 1));
           push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x: cx, y, z: g.z }, 'z');
           if (V) for (const dy of [-16, 16]) push(V, 'plate', 5, 10, { x: hl ? V.g.x + V.g.dx : V.g.x, y: y + dy, z: V.g.z + V.g.dz - R.hingePlate }, 'x');
           cnt.hinge++;
@@ -280,7 +282,8 @@ const Core = (() => {
       (inner.shelves || []).forEach((q, i) => {
         const y = clamp(+q.y || 0, innerBottom, innerTop - t);
         const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, t);
-        const len = Math.round(r - l - 2), k = len + (q.fixed ? 'f' : ''), g = box(l + 1, y, 0, len, t, D - T.shelfBack);
+        // Съёмная полка короче секции на 2 мм, стационарная стоит вплотную: её стягивает крепёж.
+        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, 0, len, t, D - T.shelfBack);
         (sg[k] ||= { len, fixed: !!q.fixed, geo: [] }).geo.push(g); innerGeo.shelves.push({ i, ...g });
         if (q.fixed) fixed++; else removable++;
       });
@@ -782,11 +785,12 @@ const Core = (() => {
   function layoutMaterial(parts, m, s) {
     const trim = +s.trim, ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim, all = [], unplaced = new Map();
     parts.forEach(p => { if (p.quantity > 0 && p.length > 0 && p.width > 0) { if (p.length <= ux && p.width <= uy || !m.hasGrain && p.width <= ux && p.length <= uy) for (let i = 0; i < p.quantity; i++) all.push(p); else unplaced.set(p.id, p); } });
+    all.sort((a, b) => NEST_ORDER[0](a, b) || b.length - a.length); // раскрой не зависит от того, в каком порядке детали лежат в заказе
     const run = ([o, f, c, seed], limit) => packSheets(nestOrder(all, o, seed), m, s, NEST_FIT[f], NEST_CUT[c], limit);
     const area = all.reduce((a, p) => a + p.length * p.width, 0), need = Math.ceil(area / (ux * uy) - 1e-9), base = run([0, 0, 0, 0]);
     let sheets = base;
     if (base.length > Math.max(1, need)) {
-      const key = [m.sheetLength, m.sheetWidth, !!m.hasGrain, s.kerf, s.trim, ...parts.map(p => `${p.length}x${p.width}x${p.quantity}`)].join('|');
+      const key = [m.sheetLength, m.sheetWidth, !!m.hasGrain, s.kerf, s.trim, ...all.map(p => `${p.length}x${p.width}`)].join('|');
       let way = nestMemo.get(key);
       if (way === undefined) {
         way = null; let n = base.length; const tries = Math.min(NEST_MAX, Math.ceil(NEST_WORK / (all.length * Math.max(4, base.length))));
@@ -802,14 +806,15 @@ const Core = (() => {
     return { sheets, unplaced: [...unplaced.values()] };
   }
   /** Сколько листов даёт один основной способ, без перебора. */
-  const nestBase = (parts, m, s) => packSheets(nestOrder(parts.flatMap(p => Array(p.quantity).fill(p)), 0, 0), m, s, NEST_FIT[0], NEST_CUT[0]).length;
+  const nestBase = (parts, m, s) => packSheets(nestOrder(parts.flatMap(p => Array(p.quantity).fill(p)).sort((a, b) => NEST_ORDER[0](a, b) || b.length - a.length), 0, 0), m, s, NEST_FIT[0], NEST_CUT[0]).length;
   const NEST_MAX = 150, NEST_WORK = 200000;
   // seed — небольшая перестановка соседей: размер детали умножается на случайное число от 0,75 до 1,25. Одинаковый seed даёт одинаковый раскрой.
   function nestOrder(pieces, o, seed) {
     if (!seed) return [...pieces].sort(NEST_ORDER[o]);
     let q = seed * 7919 % 2147483647; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, by = new Map();
-    pieces.forEach(p => { if (!by.has(p.id)) { const k = 0.75 + rnd() / 2; by.set(p.id, { p, length: p.length * k, width: p.width * k }); } });
-    return pieces.map(p => by.get(p.id)).sort(NEST_ORDER[o]).map(x => x.p);
+    const key = p => `${p.length}x${p.width}`;
+    pieces.forEach(p => { if (!by.has(key(p))) by.set(key(p), 0.75 + rnd() / 2); });
+    return pieces.map(p => ({ p, length: p.length * by.get(key(p)), width: p.width * by.get(key(p)) })).sort(NEST_ORDER[o]).map(x => x.p);
   }
 
   function split(r, sx, sy, kerf, across) {
@@ -1201,7 +1206,7 @@ const Core = (() => {
   }
   /** Проверка размеров изделия: что нельзя сделать или что поведёт и провиснет. Границы — обычная практика для ДСП и МДФ 16–18 мм. */
   const ZERO_SIZE = 'у детали нулевой или отрицательный размер';
-  const LIMITS = { doorW: 600, doorH: 2400, slideW: 1200, slideH: 2750, shelf16: 1000, shelf18: 1100, liftW: 1800, liftMin: 205, liftMax: 600, drawerW: 1000, drawerH: 140, inner: 200 };
+  const LIMITS = { doorW: 600, doorH: 2400, slideW: 1200, slideH: 2750, doorMin: 200, shelf16: 1000, shelf18: 1100, liftW: 1800, liftMin: 205, liftMax: 600, drawerW: 1000, drawerH: 140, inner: 200 };
   function sizeWarnings(pr, order) {
     const out = [], n = v => Math.round(v), parts = productParts(pr, order);
     const built = pr.source === 'template' ? buildTemplate(pr.params, order, pr.id) : null, sliding = !!(built && built.sliding);
@@ -1215,6 +1220,7 @@ const Core = (() => {
       } else if (d.role === 'door' || (d.role === 'other' && /^двер/i.test(nm))) {
         const slide = sliding || /купе/i.test(nm), mw = slide ? LIMITS.slideW : LIMITS.doorW, mh = slide ? LIMITS.slideH : LIMITS.doorH;
         if (W > mw) add(`дверь ${n(W)} × ${n(L)} шире ${mw} мм — ${slide ? 'тяжела для роликов' : 'провиснет на петлях'}, добавьте дверь`);
+        if (!slide && !d.noHinge && L > 0 && L < LIMITS.doorMin) add(`дверь высотой ${n(L)} мм слишком низкая для двух петель, нужно не меньше ${LIMITS.doorMin}: уменьшите ящики или уберите дверь`);
         if (L > mh) add(`дверь высотой ${n(L)} мм, больше ${mh} — ${slide ? 'проверьте систему купе' : 'может повести, разделите или поставьте выпрямитель'}`);
       }
       if (d.role === 'shelf') { const t = thicknessOf(order, d.materialID, 16), mx = t < 18 ? LIMITS.shelf16 : LIMITS.shelf18;
