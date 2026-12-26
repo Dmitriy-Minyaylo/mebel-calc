@@ -1093,7 +1093,7 @@ function hingeRow(o, p, i) {
 // Столешница, фартук, мойка, смеситель: метры из проекта, свои метры и цена, или «у клиента» — тогда в цену не входит.
 function kitchenCard(o, e) {
   if (!e.kitchen.length) return '';
-  return `<h2>Столешница и мойка</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
+  return `<h2>Столешница, мойка, цоколь</h2><p class="mute">Метры берутся из проекта, при желании впишите свои. «У клиента» — в цену не входит, в КП это будет написано.</p>
   ${e.kitchen.map(k => { const q = `kitchen.${k.key}.`; return `<div class="krow"><span>${k.name}</span>
     <label class="kc"><input type="checkbox" id="f-${q}off" data-b="${q}off" data-t="b" ${k.off ? 'checked' : ''}><span>У клиента</span></label>
     <label>${k.unit === 'м' ? 'Метров' : 'Штук'}<input id="f-${q}qty" data-b="${q}qty" data-t="n" type="text" inputmode="decimal" value="${+(o.kitchen[k.key] || {}).qty > 0 ? E(o.kitchen[k.key].qty) : ''}" placeholder="${num2(k.auto)}" ${k.off ? 'disabled' : ''}></label>
@@ -1560,6 +1560,12 @@ function renderPanel() {
   const nb = el.querySelector('.pb'); if (nb && same) nb.scrollTop = st;
   markRails();
 }
+// Из чего цоколь и сколько его: доски идут в раскрой, готовый профиль считается по метрам.
+function plinthRow(o) {
+  const runs = Core.plinthRuns(o), ps = Core.plinthParts(o), m = runs.reduce((a, r) => a + r.length, 0) / 1000;
+  return `<div class="crow" style="margin-top:8px">${cg(260, sel('layout.plinthMat', 'Материал цоколя', o, [['', 'Как корпус тумб'], ...o.materials.map(x => [x.id, x.name]), ['ready', 'Готовый профиль, по метрам']]))}</div>
+    ${runs.length ? `<p class="mute" style="margin:0 0 8px">${ps.length ? `В раскрой: ${ps.map(p => `${num(p.length)} × ${num(p.width)}${p.quantity > 1 ? ` — ${p.quantity} шт., со стыком: цоколь длиннее листа` : ''}`).join('; ')}.` : `Готовый профиль: ${num2(m)} м, цена в «Смете».`}</p>` : ''}`;
+}
 function vRoom(o) {
   const L = o.layout, q = 'layout.';
   return `<h3 style="margin-top:0">С какой стены начинаем</h3>
@@ -1573,6 +1579,7 @@ function vRoom(o) {
     <h3>Нижние тумбы</h3>
     <div class="chips"><button aria-pressed="${!L.noTop}" data-a="noTop:0">Со столешницей (кухня)</button><button aria-pressed="${!!L.noTop}" data-a="noTop:1">Без столешницы</button></div>
     <div class="grid">${stp(q + 'legs', 'Цоколь, мм', o, 10)}${stp(q + 'countertop', 'Столешница, мм', o, 2)}${stp(q + 'baseHeight', 'Высота корпуса, мм', o, 10)}${stp(q + 'baseDepth', 'Глубина, мм', o, 10)}</div>
+    ${plinthRow(o)}
     <div class="bar"><button class="ghost" data-a="applyRow:baseCabinet">Применить ко всем тумбам</button></div>
     <h3>Верхние модули</h3>
     <span class="fl">Зазор над столешницей</span>

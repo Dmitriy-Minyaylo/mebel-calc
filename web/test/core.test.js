@@ -392,3 +392,24 @@ test('проверка размеров', () => {
   assert.ok(w({ kind: 'baseCabinet', width: 600, height: 720, doors: 0, shelves: 0, drawers: 6 }).some(t => /ниже короба/.test(t)));
   assert.ok(Core.layoutWarnings(order({ products: [{ id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, width: 1500, doors: 1 } }] })).some(t => /шире 600/.test(t)));
 });
+
+test('цоколь тумб: в деталях, раскрое и цене', () => {
+  const one = Core.estimate(kitchen());
+  const p = one.parts.find(x => x.role === 'plinth');
+  assert.deepStrictEqual([p.length, p.width, p.quantity, p.materialID, p.edges.l1], [1400, 100, 1, 'chip', 'e']);
+  assert.ok(one.cutting.sheets.some(s => s.placements.some(q => q.partID === p.id)));
+  assert.ok(Core.labels(kitchen()).some(l => l.partId === p.id));
+  // Длиннее листа — равными частями; зазор между тумбами делит цоколь.
+  const long = kitchen(); long.products = long.products.concat({ ...long.products[1], id: 'c', params: { ...long.products[1].params, width: 1600 } });
+  assert.deepStrictEqual(Core.plinthParts(long).map(x => [x.length, x.quantity]), [[1500, 2]]);
+  const gap = kitchen(); gap.products = [gap.products[0], { ...gap.products[1], gapBefore: 300 }];
+  assert.deepStrictEqual(Core.plinthParts(gap).map(x => x.length), [800, 600]);
+  // Готовый профиль — по метрам, без деталей; без столешницы цоколь тоже считается.
+  const ready = Core.estimate(kitchen({ layout: { ...Core.DEFAULT_LAYOUT, plinthMat: 'ready', noTop: true }, kitchenPrices: { plinth: 100 } }));
+  assert.ok(!ready.parts.some(x => x.role === 'plinth'));
+  assert.deepStrictEqual(ready.kitchen.map(k => [k.key, k.quantity, k.cost]), [['plinth', 1.4, 140]]);
+  assert.deepStrictEqual(Core.plinthParts(kitchen({ layout: { ...Core.DEFAULT_LAYOUT, legs: 0 } })), []);
+  // Угол: цоколь второй стены доходит до первой.
+  const c = kitchen({ layout: { ...Core.DEFAULT_LAYOUT, corner: true, wallLength: 2000, wall2Length: 2000 } }); c.products = [c.products[0], { ...c.products[1], wall: 2 }];
+  assert.deepStrictEqual(Core.plinthParts(c).map(x => x.length), [800, 700]);
+});

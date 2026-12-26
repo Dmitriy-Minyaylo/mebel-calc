@@ -352,6 +352,43 @@ const Core = (() => {
   }
 
   function allParts(order) {
+    return productsParts(order).concat(plinthParts(order));
+  }
+  /** Цоколь тумб: доски под непрерывными рядами, как нарисовано в 3D. Длиннее листа — равными частями.
+   *  Материал — layout.plinthMat: пусто — как корпус первой тумбы, id материала, 'ready' — готовый профиль по метрам (в kitchenLines). */
+  function plinthMaterial(order) {
+    const v = layoutOf(order).plinthMat; if (v === 'ready') return null;
+    const has = id => order.materials.some(m => m.id === id);
+    if (v && has(v)) return v;
+    const b = order.products.find(needsPlinth), pr = b && (b.params || b.fromParams), body = pr && pr.bodyMaterialID;
+    return has(body) ? body : (order.materials[0] || {}).id || null;
+  }
+  // В файле Базиса цоколь уже есть отдельным блоком.
+  const needsPlinth = p => kindOf(p) === 'baseCabinet' && !p.fromBazis;
+  function plinthRuns(order) {
+    const L = layoutOf(order), h = +L.legs || 0; if (!(h > 0) || !order.products.some(needsPlinth)) return [];
+    const ids = new Set(order.products.filter(needsPlinth).map(p => p.id)), walls = L.corner ? [1, 2] : [0], out = [];
+    for (const n of walls) {
+      const o = n ? wallOrder(order, n) : order, runs = [];
+      const mods = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules.filter(m => ids.has(m.productId)).sort((a, b) => a.ox - b.ox);
+      mods.forEach(m => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - m.ox) < 1) r.x1 = m.ox + m.W; else runs.push({ x0: m.ox, x1: m.ox + m.W }); });
+      // В углу цоколь второй стены доходит до цоколя первой: он утоплен под тумбой на 60 мм и ещё 40 мм зазора.
+      if (n === 2 && out.length) { const lo = layoutOf(o), off = +lo.offsetFloor || 0, WL = +lo.wallLength || 0;
+        runs.forEach(r => { if (lo.start === 'right' ? Math.abs(r.x1 - (WL - off)) < 1 : Math.abs(r.x0 - off) < 1) r.x1 += 100; }); }
+      runs.forEach(r => out.push({ wall: n, length: Math.round(r.x1 - r.x0), height: h }));
+    }
+    return out;
+  }
+  function plinthParts(order) {
+    const mid = plinthMaterial(order); if (!mid) return [];
+    const m = order.materials.find(x => x.id === mid), max = Math.max(100, (+m.sheetLength || 2800) - 2 * (+(order.cutting || {}).trim || 0));
+    const b = order.products.find(needsPlinth), pr = (b && (b.params || b.fromParams)) || {};
+    return plinthRuns(order).map((r, i) => {
+      const n = Math.ceil(r.length / max), nm = 'Цоколь' + (r.wall ? `, стена ${r.wall}` : '') + (n > 1 ? ` (1/${n} длины)` : '');
+      return { id: `plinth-${i + 1}`, name: `Тумбы: ${nm}`, partName: nm, role: 'plinth', length: Math.floor(r.length / n), width: r.height, quantity: n, materialID: mid, edges: edges(pr.bodyEdgeID || null), productId: null };
+    });
+  }
+  function productsParts(order) {
     return order.products.flatMap(pr => productParts(pr, order).map(p => ({
       ...p, quantity: p.quantity * (pr.quantity || 1), name: `${pr.name}: ${p.name}`, productId: pr.id, partName: p.name
     })));
@@ -482,11 +519,11 @@ const Core = (() => {
   /** Столешница, фартук, мойка и смеситель: то, что нарисовано над тумбами, должно быть и в цене.
    *  Количество берётся из 3D (или своё: order.kitchen[k].qty), цена — order.kitchenPrices[k].
    *  off — «у клиента своё»: в цену не входит, и КП говорит об этом прямо. */
-  const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' } };
+  const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' }, plinth: { name: 'Цоколь готовый', unit: 'м' } };
   function kitchenLines(order) {
-    const L = layoutOf(order); if (L.noTop || !order.products.length) return [];
-    const auto = { countertop: 0, apron: 0, sink: 0, tap: 0 };
-    for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
+    const L = layoutOf(order); if (!order.products.length) return [];
+    const auto = { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: L.plinthMat === 'ready' ? plinthRuns(order).reduce((a, r) => a + r.length, 0) / 1000 : 0 };
+    if (!L.noTop) for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
       sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).decor.forEach(b => {
         if (b.role === 'countertop' || b.role === 'apron') auto[b.role] += b.dx / 1000;
         if (b.role === 'sink') { auto.sink++; auto.tap++; }
@@ -514,6 +551,7 @@ const Core = (() => {
 
   function sceneRow(order, opts = {}) {
     const items = [], decor = [], copiesInfo = [], holes = [];
+    const plinthColor = (order.materials.find(m => m.id === plinthMaterial(order)) || {}).color || '#d8cfc2';
     const L = layoutOf(order);
     const LEGS = opts.legs ?? +L.legs, WALLY = opts.wallY || upperY(order);
     const fromRight = L.start === 'right', WL = +L.wallLength || 3000;
@@ -582,7 +620,7 @@ const Core = (() => {
             holes.push({ ...h, productId: pr.id, n: c * per[h.partId] + h.k + 1, x: h.x + ox, y: h.y + oy });
           }
         }
-        if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: '#d8cfc2', x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
+        if (kind === 'baseCabinet') decor.push({ role: 'plinth', color: plinthColor, x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
         extras.forEach(x => decor.push({ ...x, productId: pr.id, color: '#9aa0a6', x: x.x + ox, y: x.y + oy }));
         copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: !!(pr.params && pr.params.sink) || /мойк/i.test(pr.name) });
         maxD = Math.max(maxD, D);
@@ -842,7 +880,7 @@ const Core = (() => {
         m('МДФ 18 фасад', 'МДФ', 18, '#d6b994'), m('МДФ 16 фасад крашеный', 'МДФ', 16, '#ebe4d8'), m('ХДФ 3 белый', 'ХДФ', 3, '#f4f2ee')],
       edgeBands: [{ id: uid(), name: 'ПВХ 0,4 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 0,8 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 2 мм', pricePerMeter: 0 }],
       hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0, hanger: 0 },
-      kitchenPrices: { countertop: 0, apron: 0, sink: 0, tap: 0 },
+      kitchenPrices: { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: 0 },
       services: [{ id: uid(), name: 'Порезка', unit: 'cut_m', price: 0 }, { id: uid(), name: 'Кромкование', unit: 'edge_m', price: 0 },
         { id: uid(), name: 'Присадка', unit: 'part', price: 0 }, { id: uid(), name: 'Сборка', unit: 'module', price: 0 }, { id: uid(), name: 'Доставка', unit: 'order', price: 0 }]
     };
@@ -1007,7 +1045,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { uid, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { uid, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, plinthRuns, plinthParts, LIMITS, sizeWarnings, applyOver, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
