@@ -1399,19 +1399,19 @@ const Core = (() => {
 
   /** Предложение «под ключ»: что обещаем клиенту. need — по каким строкам сметы видно, что это посчитано в цене. */
   const OFFER_INC = [
-    { k: 'measure', t: 'Замер', on: true }, { k: 'design', t: 'Проект и 3D', on: true }, { k: 'make', t: 'Изготовление', on: true },
-    { k: 'delivery', t: 'Доставка', on: true, need: /достав/i }, { k: 'install', t: 'Сборка и монтаж', on: true, need: /монтаж|установк/i, labor: true },
-    { k: 'lift', t: 'Подъём на этаж', need: /подъ[её]м на|занос|этаж/i }, { k: 'cut', t: 'Вырезы под мойку и технику' },
-    { k: 'appl', t: 'Установка встроенной техники', need: /техник/i }, { k: 'clean', t: 'Вывоз упаковки и мусора' }
+    { k: 'measure', t: 'Замер', uk: 'Замір', on: true }, { k: 'design', t: 'Проект и 3D', uk: 'Проєкт і 3D', on: true }, { k: 'make', t: 'Изготовление', uk: 'Виготовлення', on: true },
+    { k: 'delivery', t: 'Доставка', uk: 'Доставка', on: true, need: /достав/i }, { k: 'install', t: 'Сборка и монтаж', uk: 'Складання та монтаж', on: true, need: /монтаж|установк/i, labor: true },
+    { k: 'lift', t: 'Подъём на этаж', uk: 'Підйом на поверх', need: /подъ[её]м на|занос|этаж/i }, { k: 'cut', t: 'Вырезы под мойку и технику', uk: 'Вирізи під мийку та техніку' },
+    { k: 'appl', t: 'Установка встроенной техники', uk: 'Встановлення вбудованої техніки', need: /техник/i }, { k: 'clean', t: 'Вывоз упаковки и мусора', uk: 'Вивезення пакування та сміття' }
   ];
   const TIERS = () => [{ name: 'Эконом' }, { name: 'Стандарт' }, { name: 'Премиум' }].map(x => ({ ...x, facadeID: '', bodyID: '', extra: '', note: '' }));
   /** Дополняет заказ настройками КП. Условия мастерской лежат в company и переходят в следующие заказы, комплектации — только в этом. */
   function offerOf(order) {
     const c = order.company ||= { name: '', phone: '', note: 14 };
-    c.offer = c.offer === 'full' ? 'full' : 'key'; c.inc ||= {};
+    c.offer = c.offer === 'full' ? 'full' : 'key'; c.lang = c.lang === 'uk' ? 'uk' : 'ru'; c.inc ||= {};
     OFFER_INC.forEach(x => { if (typeof c.inc[x.k] !== 'boolean') c.inc[x.k] = !!x.on; });
     order.offer ||= { tiersOn: false, tiers: TIERS() };
-    return { mode: c.offer, inc: OFFER_INC.filter(x => c.inc[x.k]), tiers: order.offer.tiersOn ? order.offer.tiers : [], prepay: clamp(+c.prepay || 0, 0, 100), warranty: +c.warranty || 0 };
+    return { mode: c.offer, lang: c.lang, inc: OFFER_INC.filter(x => c.inc[x.k]), tiers: order.offer.tiersOn ? order.offer.tiers : [], prepay: clamp(+c.prepay || 0, 0, 100), warranty: +c.warranty || 0 };
   }
   /** Заказ в другой комплектации: свои фасады, корпус и добавка к закупке. Пустое поле — как в заказе. */
   function tierOrder(order, tier) {
