@@ -468,7 +468,7 @@ test('выравнивание в изделии деталями', () => {
 
 test('проверка перед распилом', () => {
   const pr = (params, x = {}) => ({ id: 'p', name: 'М', source: 'template', quantity: 1, hardware: [], params: { ...wardrobe, facadeEdgeID: 'e', ...params }, ...x });
-  const run = (p, x = {}) => Core.checkOrder(order({ products: [].concat(p), ...x })).filter(q => q.level !== 'price');
+  const run = (p, x = {}) => Core.checkOrder(order({ products: [].concat(p), ...x })).filter(q => q.level !== 'price' && q.level !== 'fine'); // напоминание о чистовом замере проверяет fine.test.js
   const has = (l, level, re) => assert.ok(l.some(q => q.level === level && re.test(q.text)), JSON.stringify(l));
   const inner = (shelves, partitions = [], rods = []) => ({ inner: { shelves, partitions, rods } });
   assert.deepStrictEqual(run(pr({})), []);

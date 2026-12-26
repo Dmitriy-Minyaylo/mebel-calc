@@ -1237,6 +1237,64 @@ const Core = (() => {
     for (const h of pointHits(order)) add(CUTTABLE.includes(h.role) ? 'cut' : 'hit', hitText(h), h.productId);
     return out;
   }
+  // ——— Черновой и чистовой замер ———
+  // survey.fine: rough — размеры и цена до ремонта, v — чистовые размеры, done — дата, когда чистовые размеры взяты в заказ.
+  // Пока done нет, чистовые размеры лежат отдельно и заказ не меняют: сначала видно, что из-за них изменится.
+  const FINE_SIZES = [['wallLength', 'Длина стены'], ['wallHeight', 'Высота потолка'], ['wall2Length', 'Длина стены 2']];
+  /** Цена комнаты сама по себе: монтаж и услуги за заказ целиком к замеру одной комнаты не относятся. */
+  const roomPrice = o => estimate(o.room ? { ...o, laborCost: 0, services: (o.services || []).filter(v => v.unit !== 'order' && v.unit !== 'qty') } : o).total;
+  const roomView = order => roomsOf(order).find(r => !r.room || r.room.id === order.roomId) || order;
+  function fineStart(order) {
+    const L = layoutOf(order), rough = {};
+    FINE_SIZES.forEach(([k]) => { if (k !== 'wall2Length' || L.corner) rough[k] = +L[k] || 0; });
+    (L.points || []).forEach(p => ['x', 'y'].forEach(a => { if (+p[a] > 0) rough[`pt:${p.id}:${a}`] = +p[a]; }));
+    order.survey ||= { photos: [] }; order.survey.photos ||= [];
+    order.survey.fine = { rough, price: roomPrice(roomView(order)), at: today(), v: {}, done: '' };
+    return order.survey.fine;
+  }
+  /** Размеры парами: черновой, чистовой, разница. Удалённая точка из списка уходит. */
+  function fineRows(order) {
+    const f = (order.survey || {}).fine; if (!f) return [];
+    const L = layoutOf(order), pts = L.points || [];
+    return Object.entries(f.rough).map(([key, was]) => {
+      const m = /^pt:([^:]+):([xy])$/.exec(key), i = m ? pts.findIndex(p => p.id === m[1]) : -1; if (m && i < 0 || key === 'wall2Length' && !L.corner) return null;
+      const now = +f.v[key] > 0 ? +f.v[key] : null;
+      return { key, name: m ? `${i + 1}. ${pointOf(pts[i]).kindName}: ${m[2] === 'x' ? 'от угла' : 'от пола'}` : key === 'wallLength' && L.corner ? 'Длина стены 1' : FINE_SIZES.find(q => q[0] === key)[1], was, now, diff: now == null ? null : now - was };
+    }).filter(Boolean);
+  }
+  /** Заказ с чистовыми размерами. Незаполненные остаются черновыми. */
+  function fineOrder(order) {
+    const L = JSON.parse(JSON.stringify(layoutOf(order)));
+    fineRows(order).forEach(q => { if (q.now == null) return; const m = /^pt:([^:]+):([xy])$/.exec(q.key); if (m) L.points.find(p => p.id === m[1])[m[2]] = q.now; else L[q.key] = q.now; });
+    return { ...order, layout: L };
+  }
+  // Свободное место и модули, которые не помещаются по длине стены или под потолок.
+  function wallFit(order) {
+    const L = layoutOf(order);
+    return (L.corner ? [1, 2] : [0]).map(n => {
+      const o = n ? wallOrder(order, n) : order, l = layoutOf(o), WL = +l.wallLength || 0, sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), name = id => (order.products.find(p => p.id === id) || {}).name;
+      const names = f => [...new Set(sc.modules.filter(f).map(m => m.productId))].map(name).filter(Boolean);
+      return { n, floor: sc.floorWidth ? WL - (+l.offsetFloor || 0) - sc.floorWidth : null, upper: sc.upperWidth ? WL - (+l.offsetUpper || 0) - sc.upperWidth : null, long: names(m => m.ox < -1 || m.ox + m.W > WL + 1), high: names(m => m.oy + m.H > +L.wallHeight + 1) };
+    });
+  }
+  /** Что изменится от чистовых размеров: чего не было по черновым. bad — мешает поставить мебель, иначе подсказка. */
+  function fineEffects(order) {
+    order = roomView(order); const next = fineOrder(order), was = new Set(layoutIssues(order).map(q => q.text)), out = [];
+    if (!order.products.length) return out;
+    const a = wallFit(order), b = wallFit(next), q = l => l.map(n => `«${n}»`).join(', ');
+    b.forEach((w, i) => {
+      const wall = w.n ? ` на стене ${w.n}` : '', long = w.long.filter(n => !a[i].long.includes(n)), high = w.high.filter(n => !a[i].high.includes(n));
+      if (long.length) out.push({ bad: true, text: `Не помещается${wall}: ${q(long)}. Не хватает ${Math.round(-Math.min(w.floor ?? 0, w.upper ?? 0))} мм` });
+      if (high.length) out.push({ bad: true, text: `Выше потолка${wall}: ${q(high)}` });
+      [['floor', 'внизу'], ['upper', 'вверху']].forEach(([k, t]) => { if (a[i][k] != null && Math.abs(a[i][k]) < 20 && w[k] >= 20) out.push({ text: `Ряд ${t}${wall} был вплотную, теперь останется щель ${Math.round(w[k])} мм. Закройте её планкой или сделайте модуль шире` }); });
+    });
+    layoutIssues(next).forEach(x => { if (!was.has(x.text) && !(x.kind === 'wall' && /длиннее стены|выше потолка/.test(x.text))) out.push({ bad: x.kind !== 'cut', text: x.text, productId: x.productId }); });
+    return out;
+  }
+  function fineApply(order) { const f = order.survey.fine; order.layout = fineOrder(order).layout; f.done = today(); }
+  /** Комнаты с мебелью, где чистового замера ещё нет. */
+  const fineMissing = order => roomsOf(order).filter(r => r.products.length && !((r.survey || {}).fine || {}).done);
+
   /** Что внутри модуля мешает друг другу: полки, стойки, ящики, петли и штанга. */
   function insideWarnings(pr, order) {
     const out = [], n = v => Math.round(v), add = t => out.push(`«${pr.name || 'Модуль'}»: ${t}`), tpl = pr.source === 'template';
@@ -1447,6 +1505,8 @@ const Core = (() => {
     const gaps = [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
       ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
     if (gaps.length) add('price', `Нет цены: ${gaps.join(', ')}`, { tab: 'est' });
+    const fm = fineMissing(order);
+    if (fm.length) put('fine', `Чистовой замер не снят${many ? ': ' + fm.map(r => r.room.name).join(', ') : ''}`, { panel: 'survey', ...(many ? { roomId: fm[0].room.id } : {}) });
     notes.forEach(f => f());
     return out;
   }
@@ -1584,12 +1644,12 @@ const Core = (() => {
       return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
         hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30,
-        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}) } };
+        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [] } };
     }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
       const o = JSON.parse(JSON.stringify(prev));
-      delete o.rooms; delete o.roomId;
+      delete o.rooms; delete o.roomId; delete o.survey; if (o.layout) o.layout.points = [];
       return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], kitchen: {}, laborCost: 0 };
     }
     const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f1ece4' };
@@ -1733,7 +1793,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
