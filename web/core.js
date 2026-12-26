@@ -743,44 +743,78 @@ const Core = (() => {
     return out;
   }
 
-  /** Гильотинный раскрой: крупные детали первыми, лучший участок по короткой стороне. */
-  function layoutMaterial(parts, m, s) {
-    const kerf = +s.kerf, trim = +s.trim;
-    const ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim;
-    const pieces = [];
-    parts.forEach(p => { if (p.quantity > 0 && p.length > 0 && p.width > 0) for (let i = 0; i < p.quantity; i++) pieces.push(p); });
-    pieces.sort((a, b) => (b.length * b.width - a.length * a.width) || (Math.max(b.length, b.width) - Math.max(a.length, a.width)));
-    const orient = p => {
-      const o = [[+p.length, +p.width, false]];
-      if (!m.hasGrain && p.length !== p.width) o.push([+p.width, +p.length, true]);
-      return o;
-    };
-    const free = [], sheets = [], unplaced = new Map();
+  // ——— Раскрой: гильотина (сквозные резы пилой) ———
+  // Порядок деталей, выбор участка и линия первого реза. Первый способ из каждого списка — основной.
+  const NEST_ORDER = [
+    (a, b) => (b.length * b.width - a.length * a.width) || (Math.max(b.length, b.width) - Math.max(a.length, a.width)),
+    (a, b) => Math.max(b.length, b.width) - Math.max(a.length, a.width) || Math.min(b.length, b.width) - Math.min(a.length, a.width),
+    (a, b) => Math.min(b.length, b.width) - Math.min(a.length, a.width) || Math.max(b.length, b.width) - Math.max(a.length, a.width),
+    (a, b) => (+b.length + +b.width) - (+a.length + +a.width) || b.length - a.length,
+    (a, b) => b.width - a.width || b.length - a.length, (a, b) => b.length - a.length || b.width - a.width];
+  const NEST_FIT = [(r, x, y) => Math.min(r.w - x, r.h - y), (r, x, y) => r.w * r.h - x * y, (r, x, y) => Math.max(r.w - x, r.h - y)];
+  const NEST_CUT = [(r, x, y) => r.w - x < r.h - y, (r, x, y) => r.w - x >= r.h - y, (r, x, y) => (r.w - x) * y <= x * (r.h - y), (r, x, y) => (r.w - x) * y > x * (r.h - y)];
+
+  /** Одна раскладка. pieces — уже по порядку, limit — больше стольких листов не интересно (вернёт null). */
+  function packSheets(pieces, m, s, fit, cut, limit = Infinity) {
+    const kerf = +s.kerf, trim = +s.trim, ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim, free = [], sheets = [];
     for (const p of pieces) {
-      if (!orient(p).some(([a, b]) => a <= ux && b <= uy)) { unplaced.set(p.id, p); continue; }
-      let best = null;
-      free.forEach((rects, si) => rects.forEach((r, ri) => orient(p).forEach(([sx, sy, rot]) => {
-        if (sx <= r.w && sy <= r.h) {
-          const score = Math.min(r.w - sx, r.h - sy);
-          if (!best || score < best.score) best = { si, ri, sx, sy, rot, score };
-        }
-      })));
-      if (!best) {
-        free.push([{ x: trim, y: trim, w: ux, h: uy }]);
-        sheets.push({ materialID: m.id, sheetLength: +m.sheetLength, sheetWidth: +m.sheetWidth, placements: [] });
-        const [sx, sy, rot] = orient(p).find(([a, b]) => a <= ux && b <= uy);
-        best = { si: free.length - 1, ri: 0, sx, sy, rot };
+      const L = +p.length, W = +p.width, turn = !m.hasGrain && L !== W; let si = -1, ri = -1, rot = false, best = Infinity;
+      for (let i = 0; i < free.length; i++) for (let j = 0; j < free[i].length; j++) {
+        const r = free[i][j];
+        if (L <= r.w && W <= r.h) { const v = fit(r, L, W); if (v < best) { best = v; si = i; ri = j; rot = false; } }
+        if (turn && W <= r.w && L <= r.h) { const v = fit(r, W, L); if (v < best) { best = v; si = i; ri = j; rot = true; } }
       }
-      const r = free[best.si].splice(best.ri, 1)[0];
-      sheets[best.si].placements.push({ partID: p.id, name: p.name, x: r.x, y: r.y, sizeX: best.sx, sizeY: best.sy, rotated: best.rot });
-      free[best.si].push(...split(r, best.sx, best.sy, kerf));
+      if (si < 0) {
+        if (sheets.length >= limit) return null;
+        free.push([{ x: trim, y: trim, w: ux, h: uy }]); si = free.length - 1; ri = 0; rot = !(L <= ux && W <= uy);
+        sheets.push({ materialID: m.id, sheetLength: +m.sheetLength, sheetWidth: +m.sheetWidth, placements: [] });
+      }
+      const sx = rot ? W : L, sy = rot ? L : W, r = free[si].splice(ri, 1)[0];
+      sheets[si].placements.push({ partID: p.id, name: p.name, x: r.x, y: r.y, sizeX: sx, sizeY: sy, rotated: rot });
+      free[si].push(...split(r, sx, sy, kerf, cut(r, sx, sy)));
+    }
+    return sheets;
+  }
+  // Найденный способ для того же набора деталей: смета считается при каждой правке, заново перебирать не нужно.
+  const nestMemo = new Map();
+  /** Раскрой материала. Сначала основной способ; если листов больше, чем требует площадь, перебираются другие порядки
+   *  и линии реза. Другой раскрой берётся, только когда он экономит лист: цена от перебора может лишь снизиться. */
+  function layoutMaterial(parts, m, s) {
+    const trim = +s.trim, ux = m.sheetLength - 2 * trim, uy = m.sheetWidth - 2 * trim, all = [], unplaced = new Map();
+    parts.forEach(p => { if (p.quantity > 0 && p.length > 0 && p.width > 0) { if (p.length <= ux && p.width <= uy || !m.hasGrain && p.width <= ux && p.length <= uy) for (let i = 0; i < p.quantity; i++) all.push(p); else unplaced.set(p.id, p); } });
+    const run = ([o, f, c, seed], limit) => packSheets(nestOrder(all, o, seed), m, s, NEST_FIT[f], NEST_CUT[c], limit);
+    const area = all.reduce((a, p) => a + p.length * p.width, 0), need = Math.ceil(area / (ux * uy) - 1e-9), base = run([0, 0, 0, 0]);
+    let sheets = base;
+    if (base.length > Math.max(1, need)) {
+      const key = [m.sheetLength, m.sheetWidth, !!m.hasGrain, s.kerf, s.trim, ...parts.map(p => `${p.length}x${p.width}x${p.quantity}`)].join('|');
+      let way = nestMemo.get(key);
+      if (way === undefined) {
+        way = null; let n = base.length; const tries = Math.min(NEST_MAX, Math.ceil(NEST_WORK / (all.length * Math.max(4, base.length))));
+        for (let i = 1; i < tries && n > need; i++) {
+          const w = i < 72 ? [i % 6, (i / 6 | 0) % 3, i / 18 | 0, 0] : [i % 6, i % 3, i % 4, i], r = run(w, n - 1);
+          if (r) { way = w; n = r.length; }
+        }
+        if (nestMemo.size > 200) nestMemo.delete(nestMemo.keys().next().value);
+        nestMemo.set(key, way);
+      }
+      if (way) sheets = run(way);
     }
     return { sheets, unplaced: [...unplaced.values()] };
   }
+  /** Сколько листов даёт один основной способ, без перебора. */
+  const nestBase = (parts, m, s) => packSheets(nestOrder(parts.flatMap(p => Array(p.quantity).fill(p)), 0, 0), m, s, NEST_FIT[0], NEST_CUT[0]).length;
+  const NEST_MAX = 150, NEST_WORK = 200000;
+  // seed — небольшая перестановка соседей: размер детали умножается на случайное число от 0,75 до 1,25. Одинаковый seed даёт одинаковый раскрой.
+  function nestOrder(pieces, o, seed) {
+    if (!seed) return [...pieces].sort(NEST_ORDER[o]);
+    let q = seed * 7919 % 2147483647; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647, by = new Map();
+    pieces.forEach(p => { if (!by.has(p.id)) { const k = 0.75 + rnd() / 2; by.set(p.id, { p, length: p.length * k, width: p.width * k }); } });
+    return pieces.map(p => by.get(p.id)).sort(NEST_ORDER[o]).map(x => x.p);
+  }
 
-  function split(r, sx, sy, kerf) {
+  function split(r, sx, sy, kerf, across) {
     const rx = r.w - sx - kerf, ry = r.h - sy - kerf, out = [];
-    if (r.w - sx < r.h - sy) {
+    if (across) {
       if (rx > 0) out.push({ x: r.x + sx + kerf, y: r.y, w: rx, h: sy });
       if (ry > 0) out.push({ x: r.x, y: r.y + sy + kerf, w: r.w, h: ry });
     } else {
@@ -1793,7 +1827,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
