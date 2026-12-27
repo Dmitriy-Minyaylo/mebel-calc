@@ -26,3 +26,15 @@ test('плита не стоит вплотную к пеналу и к мойк
   const o = fresh(); for (let w = 2405; w <= 6000; w += 45) Quick.variants(o, 'kitchen', w, 2700).slice(1).forEach(v => {
     const low = v.order.products.filter(p => Core.kindOf(p) !== 'wallCabinet'), i = low.findIndex(p => p.params.hob); assert.notEqual(low[i + 1].name, 'Пенал', 'стена ' + w); assert.ok(!low[i - 1].params.sink, 'стена ' + w); });
 });
+test('КП с тремя вариантами: только «Под ключ», одна комната, быстрый заказ, и вместо комплектаций', () => {
+  const o = fresh(); Core.offerOf(o); o.company.offer = 'key'; o.offer.three = true; o.offer.tiersOn = true;
+  assert.equal(Core.offerOf(o).three, false, 'без быстрого заказа показывать нечего');
+  o.offer.quick = { k: 'kupe', wall: 2600, ceil: 2700, pick: 1 };
+  assert.equal(Core.offerOf(o).three, true); assert.deepEqual(Core.offerOf(o).tiers, []);
+  o.company.offer = 'full'; assert.equal(Core.offerOf(o).three, false);
+});
+test('названия вариантов переводятся на украинский', () => {
+  const Uk = require('../uk.js'), o = fresh();
+  assert.equal(Uk.name('До потолка'), 'До стелі');
+  Quick.KINDS.forEach(K => Quick.variants(o, K.k, 2700, 2700).forEach(v => assert.notEqual(Uk.name(v.name), v.name, v.name)));
+});

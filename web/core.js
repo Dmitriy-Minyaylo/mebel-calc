@@ -1739,7 +1739,9 @@ const Core = (() => {
     c.offer = c.offer === 'full' ? 'full' : 'key'; c.lang = c.lang === 'uk' ? 'uk' : 'ru'; c.inc ||= {};
     OFFER_INC.forEach(x => { if (typeof c.inc[x.k] !== 'boolean') c.inc[x.k] = !!x.on; });
     order.offer ||= { tiersOn: false, tiers: TIERS() }; if (typeof order.offer.roomPrices !== 'boolean') order.offer.roomPrices = true;
-    return { mode: c.offer, lang: c.lang, inc: OFFER_INC.filter(x => c.inc[x.k]), tiers: order.offer.tiersOn ? order.offer.tiers : [], prepay: clamp(+c.prepay || 0, 0, 100), warranty: +c.warranty || 0 };
+    // Три варианта быстрого заказа: только «Под ключ» и одна комната. Вместе с комплектациями не печатаются.
+    const three = c.offer === 'key' && !!order.offer.three && !!order.offer.quick && !manyRooms(order);
+    return { mode: c.offer, lang: c.lang, three, inc: OFFER_INC.filter(x => c.inc[x.k]), tiers: order.offer.tiersOn && !three ? order.offer.tiers : [], prepay: clamp(+c.prepay || 0, 0, 100), warranty: +c.warranty || 0 };
   }
   /** Заказ в другой комплектации: свои фасады, корпус и добавка к закупке. Пустое поле — как в заказе. */
   function tierOrder(order, tier) {
