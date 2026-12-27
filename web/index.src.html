@@ -1056,11 +1056,11 @@ const actions = {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
     const [t, k] = PRESETS[i]; const p = Core.templateProduct(o, k);
     Object.assign(p.params, presetParams(o, i)); p.name = t;
-    const L = o.layout;
+    const L = o.layout; if (L.noTop && Core.wantsLid(p)) p.params.lid = true;
     if (L.corner && addWall === 2) p.wall = 2;
     insertProd(o, p); selProd = p.id; picked = null; panel = 'mod'; draft = { id: p.id, snap: null }; if (L.corner) planWall = addWall; touch(o); render(); toast('Добавлено: ' + t + '. Задайте свои размеры');
   },
-  addTpl: k => { const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал'); const p = Core.templateProduct(o, k); insertProd(o, p); selProd = p.id; panel = 'mod'; touch(o); render(); },
+  addTpl: k => { const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал'); const p = Core.templateProduct(o, k); if (o.layout.noTop && Core.wantsLid(p)) p.params.lid = true; insertProd(o, p); selProd = p.id; panel = 'mod'; touch(o); render(); },
   addManual: () => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
     // Стартовый корпус из деталей с положением: его видно в 3D, дальше правите как угодно.
@@ -1143,7 +1143,11 @@ const actions = {
     if (i >= 0) { if (draft.snap) o.products[i] = JSON.parse(draft.snap); else { o.products.splice(i, 1); selProd = null; } }
     draft = null; panel = null; insPoint = null; selInner = null; touch(o); render(); toast(i >= 0 && !o.products.some(x => x.id === selProd) ? 'Изделие не добавлено' : 'Изменения отменены');
   },
-  noTop: v => { const o = cur(); o.layout.noTop = +v === 1; touch(o); render(); },
+  noTop: v => {
+    const o = cur(), no = +v === 1, ps = o.products.filter(p => no ? Core.wantsLid(p) : Core.hasLid(p)); o.layout.noTop = no;
+    ps.forEach(p => { if (no) p.params.lid = true; else delete p.params.lid; }); touch(o); render();
+    if (ps.length) toast(no ? `Тумбам добавлены верхние крышки: ${ps.length}` : `Крышки тумб убраны, сверху столешница: ${ps.length}`);
+  },
   backupSave: async () => { await save(backupName(), backupBlob()); localStorage.setItem(LSB, Date.now()); render(); },
   backupShare: async () => {
     const f = new File([backupBlob()], backupName(), { type: 'application/json' });
@@ -1789,6 +1793,7 @@ function setProducts(o, set, L) {
     Object.assign(q, { width: w }, JSON.parse(JSON.stringify(rest)));
     if (q.sink) q.sink = true;
     if (q.appl) applDefaults(q, L, rest);
+    if (L.noTop && Core.wantsLid(p)) q.lid = true;
     p.name = q.appl ? { dish: 'Под посудомойку', oven: 'Тумба под духовку', ovenTall: 'Пенал с духовкой', fridgeIn: 'Пенал под холодильник' }[q.appl] || Core.APPL[q.appl].name : q.hoodIn ? 'Верхний, вытяжка' : c === 'k' ? 'Шкаф-купе' : c === 'p' ? (w <= 600 ? 'Пенал' : 'Шкаф') : kind === 'wallCabinet' ? 'Верхний' : q.sink ? 'Мойка' : q.drawers && !q.doors ? 'Тумба, ящики' : 'Тумба';
     if (name) p.name = name;
     if (count) p.quantity = count;
@@ -2073,8 +2078,8 @@ function presetParams(o, i) {
 }
 function presetOrder(o, i) {
   const [t, k] = PRESETS[i], p = Core.templateProduct(o, k), L = o.layout;
-  Object.assign(p.params, presetParams(o, i)); p.name = t;
-  return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet', wallLength: +p.params.width }, products: [p] };
+  Object.assign(p.params, presetParams(o, i)); p.name = t; if (L.noTop && Core.wantsLid(p)) p.params.lid = true;
+  return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet' || !!L.noTop, wallLength: +p.params.width }, products: [p] };
 }
 // Картинки каталога рисуются по одной после открытия окна, сверху вниз: окно открывается сразу, прокрутка не замирает.
 const thumbQ = new Map(); let thumbT = 0;
@@ -2393,7 +2398,7 @@ function vProduct(o, p, i) {
       ${doorTypeRow(pp, i, built)}
       ${drawerRows(o, p, i, built)}
       ${hingeRow(o, p, i)}
-      ${pp.kind === 'baseCabinet' ? `<div class="full">${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
+      ${pp.kind === 'baseCabinet' ? `<div class="full">${chk(q + 'lid', 'Верхняя крышка (комод, обувница, ТВ-тумба)', o)}${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
       ${pp.kind === 'wallCabinet' ? `<div class="full">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
       ${pp.kind === 'baseCabinet' || pp.kind === 'wallCabinet' ? `<div class="full"><span class="fl">Глухой угол: фальш-панель на месте, которое закрывает соседний модуль</span></div>${stp(q + 'blind', 'Глухая часть, мм', o, 10)}${+pp.blind ? `<div><span class="fl">Где глухая часть</span><div class="chips"><button aria-pressed="${pp.blindSide !== 'right'}" data-a="blindSide:${i}:left">Слева</button><button aria-pressed="${pp.blindSide === 'right'}" data-a="blindSide:${i}:right">Справа</button></div></div>` : ''}` : ''}
       <i class="gbr"></i>${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}
