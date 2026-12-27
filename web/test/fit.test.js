@@ -37,3 +37,17 @@ test('вся стена: верх едет по швам низа, не зале
   }
 });
 test('деталь не становится больше листа', () => { const o = make(3400, [2600], { 0: { kind: 'wardrobe', height: 2200, doors: 3, doorType: 'sliding', shelves: 0, inner: { partitions: [{ x: 860 }, { x: 1720 }], shelves: [], rods: [] } } }), f = Core.fitRow(o, 0, false, 0); Core.fitApply(o, f); assert.ok(f.left > 0); assert.equal(Core.estimate(o).cutting.unplaced.length, 0); });
+const closet = (wall, w, q) => { const o = make(wall, [w], { 0: { kind: 'wardrobe', height: 2200, depth: 600, plinthHeight: 70, ...q } }); const f = Core.fitRow(o, 0, false, 5); Core.fitApply(o, f); return { o, f, p: o.products[0].params }; };
+test('шкафу не хватает ширины: добавляются дверь и секция', () => {
+  const { o, f, p } = closet(1605, 1000, { doors: 2, shelves: 4 });
+  assert.equal(p.width, 1600); assert.equal(p.doors, 4); assert.equal(p.inner.partitions.length, 1); assert.equal(p.inner.shelves.length, 8); assert.equal(f.left, 0); assert.deepEqual(f.list[0].doors, [2, 4]);
+  assert.deepEqual(Core.sizeWarnings(o.products[0], o), []);
+});
+test('купе растёт: новая секция повторяет наполнение по порядку', () => {
+  const { o, p } = closet(2605, 1500, { doors: 2, doorType: 'sliding', shelves: 0, inner: { partitions: [{ x: 742 }], shelves: [{ x: 300, y: 2000 }, { x: 1100, y: 500 }, { x: 1100, y: 900 }], rods: [{ x: 300, y: 1850 }] } });
+  assert.equal(p.width, 2600); assert.equal(p.doors, 3); assert.equal(p.inner.partitions.length, 2); assert.equal(p.inner.rods.length, 2); assert.equal(p.inner.shelves.length, 4); assert.deepEqual(Core.sizeWarnings(o.products[0], o), []);
+});
+test('ящики и правленые детали: шкаф сам не перестраивается', () => {
+  assert.equal(closet(1605, 1000, { doors: 2, drawers: 2 }).p.doors, 2);
+  const { p } = closet(1605, 1000, { doors: 2, over: { x: { removed: true } } }); assert.equal(p.doors, 2);
+});

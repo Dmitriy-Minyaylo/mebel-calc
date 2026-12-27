@@ -239,6 +239,11 @@ input.pr:placeholder-shown{border-color:#c8402c!important;background:#fbdcd5!imp
 .lib2.one .lc{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap}.lib2.one .lc .noimg{width:72px;flex:none;margin:0}.lib2.one .lc b{flex:1}.lib2.one .lc small{flex-basis:100%}
 .lc b{font-size:14.5px;line-height:1.2;padding:0 4px}.lc small{color:var(--mute);font-size:12.5px;padding:0 4px;font-weight:400}
 .lc:hover{border-color:var(--acc)}
+.lc strong{font-size:18px;padding:0 4px}.lc strong.bad{color:var(--warn)}
+.qv{display:grid;gap:8px;margin:12px 0}.qv .lc{flex-direction:row;align-items:center;gap:8px;padding:6px}.qv .lc img,.qv .lc .noimg{width:136px;flex:none;margin:0}.qv .lc>span:last-child{flex:1;display:grid;gap:2px}
+.qf{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin:10px 0 0}.qf label{min-width:0}.qf input,.qf select{width:100%}
+@media(max-width:480px){.qk button{font-size:12.5px!important}}
+.qk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qk button{padding:0 2px;font-size:14px;min-width:0}
 .crumb{display:flex;align-items:center;gap:6px;margin:8px 0 6px}.crumb .ghost{display:flex;align-items:center;gap:2px;padding:4px 10px 4px 4px;min-height:36px}.crumb .ghost svg{width:18px;height:18px}.crumb b{font-size:16px}
 .draftbar{position:sticky;top:-4px;z-index:2;display:flex;align-items:center;gap:8px;margin:-4px -14px 8px;padding:8px 14px;background:#fdf0e2;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--acc2)}
 .draftbar{padding:4px 14px!important}.draftbar span{flex:1}.draftbar .rb{width:46px;height:46px}.draftbar .ok{background:#4f7a3a;border-color:#4f7a3a;color:#fff}.draftbar .no{background:var(--zone);color:var(--warn)}
@@ -441,7 +446,7 @@ const IC = {
   hEqual: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/>',
   vCenter: '<path d="M3 3v18M21 3v18"/><path d="M12 5v14" stroke-width="3"/><path d="M5.5 12h3M7.3 10.5 8.8 12l-1.5 1.5M18.5 12h-3M16.7 10.5 15.2 12l1.5 1.5"/>',
   vEqual: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', minus: '<path d="M5 12h14"/>',
+  bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', plus: '<path d="M12 5v14M5 12h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', minus: '<path d="M5 12h14"/>',
   reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
   open: '<path d="M4 21V3h9v18M13 3l7 3v15l-7-1"/><path d="M10 12h.01"/>',
   ruler: '<path d="M3 17 17 3l4 4L7 21l-4-4zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
@@ -776,7 +781,9 @@ document.addEventListener('click', e => { document.querySelectorAll('details.ome
 function getP(obj, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], obj); }
 function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], obj); t[last] = v;
   // Свой размер стены запоминается: набор из каталога подгоняется под него, а не ставит свою стену.
-  const w = { 'layout.wallLength': 'want1', 'layout.wall2Length': 'want2', 'layout.wallHeight': 'highSet' }[path]; if (w) obj.layout[w] = w === 'highSet' ? true : +v || 0; }
+  const w = { 'layout.wallLength': 'want1', 'layout.wall2Length': 'want2', 'layout.wallHeight': 'highSet' }[path]; if (w) obj.layout[w] = w === 'highSet' ? true : +v || 0;
+  // Пока мебели нет, стена на чертеже идёт за размером из каталога.
+  const to = { 'layout.want1': 'wallLength', 'layout.want2': 'wall2Length' }[path]; if (to && +v > 0 && !obj.products.length) obj.layout[to] = +v; }
 // Поля цен: пустая или нулевая цена показывается красным полем с «!» (класс pr, срабатывает на пустое поле и при вводе).
 const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^price\.(meter|factor)$|^(services|hardwareList)\.\d+\.price$/;
 const inp = (path, label, o, type = 'text', extra = '') => {
@@ -812,6 +819,8 @@ document.addEventListener('change', e => {
   if (hk) { const h = o.products[+hk[1]].hardware[+hk[2]]; if (h && (!h.name || h.name === 'Фурнитура' || Object.values(Core.HW).includes(h.name))) { h.name = h.kind === 'other' ? 'Фурнитура' : Core.HW[h.kind]; touchT(o); } }
   if (nm) { const d = o.products[+nm[1]].parts[+nm[2]], hit = POS_BY_NAME.find(([r]) => r.test(d.name || '')); if (d && hit) { d.pos = { ...(d.pos || { x: 0, y: 0, z: 0 }), o: hit[1] }; touchT(o); } }
   setTimeout(render, 0);
+  // На телефоне окно низкое: после размера стены показываем сами варианты.
+  if (narrow() && panel === 'add' && libG === 'quick') setTimeout(() => { const q = $('#rpop .qv'); if (q) q.scrollIntoView({ block: 'start' }); }, 30);
 });
 // Отметка этапа или дата монтажа уходят в группу Telegram, если включено.
 document.addEventListener('change', e => {
@@ -821,6 +830,7 @@ document.addEventListener('change', e => {
   if (m && el.checked) tgSend(stageText(o, m[1]), true);
   else if ((el.dataset.b === 'schedule.install' || el.dataset.b === 'schedule.close') && el.value) tgSend('📅 Назначена дата\n' + stageText(o, el.dataset.b.split('.')[1]), true);
 });
+document.addEventListener('change', e => { if (e.target.id === 'quickF') { quickF = e.target.value; setTimeout(renderPanel, 0); } });
 // Материал из справочника в заказ.
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-catadd]'); const o = cur(); if (!el || !o || !el.value) return;
@@ -929,6 +939,7 @@ const actions = {
     }
     actions.new();
     if (k === 'photo') { panel = 'survey'; render(); }
+    if (k === 'quick') { panel = 'add'; libG = 'quick'; render(); }
     if (k === 'set') { panel = 'add'; libG = null; render(); }
   },
   new: () => {
@@ -990,16 +1001,16 @@ const actions = {
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
   priceMode: k => { const o = cur(); o.price = { ...(o.price || {}), mode: k }; touch(o); render(); },
   fitAll: () => {
-    const o = cur(), was = Core.estimate(o).total, left = [];
-    Core.wallFit(o).forEach(w => { if (w.floor == null) return; const r = Core.fitWall(o, w.n, fitGap(o)); if (r.left >= 1 || -r.left > 5) left.push({ n: w.n, up: 0, left: r.left }); if (r.short) left.push({ n: w.n, up: 1, left: r.short }); });
+    const o = cur(), was = Core.estimate(o).total, left = [], grown = [];
+    Core.wallFit(o).forEach(w => { if (w.floor == null) return; const r = Core.fitWall(o, w.n, fitGap(o)); grown.push(...r.grown); if (r.left >= 1 || -r.left > 5) left.push({ n: w.n, up: 0, left: r.left }); if (r.short) left.push({ n: w.n, up: 1, left: r.short }); });
     touch(o); render(); const d = Core.estimate(o).total - was;
-    toast(`${left.length ? `Подогнано не до конца, ${leftText(left)}` : 'Оба ряда подогнаны'}. ${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
+    toast(`${left.length ? `Подогнано не до конца, ${leftText(left)}` : 'Оба ряда подогнаны'}. ${grownText(grown)}${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
   },
   fit: (n, up) => {
     const o = cur(), was = Core.estimate(o).total, f = Core.fitRow(o, +n, !!+up, fitGap(o)), why = 'Иначе двери провиснут, полки прогнутся или не встанет мойка.';
     if (!f.list.length) return toast(`Подогнать нечем. ${f.row === f.fixed ? 'В этом ряду ширина у всех модулей закреплена' : why}`);
     Core.fitApply(o, f); touch(o); render(); const d = Core.estimate(o).total - was;
-    toast(`${f.left > 0 ? `Осталось ещё ${num(f.left)} мм, добавьте модуль. ${why}` : f.left < 0 ? `Не хватает ещё ${num(-f.left)} мм, уберите модуль. ${why}` : 'Ряд подогнан.'} Изменено модулей: ${f.list.length}. ${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
+    toast(`${f.left > 0 ? `Осталось ещё ${num(f.left)} мм, добавьте модуль. ${why}` : f.left < 0 ? `Не хватает ещё ${num(-f.left)} мм, уберите модуль. ${why}` : 'Ряд подогнан.'} Изменено модулей: ${f.list.length}. ${grownText(f.list)}${d ? `Цена ${d > 0 ? '+' : '−'}${rub(Math.abs(d))}` : 'Цена та же'}. Вернуть можно стрелкой вверху`);
   },
   applyRow: kind => {
     const o = cur(), L = o.layout; let n = 0;
@@ -1091,7 +1102,7 @@ const actions = {
   useSet: (gi, i) => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
     const set = SETS[gi].items[i];
-    const go = () => { const F = fitSet(o, set), t = F.order; o.layout = t.layout; o.products = t.products; selProd = null; picked = null; draft = null; panel = null; planWall = 1; curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; touch(o); render(); toast(F.left.length ? `«${set.n}» в заказе. По вашей стене ${leftText(F.left)}. ${F.left.some(q => q.left > 0) ? 'Добавьте модуль' : 'Уберите модуль или возьмите другой набор'}` : `«${set.n}» в заказе${wantWall(o, 1) ? ' и подогнан под вашу стену' : ''}. Править модули: «Список» → ✎. Вернуть как было: ↶`); };
+    const go = () => { const F = fitSet(o, set), t = F.order; o.layout = t.layout; o.products = t.products; selProd = null; picked = null; draft = null; panel = null; planWall = 1; curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; touch(o); render(); toast(F.left.length ? `«${set.n}» в заказе. По вашей стене ${leftText(F.left)}. ${F.left.some(q => q.left > 0) ? 'Добавьте модуль' : 'Уберите модуль или возьмите другой набор'}` : `«${set.n}» в заказе${wantWall(o, 1) ? ' и подогнан под вашу стену' : ''}. ${grownText(F.grown)}Править модули: «Список» → ✎. Вернуть как было: ↶`); };
     // Добавить: модули набора встают после текущих на выбранной стене, стена и угол заказа не меняются.
     const add = () => {
       const t = setOrder(o, set), w2 = o.layout.corner && addWall === 2;
@@ -1100,6 +1111,15 @@ const actions = {
       selProd = ps[0] && ps[0].id; picked = null; draft = null; panel = null; touch(o); render(); toast(`Добавлено модулей: ${ps.length}. Вернуть как было: ↶`);
     };
     o.products.length ? ask(`В заказе уже есть модули. Добавить набор «${set.n}» к ним или заменить ими все модули?`, 'Добавить к заказу', add, ['Заменить все', go]) : go();
+  },
+  quickK: k => { quickK = k; renderPanel(); },
+  quickTake: i => {
+    const o = cur(), v = quickList(o).list[i]; if (!v) return;
+    const go = () => { const t = JSON.parse(JSON.stringify(v.order)); t.products.forEach(p => { p.id = Core.uid(); });
+      o.layout = { ...t.layout, points: o.layout.points || [] }; o.materials = t.materials; o.products = t.products; quickLast = JSON.stringify(o.products); leaveRoom(); panel = null; curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; touch(o); render();
+      toast(`«${v.name}» в заказе. Другой вариант: «Мебель». Вернуть как было: ↶`); };
+    // Вариант, который ещё не правили, меняется на другой без вопроса.
+    o.products.length && JSON.stringify(o.products) !== quickLast ? ask('В заказе уже есть модули. Заменить их этим вариантом?', 'Заменить', go) : go();
   },
   addCustom: () => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
@@ -1524,6 +1544,7 @@ function renderSync() {
 }
 // «+ Заказ»: как начать.
 const NEW_WAYS = [
+  ['quick', 'bolt', 'Быстрый заказ', 'Длина стены и потолок, и сразу три варианта с ценой'],
   ['blank', 'edit', 'Вручную', 'Пустой заказ: задаёте стену и собираете модули'],
   ['photo', 'survey', 'С фото замера', 'Фото стены, размеры и точки выводов прямо на снимке'],
   ['set', 'sofa', 'Из готового набора', 'Кухня, купе, прихожая: набор целиком, потом правите размеры'],
@@ -1790,19 +1811,21 @@ function setOrder(o, set) {
 // Набор под стену мастера: длина стены берётся его, ряды подгоняются. Ряд, который в наборе короче стены (окно, вытяжка), остаётся короче в той же доле.
 const wantWall = (o, n) => +o.layout[n === 2 ? 'want2' : 'want1'] || 0;
 function fitSet(o, set) {
-  const t = setOrder(o, set), L = t.layout, len1 = +L.wallLength, len2 = +L.wall2Length, w1 = wantWall(o, 1), w2 = L.corner ? wantWall(o, 2) : 0, left = [];
+  const t = setOrder(o, set), L = t.layout, len1 = +L.wallLength, len2 = +L.wall2Length, w1 = wantWall(o, 1), w2 = L.corner ? wantWall(o, 2) : 0, left = [], grown = [];
   if (o.layout.highSet) L.wallHeight = +o.layout.wallHeight || L.wallHeight;
-  if (!w1 && !w2) return { order: t, left };
+  if (!w1 && !w2) return { order: t, left, grown };
   const free = Core.wallFit(t); L.fitGap ??= 5;
   (L.corner ? [1, 2] : [0]).forEach(n => {
     const mine = n === 2 ? w2 : w1; if (!mine) return;
     const f = free.find(q => q.n === n) || {}, old = n === 2 ? len2 : len1, gap = v => v <= 60 ? fitGap(t) : Math.round(v * mine / old);
-    if (f.floor != null) { const r = Core.fitWall(t, n, gap(f.floor), mine); if (r.left >= 1 || -r.left > 5) left.push({ n, up: 0, left: r.left }); if (r.short) left.push({ n, up: 1, left: r.short }); return; }
+    if (f.floor != null) { const r = Core.fitWall(t, n, gap(f.floor), mine); grown.push(...r.grown); if (r.left >= 1 || -r.left > 5) left.push({ n, up: 0, left: r.left }); if (r.short) left.push({ n, up: 1, left: r.short }); return; }
     L[n === 2 ? 'wall2Length' : 'wallLength'] = mine; if (f.upper == null) return;
     const r = Core.fitRow(t, n, true, gap(f.upper)); Core.fitApply(t, r); if (r.left >= 1 || -r.left > 5) left.push({ n, up: 1, left: r.left });
   });
-  return { order: t, left };
+  return { order: t, left, grown };
 }
+// Шкафу добавились двери, чтобы занять стену.
+const grownText = l => l.filter(q => q.doors && q.doors[0] !== q.doors[1]).map(q => `«${q.name}»: дверей теперь ${q.doors[1]}. `).join('');
 const leftText = l => l.map(q => `${fitName(q.n, q.up).toLowerCase()}: ${q.left > 0 ? 'останется' : 'не хватит'} ${num(Math.abs(q.left))} мм`).join('; ');
 function wallAsk(o) {
   const f = (k, t) => cw(150, inp('layout.' + k, t, o, 'number', 'placeholder="как в наборе"').replace('value="0"', 'value=""'));
@@ -2076,21 +2099,41 @@ function vAdd(o) {
     const cards = [['mods', 'Отдельные модули', APPL_AT + ' модулей', ['pre:1:' + ck, () => [presetOrder(o, 1), presetDims(o, 1)]]],
       ['appl', 'Техника', 'плита, духовка, холодильник', [`pre:${APPL_AT}:` + ck, () => [presetOrder(o, APPL_AT), presetDims(o, APPL_AT)]]]]
       .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', [`set:${gi}:0:${ck}`, setThumb(o, g.items[0])]]));
-    return `<p class="mute" style="margin:12px 0 10px">Выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
+    return `<div class="lib2 one" style="margin-top:12px"><button class="lc" data-a="libG:quick"><span class="noimg own">${ic('bolt')}</span><b>Быстрый заказ</b><small>Стена и потолок, и сразу три варианта с ценой</small></button></div><p class="mute" style="margin:0 0 10px">Или выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
       <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${thumbLater(img[0], t, img[1])}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
       <button class="lc" data-a="libG:own"><span class="noimg own">${ic('edit')}</span><b>Своё изделие</b><small>нестандарт: по размерам или деталями</small></button></div>`;
   }
   const g = SETS.findIndex(x => x.k === libG);
-  const title = libG === 'mods' ? 'Отдельные модули' : libG === 'appl' ? 'Техника' : libG === 'own' ? 'Своё изделие' : SETS[g].t;
+  const title = libG === 'mods' ? 'Отдельные модули' : libG === 'appl' ? 'Техника' : libG === 'own' ? 'Своё изделие' : libG === 'quick' ? 'Быстрый заказ' : SETS[g].t;
   const crumb = `<div class="crumb"><button class="ghost" data-a="libG:">${ic('left')} Мебель</button><b>${E(title)}</b></div>`;
+  if (libG === 'quick') return crumb + vQuick(o);
   if (libG === 'own') return crumb + wallChips + `<div class="lib2 one">
     <button class="lc" data-a="addCustom"><span class="noimg own">${ic('products')}</span><b>По размерам</b><small>Корпус любой ширины, высоты и глубины. Стойки, полки и штанги ставите на чертеже, двери и ящики числом.</small></button>
     <button class="lc" data-a="addManual"><span class="noimg own">${ic('list')}</span><b>Деталями</b><small>Любая конструкция: каждая деталь со своим размером, материалом, кромкой и положением.</small></button></div>
     <p class="mute">Пока рисуете, изделие видно на чертеже и в 3D. Вверху окна «Модуль» кнопки ✓ применить и ✕ отменить.</p>`;
   if (libG === 'mods' || libG === 'appl') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">${libG === 'appl' ? 'Техника занимает место в ряду. В раскрой идут только тумбы и фасады под неё, цена самих приборов в заказ не входит. Размеры: высота × ширина × глубина, мм.' : 'Модуль встаёт следующим за предыдущим на этой стене. Размеры: высота × ширина × глубина, мм. Высота и глубина тумб и верхних берутся из окна «Стена».'}</p>
     <div class="lib2">${PRESETS.map(([t, k, pr], i) => isApplPreset(PRESETS[i]) !== (libG === 'appl') ? '' : `<button class="lc" data-a="addPreset:${i}">${thumbLater(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, t, () => [presetOrder(o, i), presetDims(o, i)])}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
-  const note = it => { if (!wantWall(o, 1) && !wantWall(o, 2)) return ''; const l = fitSet(o, it).left; return `<small class="${l.length ? 'warn' : 'okk'}">${l.length ? E(leftText(l)) : 'встанет по стене'}</small>`; };
+  const note = it => { if (!wantWall(o, 1) && !wantWall(o, 2)) return ''; const f = fitSet(o, it), l = f.left; return `<small class="${l.length ? 'warn' : 'okk'}">${l.length ? E(leftText(l)) : 'встанет по стене' + (f.grown.some(q => q.doors[0] !== q.doors[1]) ? `, дверей: ${f.grown[0].doors[1]}` : '')}</small>`; };
   return crumb + wallAsk(o) + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${thumbLater(`set:${g}:${i}:${ck}`, it.n, setThumb(o, it))}<b>${E(it.n)}</b><small>${E(it.d)}</small>${note(it)}</button>`).join('')}</div>`;
+}
+// ---------- быстрый заказ: стена, потолок и три варианта с ценой ----------
+let quickK = 'kitchen', quickF = '', quickLast = '', quickMemo = { key: '', list: [] };
+const quickMats = o => { const ok = m => +m.thickness >= 15, own = o.materials.filter(ok); return own.concat(catalog.materials.filter(m => ok(m) && !o.materials.some(q => q.name === m.name))); };
+function quickList(o) {
+  const wall = wantWall(o, 1), ceil = +o.layout.wallHeight || 0, mats = quickMats(o), f = mats.find(m => m.id === quickF) || o.materials[1] || o.materials[0];
+  const base = { ...o, products: [], rooms: undefined, roomId: undefined, survey: undefined, updatedAt: 0, materials: o.materials.some(m => m.id === f.id) ? o.materials : [...o.materials, JSON.parse(JSON.stringify(f))] };
+  const key = JSON.stringify([quickK, wall, ceil, f.id, base]);
+  if (quickMemo.key !== key) quickMemo = { key, f, list: Quick.variants(base, quickK, wall, ceil, f.id).map(v => { const e = Core.estimate(v.order); return { ...v, total: e.total, gaps: missingInPrice(e).length }; }) };
+  return quickMemo;
+}
+function vQuick(o) {
+  if (!o.materials.length) return '<p class="mute">Сначала добавьте материал в окне «Цены».</p>';
+  const wall = wantWall(o, 1), ceil = +o.layout.wallHeight || 0, why = Quick.wrong(quickK, wall, ceil), Q = quickList(o), id = Q.f.id;
+  return `<div class="chips qk" role="group" aria-label="Что нужно">${Quick.KINDS.map(q => `<button data-a="quickK:${q.k}" aria-pressed="${quickK === q.k}">${q.t}</button>`).join('')}</div>
+    <div class="qf">${inp('layout.want1', 'Стена, мм', o, 'number', 'placeholder="2700"').replace('value="0"', 'value=""')}${inp('layout.wallHeight', 'Потолок, мм', o, 'number')}${`<label>Фасады<select id="quickF">${quickMats(o).map(m => `<option value="${E(m.id)}" ${m.id === id ? 'selected' : ''}>${E(m.name)}</option>`).join('')}</select></label>`}</div>
+    ${why ? `<p class="${wall ? 'warn' : 'mute'}" role="status" style="margin:14px 0">${why}</p>` : `<div class="qv">${Q.list.map((v, i) =>
+      `<button class="lc" data-a="quickTake:${i}">${thumbLater(`q:${quickK}:${wall}:${ceil}:${i}:${v.order.materials.map(m => m.color).join()}:${id}`, v.name, () => [v.order, setDims(v.order)])}<span><b>${E(v.name)}</b><strong class="${v.gaps ? 'bad' : ''}">${rub(v.total, o)}</strong><small>${E(v.note)}</small>${v.gaps ? `<small class="warn">! Нет цены у ${v.gaps} поз.</small>` : ''}</span></button>`).join('')}</div>
+      <p class="mute">Нажмите на вариант, и он станет заказом. Дальше каждый модуль можно править. ${quickK === 'kitchen' ? 'Сама техника в цену не входит. Угловая кухня есть в группе «Кухни».' : ''}</p>`}`;
 }
 const modCodes = o => Core.modCodes(o);
 function vList(o) {
