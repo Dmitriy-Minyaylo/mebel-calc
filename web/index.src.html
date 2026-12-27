@@ -1389,7 +1389,7 @@ function render() {
     if (hist.id !== o.id) histReset(o);
     $('#top').innerHTML = `<div class="row1"><button class="rb" data-a="back" aria-label="Кабинет: все заказы">${ic('home')}</button><h1>Заказ ${E(o.number || '')}${o.customer.name ? ' · ' + E(o.customer.name) : ''}</h1>
       <button class="rb" id="undo" data-a="undo" aria-label="Отменить шаг (Ctrl+Z)" title="Отменить (Ctrl+Z)">${ic('undo')}</button><button class="rb" id="redo" data-a="redo" aria-label="Вернуть шаг (Ctrl+Shift+Z)" title="Вернуть (Ctrl+Shift+Z)">${ic('redo')}</button>
-      <button class="sumchip" data-a="tab:est" aria-label="Итого, открыть смету"><span id="sum">${rub(est.total)}</span></button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>
+      <button class="sumchip" data-a="tab:est" aria-label="Итого, открыть смету"><span id="sum">${rub(est.total)}</span></button></div>
       <div class="st">${Core.manyRooms(o) ? `Комнат: ${o.rooms.length} · ` : ''}Модулей: ${Core.allProducts(o).reduce((a, p) => a + (+p.quantity || 1), 0)} · деталей: ${nParts} · листов: ${nSheets}<button class="stchk hide" id="stchk" data-a="tab:check"></button>${Core.manyRooms(o) ? '' : `<button class="stadd" data-a="roomAdd">${ic('plus')}Комната</button>`}</div>${roomBar(o)}`;
     const rs = $('#top .rs [aria-pressed=true]'); if (rs) rs.parentNode.scrollLeft = rs.offsetLeft - rs.parentNode.offsetLeft - 40;
     histButtons(); setTimeout(() => { sumChip(); if (cur()) checkBadge(cur()); }, 0);
@@ -1861,7 +1861,7 @@ const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}"
 function railL() { return LPOPS.map(([k, t]) => railBtn('tab:' + k, k, t, tab === k)).join(''); }
 function railR() {
   return RPOPS.map(([k, t]) => railBtn('panel:' + k, k, t, panel === k)).join('') + '<span class="sep"></span>' +
-    railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg');
+    railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg') + `<button data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}QR</button>`;
 }
 function popHtml(side, k, title, body, extra = '') {
   return `<section class="pop ${side} k-${k}" aria-label="${E(title)}"><div class="ph"><b>${E(title)}</b>${extra}<button class="rb" data-a="${side === 'l' ? 'tab' : 'panel'}:${k}" aria-label="Закрыть окно">${ic('x')}</button></div><div class="pb">${body}</div></section>`;
