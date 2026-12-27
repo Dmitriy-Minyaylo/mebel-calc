@@ -10,7 +10,8 @@
 <meta name="theme-color" content="#faf7f2">
 <!--PWA-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<!-- Шрифты догружаются после первого экрана: без сети или при слабой связи приложение открывается сразу. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#faf7f2;--ink:#2a231d;--mute:#76695c;--zone:#fffdf9;--zone2:#f3ece2;--line:#e3d7c7;--acc:#8a5a2b;--acc2:#8a5a2b;--wood:#b7834f;--hl:#e0782a;--warn:#b4412f;--ok:#4f7a3a;--grad:linear-gradient(100deg,#9a6533,#b98450 55%,#8a5a2b)}
 /* Палитра намеренно одна: тёплая светлая и днём, и вечером */
@@ -1133,7 +1134,16 @@ const actions = {
   fbOut: () => fbSignOut(),
   backupLoad: () => $('#impf').click(),
   verOpen: () => { actions.cab('sync'); const el = $('#vers'); if (el) el.scrollIntoView({ block: 'start' }); },
-  appUpdate: async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); },
+  // Сайт открывается из памяти устройства, поэтому сначала ждём, пока новая версия скачается целиком. Не дождались за 12 секунд — берём её из сети.
+  appUpdate: async () => {
+    $('#upd span').textContent = 'Обновляю…'; let ok = false;
+    try {
+      const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (r) { await r.update(); const w = r.installing || r.waiting; ok = !w || w.state === 'activated' || await new Promise(res => { const t = setTimeout(() => res(false), 12000); w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); res(w.state === 'activated'); } }); });
+        if (!ok || await swBuild() === window.MEBEL_BUILD) await caches.delete('app-' + window.MEBEL_BUILD); }
+    } catch {}
+    location.reload();
+  },
   manKind: (i, k) => { const o = cur(), p = o.products[i]; if (k === 'wall') p.kind = 'wallCabinet'; else delete p.kind; touch(o); render(); },
   view: k => { if (VIEWS[k]) { [view.yaw, view.pitch] = VIEWS[k]; view.zoom = 1; } curView = k; render(); },
   zoom: d => { if (d === 'reset') { view.yaw = -0.55; view.pitch = 0.42; view.zoom = 1; } else view.zoom = Math.max(0.5, Math.min(5, view.zoom * (d === 'in' ? 1.25 : 0.8))); if (scn && scn.draw) scn.draw(); },
@@ -1183,7 +1193,6 @@ const actions = {
   bazis: mode => { bzMode = mode; $('#bzf').click(); },
   photo: id => openPhoto(id),
   viyar: i => beforeCut(() => { const o = cur(), f = viyarFiles(o)[+i]; if (f) save(viyarName(o, f), new Blob([Core.cp1251(f.text)], { type: 'text/csv' })); }),
-  cnc: () => beforeCut(() => { const o = cur(); save(`CNC_${fname()}.zip`, new Blob([Core.zip(Cnc.files(o))], { type: 'application/zip' })); }),
   viyarAll: () => beforeCut(() => { const o = cur(), fs = viyarFiles(o); save(`Viyar_${fname()}.zip`, new Blob([Core.zip(fs.map(f => ({ name: viyarName(o, f), data: Core.cp1251(f.text) })))], { type: 'application/zip' })); }),
   ptAdd: k => { const o = cur(); addPoint(o, k); touch(o); render(); },
   ptDel: id => { const o = cur(); o.layout.points = pts(o).filter(p => p.id !== id); photosOf(o).forEach(ph => { ph.marks = ph.marks.filter(m => m.pointId !== id); }); touch(o); render(); },
@@ -1221,11 +1230,13 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.id === 'oq') { orderQuery = e.target.value; render(); const q = $('#oq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 $('#impf').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) backupImport(f); });
 // Новая версия сайта: сверяем номер сборки при запуске, при возврате в приложение и раз в 20 минут.
+// Какая сборка лежит в памяти устройства.
+async function swBuild() { for (const k of (await caches.keys()).reverse()) if (k.startsWith('app-')) return k.slice(4); return ''; }
 async function checkUpdate() {
   if (!window.MEBEL_BUILD || !navigator.onLine || SHARE_ON && Share.parseHash(location.hash)) return;
   try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.build && j.build !== window.MEBEL_BUILD) { $('#upd span').textContent = j.v && j.v !== VERSIONS[0].v ? 'Вышла версия ' + j.v : 'Есть обновление приложения'; $('#upd').classList.remove('hide'); } } catch {}
 }
-if (window.MEBEL_BUILD) { setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); }); }
+if (window.MEBEL_BUILD) { setTimeout(checkUpdate, 1500); setInterval(checkUpdate, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); }); }
 // Пустые цены и детали вне раскроя занижают итог: перед КП и ссылкой показываем, чего не хватает.
 function offerCheck(okText, go) {
   const o = cur(), e = Core.estimate(o), of = Core.offerOf(o), tiers = of.mode === 'key' ? of.tiers : [];
@@ -2042,16 +2053,31 @@ function presetOrder(o, i) {
   Object.assign(p.params, presetParams(o, i)); p.name = t;
   return { ...o, layout: { ...L, corner: false, noTop: k !== 'baseCabinet', wallLength: +p.params.width }, products: [p] };
 }
+// Картинки каталога рисуются по одной после открытия окна, сверху вниз: окно открывается сразу, прокрутка не замирает.
+const thumbQ = new Map(); let thumbT = 0;
+function thumbLater(key, alt, make) {
+  if (thumbCache.has(key)) return libImg(thumbCache.get(key), alt);
+  thumbQ.set(key, { make, alt }); clearTimeout(thumbT); thumbT = setTimeout(thumbStep, 30);
+  return `<span class="noimg wait" data-th="${E(key)}">${ic('scene')}</span>`;
+}
+function thumbStep() {
+  const el = document.querySelector('[data-th]'); if (!el) return thumbQ.clear();
+  const key = el.dataset.th, q = thumbQ.get(key), alt = q ? q.alt : ''; thumbQ.delete(key);
+  const html = libImg(thumbCache.get(key) || (q ? thumbOf(key, ...q.make()) : ''), alt);
+  document.querySelectorAll('[data-th]').forEach(x => { if (x.dataset.th === key) x.outerHTML = html; });
+  thumbT = setTimeout(thumbStep, 16);
+}
 const libImg = (url, alt) => url ? `<img src="${url}" alt="${E(alt)}">` : `<span class="noimg">${ic('scene')}</span>`;
+const setThumb = (o, it) => () => { const so = setOrder(o, it); return [so, setDims(so)]; };
 function vAdd(o) {
   const ck = o.materials.map(m => m.color).join(), L = o.layout;
   const wallChips = L.corner ? `<span class="fl" style="margin-top:10px">На какую стену</span><div class="chips">${[1, 2].map(n => `<button data-a="addWall:${n}" aria-pressed="${addWall === n}">Стена ${n}</button>`).join('')}</div>` : '';
   if (!libG) {
-    const cards = [['mods', 'Отдельные модули', APPL_AT + ' модулей', thumbOf('pre:1:' + ck, presetOrder(o, 1), presetDims(o, 1))],
-      ['appl', 'Техника', 'плита, духовка, холодильник', thumbOf(`pre:${APPL_AT}:` + ck, presetOrder(o, APPL_AT), presetDims(o, APPL_AT))]]
-      .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', (so => thumbOf(`set:${gi}:0:${ck}`, so, setDims(so)))(setOrder(o, g.items[0]))]));
+    const cards = [['mods', 'Отдельные модули', APPL_AT + ' модулей', ['pre:1:' + ck, () => [presetOrder(o, 1), presetDims(o, 1)]]],
+      ['appl', 'Техника', 'плита, духовка, холодильник', [`pre:${APPL_AT}:` + ck, () => [presetOrder(o, APPL_AT), presetDims(o, APPL_AT)]]]]
+      .concat(SETS.map((g, gi) => [g.k, g.t, g.items.length + ' вариантов', [`set:${gi}:0:${ck}`, setThumb(o, g.items[0])]]));
     return `<p class="mute" style="margin:12px 0 10px">Выберите группу, затем вариант. Набор ставится в заказ целиком, дальше каждый модуль правится под свои размеры.</p>
-      <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${libImg(img, t)}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
+      <div class="lib2">${cards.map(([k, t, n, img]) => `<button class="lc" data-a="libG:${k}">${thumbLater(img[0], t, img[1])}<b>${E(t)}</b><small>${n}</small></button>`).join('')}
       <button class="lc" data-a="libG:own"><span class="noimg own">${ic('edit')}</span><b>Своё изделие</b><small>нестандарт: по размерам или деталями</small></button></div>`;
   }
   const g = SETS.findIndex(x => x.k === libG);
@@ -2062,9 +2088,9 @@ function vAdd(o) {
     <button class="lc" data-a="addManual"><span class="noimg own">${ic('list')}</span><b>Деталями</b><small>Любая конструкция: каждая деталь со своим размером, материалом, кромкой и положением.</small></button></div>
     <p class="mute">Пока рисуете, изделие видно на чертеже и в 3D. Вверху окна «Модуль» кнопки ✓ применить и ✕ отменить.</p>`;
   if (libG === 'mods' || libG === 'appl') return crumb + wallChips + `<p class="mute" style="margin:0 0 8px">${libG === 'appl' ? 'Техника занимает место в ряду. В раскрой идут только тумбы и фасады под неё, цена самих приборов в заказ не входит. Размеры: высота × ширина × глубина, мм.' : 'Модуль встаёт следующим за предыдущим на этой стене. Размеры: высота × ширина × глубина, мм. Высота и глубина тумб и верхних берутся из окна «Стена».'}</p>
-    <div class="lib2">${PRESETS.map(([t, k, pr], i) => isApplPreset(PRESETS[i]) !== (libG === 'appl') ? '' : `<button class="lc" data-a="addPreset:${i}">${libImg(thumbOf(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, presetOrder(o, i), presetDims(o, i)), t)}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
+    <div class="lib2">${PRESETS.map(([t, k, pr], i) => isApplPreset(PRESETS[i]) !== (libG === 'appl') ? '' : `<button class="lc" data-a="addPreset:${i}">${thumbLater(`pre:${i}:${ck}:${dimTxt(presetDims(o, i))}`, t, () => [presetOrder(o, i), presetDims(o, i)])}<b>${E(t)}</b><small title="высота × ширина × глубина">${dimTxt(presetDims(o, i))} мм</small></button>`).join('')}</div>`;
   const note = it => { if (!wantWall(o, 1) && !wantWall(o, 2)) return ''; const l = fitSet(o, it).left; return `<small class="${l.length ? 'warn' : 'okk'}">${l.length ? E(leftText(l)) : 'встанет по стене'}</small>`; };
-  return crumb + wallAsk(o) + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${libImg((so => thumbOf(`set:${g}:${i}:${ck}`, so, setDims(so)))(setOrder(o, it)), it.n)}<b>${E(it.n)}</b><small>${E(it.d)}</small>${note(it)}</button>`).join('')}</div>`;
+  return crumb + wallAsk(o) + `<div class="lib2">${SETS[g].items.map((it, i) => `<button class="lc" data-a="useSet:${g}:${i}">${thumbLater(`set:${g}:${i}:${ck}`, it.n, setThumb(o, it))}<b>${E(it.n)}</b><small>${E(it.d)}</small>${note(it)}</button>`).join('')}</div>`;
 }
 const modCodes = o => Core.modCodes(o);
 function vList(o) {
@@ -2880,14 +2906,21 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
   const minZ = Math.min(...core.map(b => b.z)), maxZ = Math.max(...core.map(b => b.z + b.dz));
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
   const R = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) / 2;
-  const s = Math.min(w, h) * 0.46 / R * v.zoom;
+  let s = Math.min(w, h) * 0.46 / R * v.zoom, ox = w / 2, oy = h / 2;
   const cyw = Math.cos(v.yaw), syw = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
   const tf = (x, y, z) => {
     x -= cx; y -= cy; z -= cz;
     const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
     const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    return [w / 2 + x1 * s, h / 2 - y2 * s, z2];
+    return [ox + x1 * s, oy - y2 * s, z2];
   };
+  // Картинка для КП: мебель с полом и стенами целиком в кадре и по центру, с полем v.fit.
+  if (v.fit) {
+    const pts = boxes.flatMap(b => [0, 1, 2, 3, 4, 5, 6, 7].map(i => tf(b.x + (i & 1 ? b.dx : 0), b.y + (i & 2 ? b.dy : 0), b.z + (i & 4 ? b.dz : 0))));
+    const lim = i => pts.reduce((a, P) => [Math.min(a[0], P[i]), Math.max(a[1], P[i])], [Infinity, -Infinity]), [x0, x1] = lim(0), [y0, y1] = lim(1);
+    const k = Math.min((w - 2 * v.fit) / (x1 - x0), (h - 2 * v.fit) / (y1 - y0));
+    ox = w / 2 + (ox - (x0 + x1) / 2) * k; oy = h / 2 + (oy - (y0 + y1) / 2) * k; s *= k;
+  }
   const light = [0.35, 0.75, 0.55], faces = [];
   const hasSel = !!pick;
   const isSel = b => hasSel && b.partId === pick.partId && b.n === pick.k;
@@ -3419,16 +3452,6 @@ function vViyar(o) {
     <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`;
 }
 
-// Файлы для станка: пробная выгрузка, на настоящем станке ещё не проверена, и мастер должен это видеть.
-function vCnc(o) {
-  if (!filled(o)) return '';
-  const { list, rest } = Cnc.parts(o), holes = list.reduce((a, p) => a + p.holes.length * p.qty, 0), n = rest.reduce((a, p) => a + p.qty, 0);
-  return `<h2>Станок с ЧПУ, проба</h2><p class="mute">Архив: чертёж DXF на каждую деталь с контуром и отверстиями, список деталей и таблица отверстий. Слои названы так, как их ждёт woodWOP (станки HOMAG).</p>
-    <div class="bar"><button class="pri" data-a="cnc">Файлы для станка (ZIP)</button></div>
-    <p class="mute">Разных деталей ${list.length}, отверстий ${Math.round(holes)}.${n ? ` Без отверстий ${Math.round(n)} дет. ящиков и планок.` : ''} Отверстий под ручки и направляющие пока нет.</p>
-    <p class="warn">На настоящем станке ещё не проверено. Сначала сделайте одну боковину и одну дверь.</p>`;
-}
-
 // ---------- документы ----------
 // Путь заказа от замера до монтажа: где мы и что дальше.
 function pathStrip(o) {
@@ -3477,7 +3500,6 @@ function vDocs(o) {
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
   ${vViyar(o)}
-  ${vCnc(o)}
   <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
   <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
   <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
@@ -3530,7 +3552,8 @@ async function makePdf0(kind, o, e) {
   const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
   for (let i = 0; i < pages.length; i++) {
     await busyOn(T, `Страница ${i + 1} из ${pages.length}`, 0.12 + 0.83 * i / pages.length);
-    const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
+    // html2canvas на каждую страницу копирует весь документ: оставляем ему только эту страницу.
+    const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false, ignoreElements: el => el.parentNode === document.body && el.id !== 'pdf' || el.parentNode === box && el !== pages[i] });
     if (i) pdf.addPage();
     pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89);
   }
@@ -3607,7 +3630,7 @@ function keyBlocks(o, e) {
   const { t } = kpLang(o), d = keyData(o, e), of = Core.offerOf(o), cust = o.customer;
   const li = (a, cls = 'yes') => `<div class="kpl ${cls}">${a.map(x => `<span>${E(x)}</span>`).join('')}</div>`;
   // С одной ценой КП помещается на один лист, поэтому картинка ниже.
-  const ih = d.tiers.length ? 400 : 300, rs = Core.roomsOf(o).filter(r => r.products.length), many = d.rooms.length > 1, img = rs.length && !many ? shot(rs[0], 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  const ih = d.tiers.length ? 400 : 300, rs = Core.roomsOf(o).filter(r => r.products.length), many = d.rooms.length > 1, img = rs.length && !many ? shot(rs[0], 694, ih, true, { yaw: -0.5, pitch: 0.36, zoom: 1, fit: 10 }, 'image/jpeg') : '';
   const out = [`${kpHead(o)}<h1>${t('Мебель под ключ', 'Меблі під ключ')}</h1><p>${t('Предложение', 'Пропозиція')} № ${E(d.number)} ${t('от', 'від')} ${E(d.date ? fdate(d.date) : '')}${cust.name ? `<br><b>Для кого:</b> ${E(cust.name)}` : ''}${cust.address ? `<br><b>${t('Адрес', 'Адреса')}:</b> ${E(cust.address)}` : ''}</p>${img ? `<img src="${img}" alt="" style="width:694px;height:${ih}px;display:block;border-radius:8px">` : ''}`];
   const mats = (f, b, w) => `${f ? w(`${t('Фасады', 'Фасади')}: ${E(f)}`) : ''}${b ? w(`Корпус: ${E(b)}`) : ''}`;
   if (d.tiers.length) out.push(`<h2>${t('Три комплектации на выбор', 'Три комплектації на вибір')}</h2><div class="kpt">${d.tiers.map((x, i) =>
@@ -3615,7 +3638,7 @@ function keyBlocks(o, e) {
   else out.push(`<div class="kpp"><div><span>${t('Цена под ключ', 'Ціна під ключ')}</span><strong>${d.price}</strong></div>${d.f || d.b ? `<p>${mats(d.f, d.b, y => `${y}<br>`)}</p>` : ''}</div>`);
   // Несколько комнат: карточка на каждую, по две в ряд. Один ряд не рвётся между страницами.
   if (many) for (let i = 0; i < d.rooms.length; i += 2) out.push(`${i ? '' : `<h2>${t('Комнаты', 'Кімнати')}</h2>`}<div class="kpr">${d.rooms.slice(i, i + 2).map((x, k) =>
-    `<div><img src="${shot(rs[i + k], 339, 210, true, { yaw: -0.5, pitch: 0.34, zoom: 0.92 }, 'image/jpeg')}" alt=""><div><b>${E(x.name)}</b>${x.price ? `<strong>${x.price}</strong>` : ''}</div>${li(x.get, 'dot')}</div>`).join('')}</div>`);
+    `<div><img src="${shot(rs[i + k], 339, 210, true, { yaw: -0.5, pitch: 0.34, zoom: 1, fit: 10 }, 'image/jpeg')}" alt=""><div><b>${E(x.name)}</b>${x.price ? `<strong>${x.price}</strong>` : ''}</div>${li(x.get, 'dot')}</div>`).join('')}</div>`);
   if (d.inc.length) out.push(`<h2>${t('Что входит в цену', 'Що входить у ціну')}</h2>${li(d.inc)}`);
   if (d.get.length && !many) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}`);
   if (d.notIn.length) out.push(`<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(d.notIn.join(', '))}.</p>`);
@@ -3737,12 +3760,12 @@ function clientBlocks(o, e) {
   const { t, n, svg } = kpLang(o);
   const mat = id => n((o.materials.find(m => m.id === id) || {}).name || '—');
   const out = [`${kpHead(o)}<h1>${t('Коммерческое предложение', 'Комерційна пропозиція')} № ${E(o.number)}</h1>
-    <p><b>${t('Клиент', 'Клієнт')}:</b> ${E(o.customer.name || '—')}${o.customer.phone ? ', ' + E(o.customer.phone) : ''}<br><b>${t('Адрес', 'Адреса')}:</b> ${E(o.customer.address || '—')}<br><b>Дата:</b> ${E(o.date)}</p>`];
+    <p>${o.customer.name || o.customer.phone ? `<b>${t('Клиент', 'Клієнт')}:</b> ${E([o.customer.name, o.customer.phone].filter(Boolean).join(', '))}<br>` : ''}${o.customer.address ? `<b>${t('Адрес', 'Адреса')}:</b> ${E(o.customer.address)}<br>` : ''}<b>Дата:</b> ${E(fdate(o.date))}</p>`];
   // Общий вид в 3D и чертёж стены с размерами — то, что клиент понимает сразу.
   const many = Core.manyRooms(o);
   Core.roomsOf(o).filter(r => r.products.length).forEach((o, ri) => {
     if (many) out.push(`${ri ? '<!--pg-->' : ''}<h1 style="margin-top:0">${E(n(o.room.name))}</h1>`);
-    const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+    const img = o.products.length ? shot(o, 694, 430, true, { yaw: -0.5, pitch: 0.36, zoom: 1, fit: 10 }, 'image/jpeg') : '';
     if (img) out.push(`<h2>${t('Общий вид', 'Загальний вигляд')}</h2><img src="${img}" alt="" style="width:694px;height:430px;display:block;border-radius:8px">`);
     (o.layout.corner ? [1, 2] : [0]).forEach(w => { const wo = w ? Core.wallOrder(o, w) : o; if (!wo.products.length) return;
       out.push(`<h2>${t('Чертёж стены', 'Креслення стіни')}${w ? ' ' + w : ''}</h2><div style="width:694px;height:380px">${svg(planSVG(wo)).replace('<svg ', '<svg width="694" height="380" ')}</div>`); });
@@ -3772,7 +3795,7 @@ function prodBlocks(o, e) {
   const rooms = Core.roomsOf(o).filter(r => r.products.length || (r.layout.points || []).length || photosOf(r).length).map(r => [r, Core.pointHits(r), Core.manyRooms(o) ? `${E(r.room.name)}. ` : '']), hits = rooms.flatMap(x => x[1]), no = Core.modNumbers(o);
   const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>
     <p>${Core.manyRooms(o) ? `Комнаты: ${E(rooms.map(x => x[0].room.name).join(', '))}<br>` : ''}Модулей: ${Core.allProducts(o).length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>${(A => A.length ? `<p>Техника: ${E(A.map(q => q.name.toLowerCase() + (q.quantity > 1 ? ' × ' + q.quantity : '')).join(', '))}. Ниши и вырезы сверить с паспортом.</p>` : '')(Core.applianceList(o))}`];
-  rooms.forEach(([r, , t]) => { const img = r.products.length ? shot(r, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1.05 }, 'image/jpeg') : '';
+  rooms.forEach(([r, , t]) => { const img = r.products.length ? shot(r, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1, fit: 10 }, 'image/jpeg') : '';
     if (img) out.push(`<h2>${t}Общий вид</h2><img src="${img}" alt="" style="width:694px;height:400px;display:block;border-radius:8px">`); });
   const band = id => (id && (o.edgeBands.find(b => b.id === id) || {}).name) || '';
   o.materials.forEach(m => {
