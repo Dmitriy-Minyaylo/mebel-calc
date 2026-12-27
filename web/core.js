@@ -245,11 +245,14 @@ const Core = (() => {
     const add = (name, role, length, width, qty, materialID, ed, geo) =>
       parts.push({ id: `${pid}-${role}${parts.filter(x => x.role === role).length || ''}`, name, role, length, width, quantity: qty, materialID, edges: ed || edges(), geo: geo || [] });
 
-    add('Боковина', 'side', H, D, 2, body, be(), [box(0, 0, 0, t, H, D), box(W - t, 0, 0, t, H, D)]);
+    // Крышка тумбы без столешницы (комод, обувница, ТВ-тумба) лежит на боковинах и закрывает фасады сверху.
+    const lid = p.kind === 'baseCabinet' && p.lid && !p.appl, sideH = lid ? H - t : H;
+    add('Боковина', 'side', sideH, D, 2, body, be(), [box(0, 0, 0, t, sideH, D), box(W - t, 0, 0, t, sideH, D)]);
     let innerBottom, innerTop;
     if (p.kind === 'baseCabinet') {
       add('Дно', 'bottom', iw, D, 1, body, be(), [box(t, 0, 0, iw, t, D)]);
-      add('Планка', 'rail', iw, T.rail, 2, body, be(),
+      if (lid) add('Крышка', 'top', W, D + ft, 1, body, edges(p.bodyEdgeAll ? e : null, e, e, e), [box(0, H - t, 0, W, t, D + ft)]);
+      else add('Планка', 'rail', iw, T.rail, 2, body, be(),
         [box(t, H - t, D - T.rail, iw, t, T.rail), box(t, H - t, 0, iw, t, T.rail)]);
       hw.push({ kind: 'leg', name: HW.leg, quantity: W > 800 ? 6 : 4 });
       innerBottom = t; innerTop = H - t;
@@ -363,12 +366,12 @@ const Core = (() => {
       }
     }
 
-    const fH = H - plinth - 2 * T.outerGap;
+    const fH = sideH - plinth - 2 * T.outerGap;
     // Глухой угол: часть фасада закрыта фальш-панелью, двери и ящики занимают остальное.
     const blind = oven || tall ? 0 : Math.max(0, Math.min(+p.blind || 0, W - 200)), blindRight = p.blindSide === 'right';
     const fW = W - 2 * T.outerGap - (blind ? blind + T.innerGap : 0), fx = T.outerGap + (blind && !blindRight ? blind + T.innerGap : 0);
-    if (blind) add('Фальш-панель', 'blind', H - plinth - 2 * T.outerGap, blind, 1, p.facadeMaterialID, allEdges(p.facadeEdgeID || null),
-      [box(blindRight ? W - T.outerGap - blind : T.outerGap, plinth + T.outerGap, D, blind, H - plinth - 2 * T.outerGap, ft)]);
+    if (blind) add('Фальш-панель', 'blind', fH, blind, 1, p.facadeMaterialID, allEdges(p.facadeEdgeID || null),
+      [box(blindRight ? W - T.outerGap - blind : T.outerGap, plinth + T.outerGap, D, blind, fH, ft)]);
     // Панель закрывает место под духовкой: между ней и прибором обычный зазор фасадов.
     if (oven && ovenY - T.innerGap >= 40) add('Панель под духовкой', 'blind', Math.floor(ovenY - T.innerGap), fW, 1, p.facadeMaterialID, allEdges(p.facadeEdgeID || null),
       [box(fx, T.outerGap, D, fW, Math.floor(ovenY - T.innerGap), ft)]);
@@ -994,6 +997,10 @@ const Core = (() => {
   const layoutOf = order => ({ ...DEFAULT_LAYOUT, ...(order.layout || {}) });
   const kindOf = pr => pr.source === 'template' ? pr.params.kind : ((pr.fromParams || {}).kind || pr.kind);
 
+  /** Тумба со своей крышкой: столешница на неё не кладётся. */
+  const hasLid = pr => pr.source === 'template' && pr.params.kind === 'baseCabinet' && !!pr.params.lid && !applOf(pr);
+  /** Тумба, которой нужен верх: столешницы в комнате нет, своей крышки тоже. Под мойку и варочную верх даёт столешница. */
+  const wantsLid = pr => pr.source === 'template' && pr.params.kind === 'baseCabinet' && !applOf(pr) && !pr.params.sink && !pr.params.hob && !pr.params.lid;
   /** Высота низа верхних модулей от пола: цоколь + самая высокая тумба + столешница + зазор. */
   function upperY(order) {
     const L = layoutOf(order);
@@ -1097,12 +1104,12 @@ const Core = (() => {
         if (free) maxH = Math.max(maxH, oy + H);
         extras.forEach(x => decor.push({ color: '#9aa0a6', ...x, productId: pr.id, x: x.x + ox, y: x.y + oy }));
         copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: !!(pr.params && pr.params.sink) || (!appl && /мойк/i.test(pr.name)),
-          appl, free, hob: !!(kind === 'baseCabinet' && appl !== 'dish' && pr.params && pr.params.hob), hobW: +(pr.params || {}).hobW || NICHE.hobW, hood: appl === 'hood' || !!(kind === 'wallCabinet' && pr.params && pr.params.hoodIn) });
+          appl, free, hob: !!(kind === 'baseCabinet' && appl !== 'dish' && pr.params && pr.params.hob), lid: hasLid(pr), hobW: +(pr.params || {}).hobW || NICHE.hobW, hood: appl === 'hood' || !!(kind === 'wallCabinet' && pr.params && pr.params.hoodIn) });
         maxD = Math.max(maxD, D);
       }
     }
     // Столешница над каждым непрерывным рядом тумб.
-    const bases = copiesInfo.filter(c => c.kind === 'baseCabinet').sort((a, b) => a.ox - b.ox);
+    const bases = copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid).sort((a, b) => a.ox - b.ox);
     const runs = [];
     bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D }); });
     closeCorner(runs, L);
@@ -1123,7 +1130,7 @@ const Core = (() => {
     });
     // Фартук над столешницей: до верхних модулей или 600 мм. За отдельной плитой он не прерывается.
     const aprons = [];
-    copiesInfo.filter(c => c.kind === 'baseCabinet' || c.appl === 'stove').sort((a, b) => a.ox - b.ox).forEach(c => { const r = aprons[aprons.length - 1], top = c.kind === 'baseCabinet' ? c.oy + c.H : 0;
+    copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid || c.appl === 'stove').sort((a, b) => a.ox - b.ox).forEach(c => { const r = aprons[aprons.length - 1], top = c.kind === 'baseCabinet' ? c.oy + c.H : 0;
       if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, top); } else aprons.push({ x0: c.ox, x1: c.ox + c.W, top }); });
     closeCorner(aprons, L);
     const uppers = copiesInfo.filter(c => c.kind === 'wallCabinet');
@@ -1663,6 +1670,7 @@ const Core = (() => {
       issues.filter(q => q.kind === 'wall' || q.kind === 'size').forEach(q => add('warn', q.text, q.productId ? { productId: q.productId } : { panel: 'room' }));
       o.products.forEach(pr => insideWarnings(pr, o).forEach(t => add('warn', t, { productId: pr.id })));
       openingClashes(o).forEach(q => { add(q.type === 'block' ? 'warn' : 'use', q.text, { productId: q.productIds[0] }); out[out.length - 1].productIds = q.productIds; });
+      if (layoutOf(o).noTop) o.products.filter(wantsLid).forEach(pr => add('warn', `«${pr.name}»: сверху нет крышки, и в цену она не входит. Включите «Верхняя крышка» в окне модуля`, { productId: pr.id }));
       applWarnings(o).forEach(q => add(q.level, q.text, { productId: q.productId }));
       issues.filter(q => q.kind === 'hit').forEach(q => add('warn', q.text, { panel: 'survey' }));
       // Плиты совсем без кромки: по модулям, чтобы не забыть видимый торец. Полотна купе закрывает профиль.
@@ -1976,7 +1984,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
