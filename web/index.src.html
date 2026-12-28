@@ -449,6 +449,7 @@ input,select{text-overflow:ellipsis}
 .stack.two tr{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-block:8px}.stack.two td{padding:0;font-size:14px;line-height:1.35}.stack.two td::before{display:none}.stack.two td:last-child{grid-column:2;grid-row:1;text-align:right}.stack.two td:nth-child(2):not(:last-child){grid-column:1/-1;font-size:12.5px;color:var(--mute)}}
 .crow .rb.del,.krow .rb.del{margin:0}
 @media(max-width:600px){.meas .mtop .chips:not(.seg){order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.meas .mtop .chips button{flex:none;padding:4px 10px;font-size:13px}.meas .mtop .rb{width:40px;height:40px}.meas .mtop{gap:6px}.meas .mtop b{font-size:14px;white-space:nowrap}}
+.ws:has(#lpop .pop) .pwarn{display:none}
 .gapcard .crow{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
