@@ -11,9 +11,10 @@ const PLATES = cat.materials.filter(m => +m.thickness >= 15 && !/SWISS/.test(m.n
 const mat = n => PLATES.find(m => m.name === n) || PLATES[1];
 
 // ---------- состояние ----------
-const LS = 'mebel.mock.neworder', fresh = () => ({ scr: 'start', step: 1, kind: 'kitchen', dims: { kitchen: [3100, 2700], kupe: [2400, 2700], shkaf: [1800, 2700], hall: [2000, 2700] }, pick: 1, facade: 'ДСП 16 дуб сонома', body: 'ДСП 16 белый', recent: ['ДСП 16 дуб сонома', 'ДСП 16 белый'], prices: {}, client: { name: '', phone: '' }, inc: 50 });
+const LS = 'mebel.mock.neworder', fresh = () => ({ scr: 'start', step: 1, kind: 'kitchen', dims: { kitchen: [3100, 2700], kupe: [2400, 2700], shkaf: [1800, 2700], hall: [2000, 2700] }, pick: 1, facade: 'ДСП 16 дуб сонома', body: 'ДСП 16 белый', recent: ['ДСП 16 дуб сонома', 'ДСП 16 белый'], prices: {}, client: { name: '', phone: '' }, inc: 50, all: true, star: [], started: false, wallc: '#ece6de', budget: 0, markup: null, extras: {}, edits: {} });
 let S = fresh(); try { S = { ...S, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch {}
 let dev = 'wide', view = 'front', noFac = false, showDims = true, part = 'facade', sheet = null, past = [], pastT = 0;
+let sel = -1, opened = new Set(), faces = [];
 let list = [], why = '', delta = 0, base0 = null, deltaT = 0, orbit = { yaw: -0.5, pitch: 0.3 };
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
 const KIND = k => Quick.KINDS.find(x => x.k === k).t;
@@ -27,11 +28,15 @@ function baseOrder() {
   const own = (a, b) => a.map(x => b.find(y => y.name === x.name) || x).concat(b.filter(y => !a.some(x => x.name === y.name)));
   o.materials = own(o.materials, c.materials); o.edgeBands = own(o.edgeBands, c.edgeBands);
   for (const [k, v] of Object.entries(S.prices)) { if (k[0] === 'h') o.hardwarePrices[k.slice(2)] = v; if (k[0] === 'k') o.kitchenPrices[k.slice(2)] = v; }
+  if (S.markup != null) o.markupPercent = S.markup;
+  for (const [n, x] of Object.entries(S.extras)) if (x.on && x.price) { const v = o.services.find(q => q.name === n); if (v) v.price = x.price; else o.services.push({ id: 'x' + n, name: n, unit: 'order', price: x.price }); }
   return o;
 }
+const plain = p => Core.kindOf(p) === 'baseCabinet' && !p.params.sink && !p.params.appl && !p.params.hob;
 function variantsOf(kind, [wall, ceil]) {
   const v = Quick.variants(baseOrder(), kind, wall, ceil, mat(S.facade).id);
-  v.forEach(x => x.order.products.forEach(p => { p.params.bodyMaterialID = mat(S.body).id; })); return v;
+  v.forEach(x => x.order.products.forEach(p => { p.params.bodyMaterialID = mat(S.body).id; }));
+  v.forEach((x, n) => x.order.products.forEach((p, i) => { const q = S.edits[[kind, n, i].join('|')]; if (q && plain(p)) p.name = q === 'drawers' ? 'Тумба, ящики' : 'Тумба', Object.assign(p.params, q === 'drawers' ? { drawers: 3, doors: 0, shelves: 0 } : { drawers: 0, doors: p.params.width <= 500 ? 1 : 2, shelves: 1 }); })); return v;
 }
 function gapsOf(e) {
   const out = [], add = (key, t, unit, qty) => { if (!out.some(g => g.key === key)) out.push({ key, t, unit, qty }); };
@@ -61,19 +66,20 @@ function shot(order, bare, key, w = 320, h = 260) {
   draw3d(cv, b, { yaw: -0.5, pitch: 0.28, zoom: 1, fit: 14 }); const url = cv.toDataURL(); if (shots.size > 60) shots.clear(); shots.set(key, url); return url;
 }
 const BARE = k => k === 'kupe' || k === 'shkaf';
-const vShot = i => shot(list[i].order, BARE(S.kind), [S.kind, S.dims[S.kind], i, S.facade, S.body].join('|'));
+const vShot = i => shot(list[i].order, BARE(S.kind), [S.kind, S.dims[S.kind], i, S.facade, S.body, JSON.stringify(S.edits)].join('|'));
 const tileShot = k => shot(variantsOf(k, S.dims[k])[1].order, false, 'tile' + k + S.facade + S.body + S.dims[k], 320, 320);
 
 /** Стена с мебелью. Размеры стоят на рисунке полями ввода: их координаты берутся из той же проекции. */
 function drawStage() {
   const c = $('#c'); if (!c || !list.length) return;
-  const v = V(), L = v.order.layout, W = L.wallLength, H = L.wallHeight, wide = c.clientWidth > 450, sc = Core.scene(v.order);
+  const v = V(), L = v.order.layout, W = L.wallLength, H = L.wallHeight, wide = c.clientWidth > 450, ids = new Set([...opened].map(i => (v.order.products[i] || {}).id)), sc = Core.scene(v.order, { openIds: ids }), showing = S.scr === 'show', dimsOn = showDims && !showing;
   const deep = sc.depth + 420, boxes = sc.items.concat(sc.decor).filter(b => !noFac || !(FACADE.has(b.role) || b.role === 'handle')).flatMap(b => {
-    if (b.role === 'wall') return [{ ...b, x: 0, dx: W, dy: H }];
+    if (b.role === 'wall') return [{ ...b, x: 0, dx: W, dy: H, color: S.wallc }];
     if (b.role === 'floor') return b.z >= deep ? [] : [{ ...b, x: 0, dx: W, dz: Math.min(b.dz, deep - b.z) }];
     return [b]; });
-  const front = view === 'front', f = draw3d(c, boxes, { ...(front ? { yaw: 0, pitch: 0.06 } : orbit), zoom: 1, fit: showDims ? (wide ? 78 : 54) : 22 });
-  const svg = $('#lines'), di = [$('#d0'), $('#d1')]; di.forEach(x => x.classList.toggle('off', !showDims)); svg.innerHTML = ''; if (!showDims || !f.tf) return;
+  const front = view === 'front' && !showing, selId = (v.order.products[sel] || {}).id, f = faces = draw3d(c, boxes, { ...(front ? { yaw: 0, pitch: 0.06 } : orbit), zoom: 1, fit: dimsOn ? (wide ? 78 : 54) : 22 }, null, [], selId);
+  if (showing) return; bubble(sc, f, c, selId);
+  const svg = $('#lines'), di = [$('#d0'), $('#d1')]; di.forEach(x => x.classList.toggle('off', !dimsOn)); svg.innerHTML = ''; if (!dimsOn || !f.tf) return;
   const P = (x, y, z, dx, dy) => { const q = f.tf(x, y, z); return [q[0] + dx, q[1] + dy]; }, off = wide ? 34 : 25;
   const ln = [[P(0, -30, deep, 0, off), P(W, -30, deep, 0, off)], [P(0, 0, deep, -off, 0), P(0, H, front ? -40 : deep, -off, 0)]];
   svg.innerHTML = ln.map(([a, b]) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(t) * 7, ny = Math.cos(t) * 7;
@@ -82,10 +88,20 @@ function drawStage() {
   ln.forEach(([a, b], i) => { di[i].style.left = Math.max(hw, Math.min(c.clientWidth - hw, (a[0] + b[0]) / 2)) + 'px'; di[i].style.top = Math.max(hh, Math.min(c.clientHeight - hh, (a[1] + b[1]) / 2)) + 'px'; });
 }
 
+/** Меню на самом шкафу: открыть и поменять наполнение, не заходя в окно «Модуль». */
+function bubble(sc, f, c, id) {
+  const el = $('#bub'), p = V().order.products[sel]; if (!el) return; el.hidden = !p || !f.tf || !S.all; if (el.hidden) return;
+  const it = sc.items.filter(b => b.productId === id); if (!it.length) { el.hidden = true; return; }
+  const x0 = Math.min(...it.map(b => b.x)), x1 = Math.max(...it.map(b => b.x + b.dx)), y1 = Math.max(...it.map(b => b.y + b.dy)), q = f.tf((x0 + x1) / 2, y1, sc.depth), dr = +p.params.drawers > 0;
+  el.innerHTML = `<b>${E(p.name)}, ${nf(p.params.width)} мм</b><span><button data-a="mopen">${opened.has(sel) ? 'Закрыть' : 'Открыть'}</button>${plain(p) ? `<button data-a="mfill">${dr ? 'Сделать дверцы' : 'Сделать ящики'}</button>` : ''}</span>`;
+  const w = el.offsetWidth / 2 + 6, h = el.offsetHeight; el.style.left = Math.max(w, Math.min(c.clientWidth - w, q[0])) + 'px'; el.style.top = Math.max(34, Math.min(c.clientHeight - h - 6, q[1] - h - 8)) + 'px';
+}
+
 // ---------- экраны ----------
 const WAYS = [['survey', 'По фото замера', 'размеры и выводы на снимке'], ['copy', 'Как прошлый заказ', 'те же модули, новый клиент'], ['sofa', 'Из готового набора', 'угловые кухни, ТВ-зоны, комоды'], ['edit', 'Собрать вручную', 'пустая стена и модули'], ['docs', 'Из Базиса', 'файл спецификации XML'], ['upload', 'Из файла копии', 'заказ с другого устройства']];
 function vStart() {
-  return `<div class="start"><h1>Что считаем?</h1><div class="tiles" data-i="1">${Quick.KINDS.map(k => `<button class="tile" data-a="kind:${k.k}"><img alt="" src="${tileShot(k.k)}">${k.t}</button>`).join('')}</div>
+  const go = S.all && S.started && V() && !why ? `<button class="cont" data-a="resume" data-i="20"><img alt="" src="${vShot(S.pick)}"><span><b>Продолжить: ${KIND(S.kind).toLowerCase()} ${nf(S.dims[S.kind][0])}</b><small>${uah(E1().total)}, шаг «${STEPS[S.step - 1]}»</small></span>${ic('right')}</button>` : '';
+  return `<div class="start">${go}<h1>Что считаем?</h1><div class="tiles" data-i="1">${Quick.KINDS.map(k => `<button class="tile" data-a="kind:${k.k}"><img alt="" src="${tileShot(k.k)}">${k.t}</button>`).join('')}</div>${S.all ? `<form class="line" id="lf" data-i="11"><label for="lq">Или одной строкой, можно надиктовать</label><div><input id="lq" autocomplete="off" placeholder="кухня 3200 потолок 2600 орех"><button class="go">Посчитать</button></div></form>` : ''}
     <details class="other"><summary>${ic('back').replace('class="i"', 'class="i" style="transform:rotate(-90deg)"')}Другие способы</summary><div class="ways">${WAYS.map(w => `<button data-a="now:${E(w[1])}">${ic(w[0])}<span>${w[1]}<small>${w[2]}</small></span></button>`).join('')}</div></details></div>`;
 }
 const TOOLS = {
@@ -99,49 +115,71 @@ function vWork() {
   return `<div class="head"><button class="rb" data-a="back" aria-label="Назад">${ic('back')}</button><h1>Новый заказ: ${KIND(S.kind).toLowerCase()}</h1><button class="rb" data-a="undo" id="undo" aria-label="Отменить шаг">${ic('undo')}</button>
     <nav class="steps" data-i="2" aria-label="Шаги">${STEPS.map((t, i) => `<button data-a="step:${i + 1}" id="st${i + 1}">${t}</button>`).join('')}</nav></div>
     <div class="work"><div class="stage"><div class="scn"><canvas id="c" aria-label="Стена с мебелью, 3D"></canvas><svg id="lines" aria-hidden="true"></svg>
-      <input class="dim" id="d0" data-d="0" data-i="5" inputmode="numeric" autocomplete="off" aria-label="Длина стены, мм"><input class="dim" id="d1" data-d="1" inputmode="numeric" autocomplete="off" aria-label="Высота потолка, мм"></div><div class="why" id="why" role="status" hidden></div></div>
+      <input class="dim" id="d0" data-d="0" data-i="5" inputmode="numeric" autocomplete="off" aria-label="Длина стены, мм"><input class="dim" id="d1" data-d="1" inputmode="numeric" autocomplete="off" aria-label="Высота потолка, мм"><div class="bub" id="bub" hidden></div></div><div class="why" id="why" role="status" hidden></div><button class="vw" id="vw" data-a="show" data-i="16">${ic('scene')}Показ</button></div>
     <div class="panel" id="panel"></div><nav class="rail" id="rail" data-i="3" aria-label="Инструменты этапа"></nav>
     <div class="foot"><div class="price" id="price" data-i="8" aria-live="polite"></div><button class="go" id="go" data-a="go" data-i="4"></button></div></div>`;
 }
+const SIZES = { kitchen: [2400, 2700, 3000, 3600], kupe: [1800, 2000, 2400, 3000], shkaf: [1200, 1600, 1800, 2400], hall: [1500, 1800, 2000, 2500] }, CEILS = [2500, 2600, 2700, 3000];
+const sizes = i => S.all ? `<div class="chips" ${i ? '' : 'data-i="12"'}>${(i ? CEILS : SIZES[S.kind]).map(n => `<button data-a="size:${i}:${n}">${n}</button>`).join('')}</div>` : '';
 const num = (i, t) => `<div class="num" ${i ? '' : 'data-i="6"'}><span>${t}, мм</span><button data-rep="${i}:-1" aria-label="${t}: меньше">−</button><output id="o${i}"></output><button data-rep="${i}:1" aria-label="${t}: больше">+</button></div>`;
 const grain = m => { const c = m.color; if (m.hasGrain) return `background:repeating-linear-gradient(92deg,#0000 0 5px,#3a1f0a1c 5px 6px,#0000 6px 13px,#3a1f0a2b 13px 14px,#0000 14px 17px),linear-gradient(90deg,#ffffff24,#0000 40%,#00000014 70%,#ffffff18),${c}`;
   if (m.name === 'Бетон') return `background:radial-gradient(circle at 25% 30%,#ffffff40,#0000 45%),radial-gradient(circle at 75% 65%,#00000018,#0000 40%),${c}`; return `background:${m.kind === 'МДФ' ? 'linear-gradient(135deg,#ffffff55,#0000 55%),' : ''}${c}`; };
 function vPanel() {
-  if (S.step === 1) return num(0, 'Длина стены') + num(1, 'Потолок') + `<div class="seg" role="group" aria-label="Шаг кнопок"><span>Шаг кнопок</span>${[10, 50, 100].map(n => `<button data-a="inc:${n}" aria-pressed="${S.inc === n}">${n}</button>`).join('')}</div>`;
+  if (S.step === 1) return num(0, 'Длина стены') + sizes(0) + num(1, 'Потолок') + sizes(1) + `<div class="seg" role="group" aria-label="Шаг кнопок"><span>Шаг кнопок</span>${[10, 50, 100].map(n => `<button data-a="inc:${n}" aria-pressed="${S.inc === n}">${n}</button>`).join('')}</div>`;
   if (S.step === 2) {
-    const t = V() ? Math.round(E1().total) : 0, sel = S[part], sw = [...PLATES].sort((a, b) => (S.recent.indexOf(a.name) + 1 || 99) - (S.recent.indexOf(b.name) + 1 || 99));
-    return `<div class="vars">${list.map((v, i) => { const d = Math.round(v.e.total) - t; return `<button class="var" data-a="pick:${i}" aria-pressed="${i === S.pick}"><img alt="" src="${vShot(i)}"><span><span class="r"><b>${E(v.name)}</b><i>${i === S.pick ? 'выбран' : d ? signed(d) : 'та же цена'}</i></span><small>${E(v.note)}</small></span></button>`; }).join('')}</div>
-      <div class="tabs" data-i="7"><h2>Материал</h2><div class="seg">${[['facade', 'Фасады'], ['body', 'Корпус']].map(([k, n]) => `<button data-a="part:${k}" aria-pressed="${part === k}">${n}</button>`).join('')}</div></div>
-      <div class="sws">${sw.map(m => `<button class="sw" data-a="mat:${E(m.name)}" aria-pressed="${sel === m.name}"><i style="${grain(m)}">${+m.pricePerSheet || S.prices['m:' + m.name] ? '' : '<em title="Нет цены">!</em>'}</i>${E(SHORT[m.name] || m.name)}</button>`).join('')}</div>
-      <p class="hint mute">Недавние стоят первыми. Дуб вотан, орех, бетон и олива добавлены для примера по цене белого ДСП.</p>`;
+    const t = V() ? Math.round(E1().total) : 0, chosen = S[part], sw = [...PLATES].sort((a, b) => (S.recent.indexOf(a.name) + 1 || 99) - (S.recent.indexOf(b.name) + 1 || 99));
+    const fit = v => { if (!S.all || !S.budget) return ''; const l = S.budget - Math.round(v.e.total); const g = v.gaps.length; return `<small class="${l < 0 ? 'warn' : g ? '' : 'okk'}">${l < 0 ? 'дороже бюджета на ' + uah(-l) : 'в бюджете, запас ' + uah(l) + (g ? ', но цены не все' : '')}</small>`; };
+    const top = S.all ? `<div class="bud"><label data-i="13">Бюджет клиента, ₴<input id="bud" inputmode="numeric" autocomplete="off" placeholder="не назвал" value="${S.budget || ''}"></label><button data-a="cmp" data-i="14">Сравнить</button></div>` : '';
+    const WALLS = [['Белая', '#f6f4ef'], ['Тёплая', '#ece6de'], ['Песочная', '#e3cfae'], ['Серая', '#b9bcbd'], ['Шалфей', '#b4bfa6'], ['Голубая', '#b5cad6'], ['Терракота', '#c98a6b'], ['Тёмная', '#5a5f66']];
+    return top + `<div class="vars">${list.map((v, i) => { const d = Math.round(v.e.total) - t; return `<button class="var" data-a="pick:${i}" aria-pressed="${i === S.pick}"><img alt="" src="${vShot(i)}"><span><span class="r"><b>${E(v.name)}</b><i>${i === S.pick ? 'выбран' : d ? signed(d) : 'та же цена'}</i></span><small>${E(v.note)}</small>${fit(v)}</span></button>`; }).join('')}</div>
+      <div class="tabs" data-i="7"><h2>Цвет</h2><div class="seg">${[['facade', 'Фасады'], ['body', 'Корпус'], ...(S.all ? [['wall', 'Стена']] : [])].map(([k, n]) => `<button data-a="part:${k}" aria-pressed="${part === k}" ${k === 'wall' ? 'data-i="17"' : ''}>${n}</button>`).join('')}</div></div>${part === 'wall' ? `<div class="sws">${WALLS.map(([n, c]) => `<button class="sw" data-a="wallc:${c}" aria-pressed="${S.wallc === c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div><p class="hint mute">Похожая на стену клиента. На цену не влияет.</p>` : `
+      <div class="sws">${sw.map(m => `<button class="sw" data-a="mat:${E(m.name)}" aria-pressed="${chosen === m.name}"><i style="${grain(m)}">${+m.pricePerSheet || S.prices['m:' + m.name] ? '' : '<em title="Нет цены">!</em>'}</i>${E(SHORT[m.name] || m.name)}</button>`).join('')}</div>
+      <p class="hint mute">Недавние стоят первыми. Дуб вотан, орех, бетон и олива добавлены для примера по цене белого ДСП.</p>`}`;
   }
   const e = E1(), g = V().gaps, sv = e.servicesCost + e.laborCost, rows = [['Плиты', e.materialsCost], ['Кромка', e.edgesCost], ['Фурнитура', e.hardwareCost], ['Столешница и мойка', e.kitchenCost], ['Работа', sv], ['Ваша наценка', e.markupAmount, 1]].filter(r => r[1] > 0);
   return (g.length ? `<div class="gaps" data-i="9"><b>Нет ${g.length} ${g.length % 10 === 1 && g.length !== 11 ? 'цены' : 'цен'}, итог занижен</b><div>${g.map((x, i) => `<button data-a="gap:${i}">${E(x.t)}</button>`).join('')}</div></div>` : `<div class="full" data-i="9">Все цены на месте, можно отправлять КП.</div>`)
+    + (S.all ? `<h2>Добавить к заказу</h2><div class="ext" data-i="18">${EXTRAS.map((n, i) => { const x = S.extras[n] || {}; return `<button data-a="ext:${i}" aria-pressed="${!!x.on}"><span>${n}</span><i>${x.price ? '+' + uah(x.price * (1 + pct(e) / 100)) : 'цена?'}</i></button>`; }).join('')}</div>
+      <h2>Наценка</h2><div class="mk" data-i="19"><button data-a="mk:-5" aria-label="Наценка меньше">−</button><output>${(Math.round(pct(e) * 10) / 10).toLocaleString('ru-RU')} %</output><button data-a="mk:5" aria-label="Наценка больше">+</button>${e.total - nice(e) ? `<button class="rnd" data-a="round">Ровно ${uah(nice(e))}</button>` : '<span class="okk">ровная цена</span>'}</div>` : '')
     + `<h2>Из чего цена</h2><div class="bars">${rows.map(([t, v, m]) => `<div class="${m ? 'm' : ''}">${t}<b>${uah(v)}</b><span><u style="width:${v / e.total * 100}%"></u></span></div>`).join('')}</div>
     <h2>Клиент</h2><button class="row" data-a="client" data-i="10">${ic('client')}<span>${S.client.name || S.client.phone ? `${E(S.client.name || 'Без имени')}<small>${E(S.client.phone)}</small>` : 'Ещё не указан<small>спросим перед отправкой КП</small>'}</span></button>`;
 }
+const EXTRAS = ['Монтаж', 'Доставка', 'Подсветка', 'Вывоз старой мебели'];
+const pct = e => e.costPrice > 0 ? e.markupAmount / e.costPrice * 100 : 0, nice = e => { const t = Math.ceil(Math.round(e.total) / 500) * 500; return Math.abs(t - e.total) < 1 ? e.total : t; };
+/** Показ на встрече: только мебель, вариант, цвет и цена, без закупки и наценки. */
+function vShow() {
+  return `<div class="show"><div class="scn"><canvas id="c" aria-label="Мебель клиента, 3D"></canvas></div><button class="vw" data-a="endshow" style="display:flex">Закончить показ</button>
+    <div class="sbar"><div class="stx" id="stx"></div><div class="seg" id="sv"></div><div class="ssw" id="ssw"></div></div></div>`;
+}
+function refreshShow() {
+  const v = V(); $('#stx').innerHTML = `<b>${E(v.name)}</b><strong>${v.gaps.length ? 'цена уточняется' : uah(v.e.total)}</strong><small>${E(v.note)}</small>`;
+  $('#sv').innerHTML = list.map((x, i) => `<button data-a="pick:${i}" aria-pressed="${i === S.pick}">${E(x.name)}</button>`).join('');
+  $('#ssw').innerHTML = PLATES.map(m => `<button data-a="fc:${E(m.name)}" aria-pressed="${S.facade === m.name}" aria-label="Фасады: ${E(SHORT[m.name] || m.name)}" style="${grain(m)}"></button>`).join(''); drawStage();
+}
 function refresh() {
+  $('#ideasBtn').textContent = S.star.length ? `20 идей, отмечено ${S.star.length}` : '20 идей';
+  if (S.scr === 'show') return refreshShow();
   if (S.scr !== 'work') return;
   const d = S.dims[S.kind], g = V() ? V().gaps.length : 0;
   $('#undo').disabled = !past.length;
   [1, 2, 3].forEach(i => { const b = $('#st' + i); b.className = i < S.step ? 'done' : ''; i === S.step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.innerHTML = (i < S.step ? ic('ok') : '') + STEPS[i - 1]; b.disabled = !!why && i > 1; });
   [0, 1].forEach(i => { const el = $('#d' + i); if (document.activeElement !== el) el.value = d[i]; });
   const p = $('#panel'), key = S.step + S.kind; if (S.step !== 1 || p.dataset.k !== key) { const st = p.scrollTop, same = p.dataset.k === key; p.innerHTML = vPanel(); p.dataset.k = key; p.scrollTop = same ? st : 0; }
-  if (S.step === 1) { [0, 1].forEach(i => { $('#o' + i).textContent = nf(d[i]); }); document.querySelectorAll('[data-a^="inc:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'inc:' + S.inc)); }
+  if (S.step === 1) { [0, 1].forEach(i => { $('#o' + i).textContent = nf(d[i]); }); document.querySelectorAll('[data-a^="size:"]').forEach(b => { const [, i, n] = b.dataset.a.split(':'); b.setAttribute('aria-pressed', d[i] === +n); }); document.querySelectorAll('[data-a^="inc:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'inc:' + S.inc)); }
   $('#rail').innerHTML = RAIL[S.step].map(tool).join('') + `<button data-a="more">${ic('list')}Ещё</button>`;
+  $('#vw').style.display = S.all && S.step > 1 ? 'flex' : 'none';
   $('#why').hidden = !why; $('#why').textContent = why;
   $('#price').innerHTML = why ? '<small>Исправьте размер, и появится цена</small>' : `<b class="${g ? 'warn' : ''}">${uah(E1().total)}</b>${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${signed(delta)}</span>` : `<small class="delta" style="font-weight:400">${g ? 'не все цены' : 'для клиента'}</small>`}`;
   const go = $('#go'); go.disabled = !!why; go.textContent = S.step === 1 ? 'Выбрать вариант' : S.step === 2 ? 'Проверить цену' : g ? 'Вписать цены' : 'Отправить КП';
   drawStage();
 }
 function vKp() {
-  const D = new Date().toLocaleDateString('ru-RU');
+  const D = new Date().toLocaleDateString('ru-RU'), inc = EXTRAS.filter(n => (S.extras[n] || {}).on);
   return `<div class="head"><button class="rb" data-a="unkp" aria-label="Назад к заказу">${ic('back')}</button><h1>Так увидит клиент</h1></div>
     <div class="kp"><div class="paper"><h2>${KIND(S.kind) === 'Распашной' ? 'Распашной шкаф' : KIND(S.kind) === 'Купе' ? 'Шкаф-купе' : KIND(S.kind)} по вашим размерам</h2><p class="mute">${S.client.name ? E(S.client.name) + ', ' : ''}${D}. Стена ${nf(S.dims[S.kind][0])} мм, потолок ${nf(S.dims[S.kind][1])} мм.</p>
-    <div class="kv">${list.map((v, i) => `<section class="${i === S.pick ? 'pick' : ''}"><img alt="" src="${vShot(i)}"><h3>${E(v.name)}</h3><strong class="${v.gaps.length ? 'warn' : ''}">${v.gaps.length ? 'цена уточняется' : uah(v.e.total)}</strong><p class="mute">${E(v.note)}</p></section>`).join('')}</div></div></div>
+    <div class="kv">${list.map((v, i) => `<section class="${i === S.pick ? 'pick' : ''}"><img alt="" src="${vShot(i)}"><h3>${E(v.name)}</h3><strong class="${v.gaps.length ? 'warn' : ''}">${v.gaps.length ? 'цена уточняется' : uah(v.e.total)}</strong><p class="mute">${E(v.note)}</p></section>`).join('')}</div>${inc.length ? `<p style="margin-top:18px"><b>В цену входит:</b> ${inc.join(', ').toLowerCase()}.</p>` : ''}</div></div>
     <div class="foot"><div class="price"><small>${E(S.client.phone || 'телефон не указан')}</small></div><button class="go" data-a="send">Отправить</button></div>`;
 }
-function render() { app.innerHTML = S.scr === 'start' ? vStart() : S.scr === 'kp' ? vKp() : vWork(); if (S.scr === 'work') { bindOrbit(); ro.disconnect(); ro.observe($('#c')); } refresh(); }
+function render() { app.innerHTML = S.scr === 'start' ? vStart() : S.scr === 'kp' ? vKp() : S.scr === 'show' ? vShow() : vWork(); if (S.scr === 'work' || S.scr === 'show') { bindOrbit(); ro.disconnect(); ro.observe($('#c')); } refresh(); }
 const ro = new ResizeObserver(() => drawStage());
 
 // ---------- шторки ----------
@@ -174,13 +212,48 @@ const IDEAS = [
   ['Материалы образцами', 'Цвет и фактура, недавние первыми. Красный «!» значит, что цены нет.', 2],
   ['Цена с разницей', 'Рядом с суммой видно, на сколько изменилась цена.', 2],
   ['Замечания на месте', 'Нажмите на позицию без цены, впишите, и откроется следующая.', 3],
-  ['Клиент в конце', 'Имя и телефон спрашиваем перед КП.', 3]];
-function ideas() { open('10 идей', IDEAS.map((x, i) => `<button class="idea" data-a="idea:${i}"><b>${i + 1}</b><span><b>${x[0]}</b><small>${x[1]}</small></span>${ic('right')}</button>`).join('') + '<p class="hint mute">Нажмите на идею, и макет покажет её место. Расчёт и картинки настоящие, из приложения.</p>'); }
+  ['Клиент в конце', 'Имя и телефон спрашиваем перед КП.', 3],
+  ['Заказ одной строкой', 'Написали или надиктовали «кухня 3200 потолок 2600 орех», и заказ открыт.', 'start'],
+  ['Частые размеры в одно касание', 'Кнопки 2400, 2700, 3000 под длиной стены и под потолком.', 1],
+  ['Бюджет клиента', 'Вписали сумму, и видно, какой вариант в неё входит и сколько остаётся.', 2],
+  ['Сравнить варианты', 'Три варианта в одной таблице: дверцы, ящики, полки, цена.', 2],
+  ['Меню на самом шкафу', 'Нажмите на шкаф на рисунке: открыть его или поменять дверцы на ящики.', 2],
+  ['Показ клиенту', 'Во весь экран мебель, цвета и цена. Закупка и наценка спрятаны.', 2],
+  ['Цвет стены как у клиента', 'Мебель видно на фоне, похожем на его комнату.', 2],
+  ['Добавки галочкой', 'Монтаж, доставка, подсветка: одно касание, и сумма уже с ними.', 3],
+  ['Наценка и ровная цена', 'Наценка кнопками ±, рядом округление до ровной суммы.', 3],
+  ['Продолжить с того же места', 'Незаконченный заказ ждёт на первом экране.', 'start']];
+const starText = () => { const f = [...S.star].sort((a, b) => a - b).map(i => i + 1); return `Беру идеи: ${f.join(', ')}`; };
+function ideas(st = 0) {
+  open('20 идей', `<div class="seg"><span>В макете</span><button data-a="all:" aria-pressed="${!S.all}">Первые 10</button><button data-a="all:1" aria-pressed="${S.all}">Все 20</button></div>
+    ${IDEAS.map((x, i) => `${i === 10 ? '<h3 class="newh">Новые</h3>' : ''}<div class="idea"><button class="igo" data-a="idea:${i}"><b>${i + 1}</b><span><b>${x[0]}</b><small>${x[1]}</small></span></button><button class="star" data-a="star:${i}" aria-pressed="${S.star.includes(i)}" aria-label="Беру: ${x[0]}">${ic('ok')}</button></div>`).join('')}
+    <p class="hint mute">Нажмите на идею, и макет покажет её место. Галочкой отметьте лучшие.</p>${S.star.length ? `<div class="two" style="margin-top:12px"><button class="go" data-a="copystar">Скопировать выбор</button></div><p class="hint" id="stt">${starText()}</p>` : ''}`);
+  $('#veil .in').scrollTop = st;
+}
 function showIdea(i) {
-  const to = IDEAS[i][2]; close(); if (why) { S.dims = fresh().dims; calc(); }
+  const to = IDEAS[i][2]; close(); showDims = true; if (i > 9) S.all = true; if (i === 19) S.started = true; if (why) { S.dims = fresh().dims; calc(); }
   if (to === 'start') S.scr = 'start'; else { S.scr = 'work'; S.step = to; if (i === 4) { showDims = true; view = 'front'; } }
   if (i === 7 && !delta) { const was = E1().total; delta = Math.round(list[(S.pick + 1) % 3].e.total - was); S.pick = (S.pick + 1) % 3; }
-  save(); render(); const el = document.querySelector(`[data-i="${i + 1}"]`); if (el) { el.classList.add('hi'); el.scrollIntoView({ block: 'nearest' }); setTimeout(() => el.classList.remove('hi'), 4000); } toast(`${i + 1}. ${IDEAS[i][1]}`, 5000); if (el && el.getBoundingClientRect().bottom > innerHeight * 0.6) $('#toast').classList.add('up');
+  sel = -1; if (i === 14) { sel = V().order.products.findIndex(plain); if (sel < 0) sel = 0; opened = new Set([sel]); showDims = false; }
+  save(); render(); const el = i === 14 ? $('#bub') : document.querySelector(`[data-i="${i + 1}"]`); if (el) { el.classList.add('hi'); el.scrollIntoView({ block: 'nearest' }); setTimeout(() => el.classList.remove('hi'), 4000); } toast(`${i + 1}. ${IDEAS[i][1]}`, 5000); if (el && el.getBoundingClientRect().bottom > innerHeight * 0.6) $('#toast').classList.add('up');
+}
+/** «кухня 3,2 м потолок 2600 орех»: что за мебель, стена, потолок и цвет фасадов. */
+function parseLine(t) {
+  t = ' ' + t.toLowerCase().replace(/ё/g, 'е') + ' '; const k = [['kitchen', /кухн/], ['kupe', /купе/], ['hall', /прихож|коридор/], ['shkaf', /шкаф|распаш/]].find(x => x[1].test(t)); if (!k) return null;
+  const mm = (n, u) => { n = parseFloat(n.replace(',', '.')); return Math.round(n < 10 ? n * 1000 : n < 1000 ? n * 10 : n); };
+  let ceil = 0; t = t.replace(/потол\S*\s*(\d+(?:[.,]\d+)?)/, (_, n) => { ceil = mm(n); return ' '; });
+  const n = [...t.matchAll(/\d+(?:[.,]\d+)?/g)].map(x => mm(x[0]));
+  const c = [['вотан', 'Дуб вотан'], ['сонома', 'ДСП 16 дуб сонома'], ['дуб', 'ДСП 16 дуб сонома'], ['орех', 'Орех'], ['бетон', 'Бетон'], ['олив', 'Олива'], ['антрацит', 'ДСП 18 антрацит'], ['крашен', 'МДФ 16 фасад крашеный'], ['мдф', 'МДФ 18 фасад'], ['бел', 'ДСП 16 белый']].find(x => t.includes(x[0]));
+  return { kind: k[0], wall: n[0] || 0, ceil: ceil || n[1] || 0, color: c && c[1] };
+}
+function compare() {
+  const cnt = (v, role) => v.order.products.reduce((a, p) => a + Core.productParts(p, v.order).filter(d => d.role === role).reduce((x, d) => x + (+d.quantity || 0), 0), 0), hi = v => Math.max(...v.order.products.map(p => Core.kindOf(p) === 'wallCabinet' ? Core.upperY(v.order) + +p.params.height : +p.params.height));
+  const rows = [['Дверцы', v => cnt(v, 'door')], ['Ящики', v => cnt(v, 'drawerFront')], ['Полки', v => cnt(v, 'shelf')], ['Высота', v => nf(hi(v))], ['Цена', v => uah(v.e.total), 1]];
+  open('Сравнение', `<table class="cmp"><tr><td></td>${list.map((v, i) => `<td><img alt="" src="${vShot(i)}">${E(v.name)}</td>`).join('')}</tr>${rows.map(([t, f, b]) => `<tr${b ? ' class="tot"' : ''}><td>${t}</td>${list.map(v => `<td>${f(v) || 'нет'}</td>`).join('')}</tr>`).join('')}<tr><td></td>${list.map((v, i) => `<td><button data-a="cpick:${i}" aria-label="Выбрать: ${E(v.name)}" ${i === S.pick ? 'disabled' : ''}>${i === S.pick ? 'Выбран' : 'Взять'}</button></td>`).join('')}</tr></table>`);
+}
+function extSheet(n) {
+  open(n, `<form id="xf"><label class="fld money">Ваша цена без наценки, ₴<input id="xv" inputmode="decimal" autocomplete="off" placeholder="!"></label><div class="two"><button class="go">Добавить</button></div></form>`); $('#xv').focus();
+  $('#xf').onsubmit = ev => { ev.preventDefault(); const p = parseFloat($('#xv').value.replace(',', '.').replace(/\s/g, '')); if (!(p > 0)) return $('#xv').focus(); close(); change(() => { S.extras = { ...S.extras, [n]: { on: true, price: p } }; }); };
 }
 const sheets = {
   list: () => open('Модули заказа', `<table>${V().order.products.map(p => `<tr><td>${E(p.name)}</td><td>${[p.params.width, p.params.height, p.params.depth].map(nf).join(' × ')}</td></tr>`).join('')}</table><p class="hint mute">Ширина × высота × глубина, мм.</p>`),
@@ -191,30 +264,42 @@ const sheets = {
 
 // ---------- действия ----------
 const A = {
-  kind: k => { past = []; S.kind = k; S.scr = 'work'; S.step = 1; delta = 0; base0 = null; view = 'front'; calc(); base0 = why ? null : E1().total; save(); render(); },
+  kind: k => { past = []; S.kind = k; S.scr = 'work'; S.step = 1; S.started = true; S.edits = {}; sel = -1; opened.clear(); delta = 0; base0 = null; view = 'front'; calc(); base0 = why ? null : E1().total; save(); render(); },
   now: nowText, back: () => { if (S.step > 1) S.step--; else S.scr = 'start'; save(); render(); }, step: n => { S.step = +n; save(); refresh(); },
-  inc: n => { S.inc = +n; save(); refresh(); }, pick: i => change(() => { const was = E1().total; base0 = was; deltaT = Date.now(); S.pick = +i; }), part: k => { part = k; refresh(); },
+  inc: n => { S.inc = +n; save(); refresh(); }, pick: i => change(() => { const was = E1().total; base0 = was; deltaT = Date.now(); S.pick = +i; sel = -1; opened.clear(); }), part: k => { part = k; refresh(); },
   mat: n => change(() => { S[part] = n; S.recent = [n, ...S.recent.filter(x => x !== n)].slice(0, 4); }),
-  undo: () => { const s = past.pop(); if (!s) return; const { scr, step } = S; S = { ...JSON.parse(s), scr, step }; pastT = 0; deltaT = 0; save(); recalc(); },
+  undo: () => { const s = past.pop(); if (!s) return; const { scr, step, star, all } = S; S = { ...JSON.parse(s), scr, step, star, all }; pastT = 0; deltaT = 0; save(); recalc(); },
   more: () => { const rest = Object.keys(TOOLS).filter(k => !RAIL[S.step].includes(k)); open('Все инструменты', `<div class="tools">${rest.map(tool).join('')}</div>`); },
   tool: k => { close(); (sheets[k] || (() => nowText(TOOLS[k][1])))(); }, close, client: () => clientSheet(false), gap: i => gapSheet(+i),
   go: () => { if (S.step < 3) { S.step++; save(); refresh(); } else if (V().gaps.length) gapSheet(0); else clientSheet(true); },
   kp: () => { close(); S.scr = 'kp'; save(); render(); }, unkp: () => { S.scr = 'work'; save(); render(); }, send: () => toast('В макете ничего не отправляется. На сайте здесь будет готовый PDF.'),
-  ideas, idea: i => showIdea(+i), dev: d => { dev = d; setDev(); }
+  ideas: () => ideas(), idea: i => showIdea(+i), all: v => { S.all = !!v; sel = -1; if (part === 'wall') part = 'facade'; if (S.scr === 'show') S.scr = 'work'; save(); render(); ideas(); },
+  star: i => { i = +i; S.star = S.star.includes(i) ? S.star.filter(x => x !== i) : [...S.star, i]; save(); const st = $('#veil .in').scrollTop; refresh(); ideas(st); },
+  copystar: async () => { try { await navigator.clipboard.writeText(starText()); toast('Скопировано, вставьте в чат'); } catch { const r = document.createRange(); r.selectNodeContents($('#stt')); const g = getSelection(); g.removeAllRanges(); g.addRange(r); toast('Выделил строку под кнопкой, скопируйте её'); } },
+  resume: () => { S.scr = 'work'; save(); render(); }, size: v => { const [i, n] = v.split(':'); setDim(+i, +n); }, cmp: compare, cpick: i => { close(); A.pick(i); },
+  mopenAt: i => { opened.has(i) ? opened.delete(i) : opened.add(i); drawStage(); }, mopen: () => { opened.has(sel) ? opened.delete(sel) : opened.add(sel); drawStage(); }, mfill: () => change(() => { const p = V().order.products[sel]; S.edits = { ...S.edits, [[S.kind, S.pick, sel].join('|')]: +p.params.drawers > 0 ? 'doors' : 'drawers' }; }),
+  show: () => { S.scr = 'show'; orbit = { yaw: -0.4, pitch: 0.22 }; sel = -1; save(); render(); }, endshow: () => { S.scr = 'work'; save(); render(); }, fc: n => { part = 'facade'; A.mat(n); },
+  wallc: c => change(() => { S.wallc = c; }), ext: i => { const n = EXTRAS[i], x = S.extras[n]; if (!x || !x.price) return extSheet(n); change(() => { S.extras = { ...S.extras, [n]: { ...x, on: !x.on } }; }); },
+  mk: d => change(() => { S.markup = Math.max(0, Math.round(pct(E1())) + +d); }), round: () => change(() => { const e = E1(); S.markup = (nice(e) / e.costPrice - 1) * 100; }), dev: d => { dev = d; setDev(); }
 };
 function setDev() { app.classList.toggle('phone', dev === 'phone' && innerWidth >= 860); $('#dvp').setAttribute('aria-pressed', dev === 'phone'); $('#dvw').setAttribute('aria-pressed', dev !== 'phone'); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const s = b.dataset.a, i = s.indexOf(':'); A[i < 0 ? s : s.slice(0, i)](i < 0 ? undefined : s.slice(i + 1)); });
 const setDim = (i, v) => change(() => { const d = [...S.dims[S.kind]]; d[i] = v; S.dims = { ...S.dims, [S.kind]: d }; });
 document.addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.d; if (i != null) setDim(+i, parseInt(e.target.value.replace(/\D/g, '')) || 0); });
+document.addEventListener('submit', e => { if (e.target.id !== 'lf') return; e.preventDefault(); const q = parseLine($('#lq').value); if (!q) return toast('Напишите, что за мебель: кухня, купе, распашной шкаф или прихожая.');
+  if (q.wall || q.ceil) { const d = S.dims[q.kind]; S.dims = { ...S.dims, [q.kind]: [q.wall || d[0], q.ceil || d[1]] }; } if (q.color) { S.facade = q.color; S.recent = [q.color, ...S.recent.filter(x => x !== q.color)].slice(0, 4); } A.kind(q.kind); });
+document.addEventListener('change', e => { if (e.target.id === 'bud') { const v = parseInt(e.target.value.replace(/\D/g, '')) || 0; change(() => { S.budget = v; }); } });
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.d != null) e.target.select(); });
 document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.d != null) setTimeout(refresh, 0); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.dataset && e.target.dataset.d != null) e.target.blur(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && (e.target.id === 'bud' || (e.target.dataset && e.target.dataset.d != null))) e.target.blur(); });
 // Кнопки ±: нажатие и удержание. С клавиатуры приходит обычный click без указателя.
 let rep = 0; const bump = b => { const [i, s] = b.dataset.rep.split(':').map(Number), v = S.dims[S.kind][i], n = S.inc; setDim(i, Math.max(0, s > 0 ? Math.floor(v / n) * n + n : Math.ceil(v / n) * n - n)); };
 document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-rep]'); if (!b) return; bump(b); clearTimeout(rep); const go = () => { bump(b); rep = setTimeout(go, 110); }; rep = setTimeout(go, 450); });
 ['pointerup', 'pointercancel', 'blur'].forEach(n => addEventListener(n, () => clearTimeout(rep)));
 document.addEventListener('click', e => { const b = e.target.closest('[data-rep]'); if (b && e.detail === 0) bump(b); });
-function bindOrbit() { const c = $('#c'); let p = null; c.onpointerdown = e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointerup = c.onpointercancel = () => { p = null; };
-  c.onpointermove = e => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (view === 'front') { if (Math.abs(dx) < 12) return; view = 'iso'; orbit = { yaw: 0, pitch: 0.12 }; refresh(); } p = [e.clientX, e.clientY]; orbit.yaw = Math.max(-1.2, Math.min(1.2, orbit.yaw + dx * 0.008)); orbit.pitch = Math.max(0.02, Math.min(1.2, orbit.pitch + dy * 0.008)); drawStage(); }; }
+function bindOrbit() { const c = $('#c'); let p = null, z = null; c.onpointerdown = e => { p = z = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointercancel = () => { p = null; }; c.onpointerup = e => { p = null; if (!z || Math.hypot(e.clientX - z[0], e.clientY - z[1]) > 8 || !S.all) return;
+    const b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, h = [...faces].reverse().find(f => f.b.productId && inPoly(x, y, f.pts)), i = h ? V().order.products.findIndex(q => q.id === h.b.productId) : -1;
+    if (S.scr === 'show') { if (i >= 0) A.mopenAt(i); return; } sel = i === sel ? -1 : i; drawStage(); };
+  c.onpointermove = e => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (view === 'front' && S.scr !== 'show') { if (Math.abs(dx) < 12) return; view = 'iso'; orbit = { yaw: 0, pitch: 0.12 }; refresh(); } p = [e.clientX, e.clientY]; orbit.yaw = Math.max(-1.2, Math.min(1.2, orbit.yaw + dx * 0.008)); orbit.pitch = Math.max(0.02, Math.min(1.2, orbit.pitch + dy * 0.008)); drawStage(); }; }
 addEventListener('resize', setDev);
 calc(); if (!list.length) { S.dims = fresh().dims; calc(); } setDev(); render();
