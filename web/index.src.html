@@ -378,6 +378,7 @@ main.cl{display:block;max-width:760px;margin:0 auto;padding:16px 16px calc(32px 
 .fine .fh,.fine .fr{display:grid;grid-template-columns:minmax(0,1fr) 64px 112px 56px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.fine .fh{font-size:12px;color:var(--mute)}
 .fine .fh>:nth-child(2),.fine .fr>:nth-child(2),.fine .fh>:nth-child(4),.fine .fr>b{text-align:right}.fine .fr>b{font-weight:600;color:var(--mute)}.fine .fr>b.df{color:var(--warn)}
 .fine .fin{display:flex;gap:4px}.fine .fin input{flex:1;min-width:0;width:0;min-height:40px}.fine .fin button{flex:none;width:36px;min-height:40px;padding:0;border-radius:12px;font-size:17px}
+.bent3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px}.panel .bent3 label,.bent3 label{display:block;white-space:nowrap}.panel .bent3 label input,.bent3 label input{display:block;width:100%;margin:4px 0 0}.bsegm{margin:2px 0 10px}.bsvg{max-width:420px;margin:14px 0 4px}.bsvg svg{display:block;width:100%;height:auto}
 .fine.was>div{grid-template-columns:minmax(0,1fr) 64px 64px 56px}.fine.was>div>:nth-child(3){text-align:right}
 .fxs{display:grid;gap:6px;margin-top:10px}.fxs>div{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#7a5a12}.fxs .bad{color:var(--warn)}.fxs .ok{color:var(--ok)}.fxs svg{width:18px;height:18px;flex:none;margin-top:1px}
 .chk.l-fine{border-left-color:#6a7fae}
@@ -938,7 +939,12 @@ const actions = {
   undo: () => undo(), redo: () => redo(),
   fineOn: () => { const o = cur(); Core.fineStart(o); touch(o); render(); toast('Черновые размеры сохранены. Впишите чистовые'); },
   fineTake: () => { const o = cur(), bad = Core.fineEffects(o).filter(x => x.bad).length; if (Core.fineRows(o).some(q => q.now == null)) return; Core.fineApply(o); touch(o); render(); toast(bad ? 'Размеры в заказе. Поправьте мебель: что мешает, видно в «Проверке»' : 'Чистовые размеры в заказе'); },
-  fineOff: () => { const o = cur(), done = o.survey.fine.done; ask(done ? 'Начать чистовой замер заново? Нынешние размеры станут черновыми.' : 'Отменить чистовой замер? Вписанные размеры пропадут, заказ не изменится.', done ? 'Начать' : 'Отменить замер', () => { if (done) Core.fineStart(o); else delete o.survey.fine; touch(o); render(); }); },
+  bentOn: () => { const o = cur(); o.survey ||= { photos: [] }; o.survey.photos ||= []; o.survey.bent = Core.bentNew(); bentN = 1; touch(o); render(); },
+  bentOff: () => { const o = cur(), go = () => { delete o.survey.bent; touch(o); render(); }; if (bentEmpty(o)) go(); else ask('Убрать замер кривых стен? Вписанные числа пропадут, размер стены в заказе останется.', 'Убрать', go); },
+  bentWall: n => { bentN = +n; render(); },
+  bentTake: () => { const o = cur(), n = bentNo(o), r = Core.bentApply(o, n); if (!r) return; touch(o); render(); const f = Core.wallFit(o).find(q => (q.n || 1) === n) || {}, less = Math.round(-Math.min(f.floor ?? 0, f.upper ?? 0));
+    toast(r === 'fine' ? 'Размер записан в чистовой замер' : less > 0 ? `Размер в заказе. Ряду не хватает ${num(less)} мм, подгоните его под стену` : 'Размер в заказе'); },
+  fineOff: () => { const o = cur(), done = o.survey.fine.done; ask(done ? 'Начать чистовой замер заново? Нынешние размеры станут черновыми.' : 'Отменить чистовой замер? Вписанные размеры пропадут, заказ не изменится.', done ? 'Начать' : 'Отменить замер', () => { if (done) Core.fineStart(o); else Core.fineCancel(o); touch(o); render(); }); },
   room: id => { const o = cur(); if (!goRoom(o, id)) return; if (panel === 'mod') panel = 'list'; render(); },
   roomAdd: () => roomDlg('add'),
   roomNew: name => {
@@ -3369,6 +3375,61 @@ document.addEventListener('input', e => {
   const rows = Core.fineRows(o), q = rows.find(r => r.key === k), d = [...document.querySelectorAll('[data-fd]')].find(b => b.dataset.fd === k); if (d) { d.textContent = mmDiff(q.diff); d.className = q.diff ? 'df' : ''; }
   $('#fineb').innerHTML = fineBody(o); $('#finego').disabled = rows.some(r => r.now == null);
 });
+// Кривые стены: три ширины и диагонали углов. Приложение считает размер, который встанет, и щель под планку.
+let bentN = 1;
+const bentNo = o => o.layout.corner ? bentN : 1;
+const bentEmpty = o => { const b = o.survey.bent; return ![1, 2].some(n => [...b.w[n], ...b.c[n]].some(Boolean)); };
+const BENT_W = ['у пола', 'по центру', 'у потолка'];
+function bentSVG(b) {
+  const wall = '#8a5a2b', red = '#b4412f', fur = '#fffaf3', crooked = b.spread > 0, T = (x, y, t, c = '#3a2f26', a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}">${t}</text>`;
+  // Слева вид спереди: завал нарисован крупнее, чем есть, иначе его не видно.
+  const half = b.w.map(v => v && crooked && !b.badW ? 58 + 12 * (v - b.min) / b.spread : v ? 58 : 64), Y = [116, 66, 16], L = i => `${80 - half[i]} ${Y[i]}`, R = i => `${80 + half[i]} ${Y[i]}`;
+  const front = `<path d="M${L(0)}L${L(1)}L${L(2)}L${R(2)}L${R(1)}L${R(0)}Z" fill="#ece1d1" stroke="${wall}" stroke-width="2.5" stroke-linejoin="round"/><rect x="24" y="28" width="112" height="88" fill="${fur}" stroke="${wall}" stroke-dasharray="4 4"/>
+    ${[108, 74, 42].map((y, i) => T(80, y, b.w[i] ? num(b.w[i]) : BENT_W[i], !b.w[i] ? '#7d6f61' : crooked && i === b.narrow ? red : undefined)).join('')}`;
+  // Справа вид сверху: задняя стена вверху, от углов отложено по 600 мм, между метками диагональ.
+  const lean = b.off.map((v, i) => b.badC[i] ? 0 : Math.sign(v) * Math.min(12, 3 + Math.abs(v) / 3)), x0 = 184, x1 = 312, xl = x0 + lean[0], xr = x1 - lean[1];
+  const col = i => b.badC[i] || b.off[i] > 0 ? red : wall;
+  const top = `<path d="M${xl} 110L${x0} 18H${x1}L${xr} 110" fill="none" stroke="${wall}" stroke-width="2.5" stroke-linejoin="round"/><rect x="${x0 + Math.max(2, lean[0])}" y="20" width="${x1 - x0 - Math.max(2, lean[0]) - Math.max(2, lean[1])}" height="66" fill="${fur}" stroke="${wall}" stroke-dasharray="4 4"/>
+    ${[0, 1].map(i => { const s = i ? -1 : 1, X = i ? x1 : x0, e = X + s * lean[i] * 48 / 92; return `<path d="M${X + s * 48} 18L${e} 66" stroke="${col(i)}" stroke-width="1.8"/><circle cx="${X + s * 48}" cy="18" r="3" fill="${col(i)}"/><circle cx="${e}" cy="66" r="3" fill="${col(i)}"/>`; }).join('')}
+    ${T(x0 + 8 + Math.max(0, lean[0]), 80, b.c[0] ? num(b.c[0]) : '849', b.c[0] ? col(0) : '#7d6f61', 'start')}${T(x1 - 8 - Math.max(0, lean[1]), 80, b.c[1] ? num(b.c[1]) : '849', b.c[1] ? col(1) : '#7d6f61', 'end')}`;
+  return `<svg viewBox="0 0 324 136" font-family="Inter,sans-serif" font-size="12" role="img" aria-label="Стена спереди и углы сверху">${front}${top}<g font-size="10.5" fill="#7d6f61">${T(80, 131, 'спереди', '#7d6f61')}${T(248, 131, 'сверху', '#7d6f61')}</g></svg>`;
+}
+/** Выводы по замеру: [тревожно ли, текст]. Они же идут в PDF для монтажа. */
+function bentNotes(o, b) {
+  const out = [], sides = ['Левый', 'Правый'];
+  if (b.badW) out.push([true, `Ширины отличаются на ${num(b.spread)} мм. Похоже на опечатку, проверьте числа`]);
+  else if (!b.missing) out.push(b.spread ? [b.spread > 5, `Уже всего ${BENT_W[b.narrow]}, завал ${num(b.spread)} мм`] : [false, 'По высоте ширина одинаковая']);
+  b.c.forEach((c, i) => { const v = b.off[i], t = sides[i] + ' угол'; if (!c) return;
+    out.push(b.badC[i] ? [true, `${t}: ${num(c)} не похоже на диагональ, при прямом угле выходит 849 мм`] : v > 0 ? [v > 3, `${t} острый, мебель уже на ${v} мм`] : v < 0 ? [v < -3, `${t} тупой, щель у фасада ${-v} мм`] : [false, `${t} прямой`]); });
+  if (b.size != null && b.gap > 3) out.push([true, `Под планку до ${num(b.gap)} мм, обе стороны вместе`]);
+  if (b.size != null && b.off[0] > 3) out.push([true, `От левого угла отступите ${b.off[0]} мм${Core.wallPoints(o.layout.corner ? Core.wallOrder(o, b.n) : o).length ? ', вырезы под выводы сдвиньте влево на столько же' : ''}`]);
+  return out;
+}
+function bentBody(o) {
+  const b = Core.bentWall(o, bentNo(o)), N = bentNotes(o, b), noC = b.c.filter(x => !x).length;
+  return `<div class="bsvg">${bentSVG(b)}</div>${N.length ? `<div class="fxs">${N.map(([bad, t]) => `<div class="${bad ? '' : 'ok'}">${ic(bad ? 'warnI' : 'ok')}<span>${E(t)}</span></div>`).join('')}</div>` : ''}
+    ${b.missing ? `<p class="mute" style="margin:8px 0 0">Осталось ширин: ${b.missing}. Размер в заказ появится, когда будут все три.</p>` : noC && b.size != null ? `<p class="mute" style="margin:8px 0 0">${noC === 2 ? 'Углы не измерены' : 'Один угол не измерен'}, считаю прямым.</p>` : ''}`;
+}
+const bentGo = o => { const b = Core.bentWall(o, bentNo(o)), f = (o.survey || {}).fine, key = b.n === 2 ? 'wall2Length' : 'wallLength', now = f && !f.done ? +f.v[key] : b.now;
+  return b.size == null ? ['Поставить в заказ', true] : now === b.size ? [`${num(b.size)} мм уже ${f && !f.done ? 'в чистовом замере' : 'в заказе'}`, true] : [`Поставить ${num(b.size)} мм ${f && !f.done ? 'в чистовой замер' : 'в заказ'}`, false]; };
+function bentCard(o) {
+  const B = (o.survey || {}).bent;
+  if (!B) return `<h3>Кривые стены</h3><p class="mute" style="margin:0 0 8px">Если мебель встаёт между стенами, снимите ширину в трёх местах и проверьте углы. Приложение скажет, какой размер ставить в заказ.</p><div class="bar" style="margin-top:0"><button data-a="bentOn">Проверить стены</button></div>`;
+  const n = bentNo(o), [t, off] = bentGo(o), f = o.survey.fine;
+  const fld = (k, w, i, name) => `<label>${name}<input id="f-bent-${k}${w}${i}" data-bent="${k}:${w}:${i}" inputmode="decimal" autocomplete="off" placeholder="мм" value="${E(B[k][w][i] || '')}"></label>`;
+  const cor = i => { const [w, s] = Core.bentCorner(o, n, i); return fld('c', w, s, (i ? 'Правый угол' : 'Левый угол') + (w !== n ? ', общий' : '')); };
+  return `<h3>Кривые стены</h3>${o.layout.corner ? `<div class="seg bsegm" role="group" aria-label="Стена">${[1, 2].map(k => `<button data-a="bentWall:${k}" aria-pressed="${n === k}">Стена ${k}</button>`).join('')}</div>` : ''}
+    <p class="mute" style="margin:0 0 6px">Ширина между стенами. Если обе наклонены в одну сторону, она это не покажет: проверьте уровнем.</p><div class="bent3">${fld('w', n, 2, 'У потолка')}${fld('w', n, 1, 'По центру')}${fld('w', n, 0, 'У пола')}</div>
+    <p class="mute" style="margin:12px 0 6px">Углы: отложите по 600 мм от угла в обе стороны и измерьте между метками. Прямой угол даёт 849. Нет боковой стены, оставьте пустым.</p><div class="bent3">${cor(0)}${cor(1)}</div>
+    <div id="bentb">${bentBody(o)}</div>
+    <div class="bar"><button class="pri" id="bentgo" data-a="bentTake" ${off ? 'disabled' : ''}>${t}</button><button class="ghost" data-a="bentOff">Убрать</button></div>
+    ${!f && Core.bentWalls(o).some(b => b.size != null && b.now === b.size) && /data-a="fit:/.test(fitRows(o)) ? fitCard(o) : ''}`;
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-bent]'), o = cur(); if (!el || !o || !(o.survey || {}).bent) return;
+  const [k, w, i] = el.dataset.bent.split(':'), x = parseFloat(String(el.value).replace(',', '.').replace(/\s/g, '')); o.survey.bent[k][w][i] = x > 0 ? x : ''; touch(o);
+  $('#bentb').innerHTML = bentBody(o); const [t, off] = bentGo(o), g = $('#bentgo'); g.textContent = t; g.disabled = off;
+});
 function vSurvey(o) {
   const ph = photosOf(o), L = o.layout, q = 'layout.';
   if (ph.some(p => !photoUrl.has(p.id))) setTimeout(() => photosLoad(o), 0);
@@ -3381,6 +3442,7 @@ function vSurvey(o) {
     ${fineCard(o)}
     <h3>${(o.survey || {}).fine ? 'Стена в заказе' : 'Стена'}</h3>
     <div class="grid">${stp(q + 'wallLength', L.corner ? 'Стена 1, мм' : 'Длина, мм', o, 10)}${stp(q + 'wallHeight', 'Потолок, мм', o, 10)}${L.corner ? stp(q + 'wall2Length', 'Стена 2, мм', o, 10) : ''}</div>
+    ${bentCard(o)}
     <h3>Точки на стене <span class="mute" style="font-weight:400;font-size:12px">центр: X от левого угла, Y от пола</span></h3>
     ${pts(o).map((p, i) => { const P = Core.pointOf(p), big = p.kind === 'boiler' || p.kind === 'pipe' || p.kind === 'other'; const b = `layout.points.${i}.`;
       return `<div class="crow ptrow"><span class="pdot" style="background:${P.color};color:${p.kind === 'boiler' ? '#333' : '#fff'}">${i + 1}</span>
@@ -3664,6 +3726,10 @@ function surveyBlocks(o, hits, no, room) {
   const f = (o.survey || {}).fine;
   if (f && f.done) out.push(`<h2>${room}Замер: черновой и чистовой</h2><table style="font-size:12px"><thead><tr><th>Размер, мм</th><th class="n">Черновой</th><th class="n">Чистовой</th><th class="n">Разница</th></tr></thead><tbody>${Core.fineRows(o).map(q => `<tr><td>${E(q.name)}</td><td class="n">${num(q.was)}</td><td class="n"><b>${num(q.now)}</b></td><td class="n">${mmDiff(q.diff)}</td></tr>`).join('')}</tbody></table>`);
   else if (o.products.length) out.push(`<p style="color:#b4412f"><b>${room}Чистовой замер не снят.</b> Размеры стен черновые.</p>`);
+  const bw = Core.bentWalls(o).filter(b => b.size != null);
+  if (bw.length) out.push(`<h2>${room}Кривые стены</h2><table style="font-size:12px"><thead><tr>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">У потолка</th><th class="n">По центру</th><th class="n">У пола</th><th class="n">Левый угол</th><th class="n">Правый угол</th><th class="n">Место под мебель</th></tr></thead><tbody>
+    ${bw.map(b => `<tr>${o.layout.corner ? `<td>${b.n}</td>` : ''}<td class="n">${num(b.w[2])}</td><td class="n">${num(b.w[1])}</td><td class="n">${num(b.w[0])}</td>${b.c.map(c => `<td class="n">${c ? num(c) : '—'}</td>`).join('')}<td class="n"><b>${num(b.size)}</b></td></tr>`).join('')}</tbody></table>
+    <p style="color:#555;font-size:12px;margin:4px 0">${bw.map(b => { const t = bentNotes(o, b).filter(q => q[0]).map(q => E(q[1])).join('. '); return t && (o.layout.corner ? `Стена ${b.n}: ` : '') + t + '.'; }).filter(Boolean).join('<br>')} Угол: диагональ между метками по 600 мм, прямой даёт 849.</p>`);
   if (P.length) out.push(`<h2>${room}Точки на стене (замер)</h2><table style="font-size:12px"><thead><tr><th>№</th><th>Что</th>${o.layout.corner ? '<th>Стена</th>' : ''}<th class="n">X центра от левого угла</th><th class="n">Y центра от пола</th><th class="n">Размер</th></tr></thead><tbody>
     ${P.map((p, i) => { const q = Core.pointOf(p); return `<tr><td>${i + 1}</td><td>${E(q.kindName)}</td>${o.layout.corner ? `<td>${+p.wall || 1}</td>` : ''}<td class="n">${p.x === '' ? '—' : num(q.x)}</td><td class="n">${p.y === '' ? '—' : num(q.y)}</td><td class="n">${num(q.w)}×${num(q.h)}</td></tr>`; }).join('')}</tbody></table>`);
   photosOf(o).forEach((ph, i) => { const w = ph.h > ph.w ? Math.round(560 * ph.w / ph.h) : 694; out.push(`<h2>${room}Фото замера ${i + 1}</h2>${photoBlock(o, ph, Math.min(694, w))}`); });
@@ -4033,7 +4099,7 @@ function clientBlocks(o, e) {
 }
 
 function prodBlocks(o, e) {
-  const rooms = Core.roomsOf(o).filter(r => r.products.length || (r.layout.points || []).length || photosOf(r).length).map(r => [r, Core.pointHits(r), Core.manyRooms(o) ? `${E(r.room.name)}. ` : '']), hits = rooms.flatMap(x => x[1]), no = Core.modNumbers(o);
+  const rooms = Core.roomsOf(o).filter(r => r.products.length || (r.layout.points || []).length || photosOf(r).length || Core.bentWalls(r).some(b => b.size != null)).map(r => [r, Core.pointHits(r), Core.manyRooms(o) ? `${E(r.room.name)}. ` : '']), hits = rooms.flatMap(x => x[1]), no = Core.modNumbers(o);
   const out = [`<h1>Заказ № ${E(o.number)} — производство</h1><p>${E(o.customer.name || '')} · ${E(o.customer.address || '')} · ${E(o.date)}</p>
     <p>${Core.manyRooms(o) ? `Комнаты: ${E(rooms.map(x => x[0].room.name).join(', '))}<br>` : ''}Модулей: ${Core.allProducts(o).length} · деталей: ${e.parts.reduce((a, p) => a + p.quantity, 0)} · листов: ${e.materials.reduce((a, m) => a + m.sheets, 0)}${hits.length ? ` · <b style="color:#b4412f">вырезов под выводы: ${hits.length}</b>` : ''}</p>${(A => A.length ? `<p>Техника: ${E(A.map(q => q.name.toLowerCase() + (q.quantity > 1 ? ' × ' + q.quantity : '')).join(', '))}. Ниши и вырезы сверить с паспортом.</p>` : '')(Core.applianceList(o))}`];
   rooms.forEach(([r, , t]) => { const img = r.products.length ? shot(r, 694, 400, true, { yaw: -0.5, pitch: 0.36, zoom: 1, fit: 10 }, 'image/jpeg') : '';

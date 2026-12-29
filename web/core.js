@@ -1429,8 +1429,38 @@ const Core = (() => {
     FINE_SIZES.forEach(([k]) => { if (k !== 'wall2Length' || L.corner) rough[k] = +L[k] || 0; });
     (L.points || []).forEach(p => ['x', 'y'].forEach(a => { if (+p[a] > 0) rough[`pt:${p.id}:${a}`] = +p[a]; }));
     order.survey ||= { photos: [] }; order.survey.photos ||= [];
-    order.survey.fine = { rough, price: roomPrice(roomView(order)), at: today(), v: {}, done: '' };
+    // Кривизну после ремонта меряют заново: прежние числа ждут в bentWas, пока чистовой замер не отменят.
+    const was = order.survey.bent; if (was) order.survey.bent = bentNew();
+    order.survey.fine = { rough, price: roomPrice(roomView(order)), at: today(), v: {}, done: '', ...(was ? { bentWas: was } : {}) };
     return order.survey.fine;
+  }
+  function fineCancel(order) { const f = order.survey.fine; if (f.bentWas) order.survey.bent = f.bentWas; else delete order.survey.bent; delete order.survey.fine; }
+  // ——— Кривые стены и углы ———
+  // survey.bent: w[стена] — ширина у пола, по центру, у потолка; c[стена] — диагональ левого и правого угла между метками по 600 мм.
+  const LEG = 600, SQUARE = 849, bentNew = () => ({ w: { 1: ['', '', ''], 2: ['', '', ''] }, c: { 1: ['', ''], 2: ['', ''] } });
+  /** Общий угол двух стен — один замер: он хранится у первой стены. Возвращает [стена, сторона]. */
+  function bentCorner(order, n, side) { const L = layoutOf(order), at1 = L.start === 'right' ? 1 : 0; return L.corner && +n === 2 && side === 1 - at1 ? [1, at1] : [+n || 1, side]; }
+  /** Что вышло по замеру стены n (1 или 2). Мебель прямоугольная и встаёт от самого узкого места, а в остром углу стена ещё и подходит к фасаду.
+   *  off — на сколько боковая стена у фасада ближе (плюс) или дальше (минус), чем у задней стены; size — размер в заказ, null, пока не хватает ширины или число похоже на опечатку. */
+  function bentWall(order, n = 1) {
+    const L = layoutOf(order), B = (order.survey || {}).bent || bentNew(), num = v => +v > 0 ? +v : 0;
+    const w = B.w[n].map(num), c = [0, 1].map(s => { const [k, i] = bentCorner(order, n, s); return num(B.c[k][i]); }), have = w.filter(Boolean);
+    const o = L.corner ? wallOrder(order, n) : order, depth = o.products.length ? Math.round(sceneRow(o, { noRoom: true, noPoints: true }).depth) : (+L.baseDepth || 560) + 20;
+    const min = have.length ? Math.min(...have) : 0, max = have.length ? Math.max(...have) : 0, spread = max - min;
+    const badC = c.map(x => !!x && (x < 700 || x > 1000)), badW = spread > 150;
+    const off = c.map((x, i) => { if (!x || badC[i]) return 0; const v = depth / Math.tan(Math.acos((2 * LEG * LEG - x * x) / (2 * LEG * LEG))); return Math.abs(v) < 1 ? 0 : v > 0 ? Math.ceil(v) : Math.round(v); });
+    const missing = 3 - have.length, ready = !missing && !badW && !badC.some(Boolean), size = ready ? Math.floor(min - Math.max(0, off[0]) - Math.max(0, off[1])) : null;
+    const now = +L[+n === 2 ? 'wall2Length' : 'wallLength'] || 0;
+    // Самая широкая щель у фасада, в сумме с двух сторон.
+    return { n: +n, w, c, min, max, spread, narrow: w.indexOf(min), off, badC, badW, depth, missing, size, gap: size == null ? null : Math.round(max - off[0] - off[1] - size), now };
+  }
+  const bentWalls = order => (order.survey || {}).bent ? (layoutOf(order).corner ? [1, 2] : [1]).map(n => bentWall(order, n)) : [];
+  /** Размер по кривой стене — в заказ. Пока идёт чистовой замер, он встаёт в его таблицу, а заказ не меняется. */
+  function bentApply(order, n) {
+    const b = bentWall(order, n), key = +n === 2 ? 'wall2Length' : 'wallLength', f = order.survey.fine; if (b.size == null) return '';
+    if (f && key in f.rough) f.v[key] = b.size;
+    if (f && !f.done) return 'fine';
+    order.layout[key] = b.size; order.layout[+n === 2 ? 'want2' : 'want1'] = b.size; return 'order';
   }
   /** Размеры парами: черновой, чистовой, разница. Удалённая точка из списка уходит. */
   function fineRows(order) {
@@ -1783,6 +1813,7 @@ const Core = (() => {
       o.products.forEach(pr => insideWarnings(pr, o).forEach(t => add('warn', t, { productId: pr.id })));
       openingClashes(o).forEach(q => { add(q.type === 'block' ? 'warn' : 'use', q.text, { productId: q.productIds[0] }); out[out.length - 1].productIds = q.productIds; });
       if (layoutOf(o).noTop) o.products.filter(wantsLid).forEach(pr => add('warn', `«${pr.name}»: сверху нет крышки, и в цену она не входит. Включите «Верхняя крышка» в окне модуля`, { productId: pr.id }));
+      bentWalls(o).filter(b => b.size != null && b.now > b.size).forEach(b => add('warn', `Стена${layoutOf(o).corner ? ' ' + b.n : ''} кривая: по замеру мебели можно дать ${b.size} мм, а в заказе ${b.now} мм`, { panel: 'survey' }));
       applWarnings(o).forEach(q => add(q.level, q.text, { productId: q.productId }));
       issues.filter(q => q.kind === 'hit').forEach(q => add('warn', q.text, { panel: 'survey' }));
       // Плиты совсем без кромки: по модулям, чтобы не забыть видимый торец. Полотна купе закрывает профиль.
@@ -2098,7 +2129,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
