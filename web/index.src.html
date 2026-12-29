@@ -149,6 +149,9 @@ details summary{cursor:pointer;color:var(--acc2);min-height:32px}
 .fl{display:block;font-size:13px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chips button{min-height:36px;padding:4px 12px;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.chips button:disabled{opacity:.45;cursor:default}
+.pan{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:14px;background:var(--zone2)}.pan>span:not(.sm){flex:1;min-width:0}.pan b{display:block;font-size:15px;line-height:1.25}.pan small{display:block;margin-top:2px;color:var(--mute);font-weight:400;font-size:12.5px;line-height:1.3}.pan .sm{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.pan .dot{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);background:var(--zone)}.pan[aria-pressed=true]{border-color:var(--acc);background:var(--zone2);color:var(--ink)}.pan[aria-pressed=true] .dot{border:6px solid var(--ok)}
+.pnote{font-size:12px;margin:4px 0 0}.pnote:empty{display:none}.pgap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:13px;color:var(--warn)}.pgap>b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#fff;text-align:center;line-height:20px}.pgap .crow{flex-basis:100%;margin:0}
 .info{background:var(--zone2);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px;font-variant-numeric:tabular-nums}
 .ml{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
 .ml .nm{flex:1;text-align:left;border:0;padding:6px 4px;border-radius:12px;display:block}.ml .nm small{display:block;color:var(--mute);font-weight:400}
@@ -1006,7 +1009,7 @@ const actions = {
     const o = cur(); const el = document.getElementById('f-' + path);
     const v = Math.max(0, Math.round(((+getP(o, path) || 0) + (+d)) * 10) / 10);
     setP(o, path, v); if (el) el.value = v; touch(o); updateSum(); liveScene(); renderInfo();
-    if (/\.params\.(drawers|doors|height|plinthHeight|drawerHeights\.\d+|innerDrawerH)$/.test(path)) renderPanel(); // от них зависят раскладка ящиков и виды дверей
+    if (/\.params\.(drawers|doors|height|plinthHeight|drawerHeights\.\d+|innerDrawerH|pantry\.\w+)$/.test(path)) renderPanel(); // от них зависят раскладка ящиков и виды дверей
     const m = path.match(/\.inner\.(\w+)\.(\d+)\./); if (m) selInner = { type: m[1], i: +m[2] };
   },
   start: k => { const o = cur(); o.layout.start = k; touch(o); render(); },
@@ -1050,6 +1053,8 @@ const actions = {
     touch(o); render();
   },
   innerDr: (i, k) => { const o = cur(), pp = o.products[i].params, a = Array.from({ length: +pp.drawers || 0 }, (_, j) => !!(pp.innerDrawers || [])[j]); a[k] = !a[k]; if (a.some(Boolean)) pp.innerDrawers = a; else delete pp.innerDrawers; touch(o); render(); },
+  // Кладовая: включается вся сразу, модуль в 3D открывается, чтобы её было видно.
+  pantry: i => { const o = cur(), p = o.products[i]; if (p.params.pantry) delete p.params.pantry; else { p.params.pantry = { light: true }; openMods.add(p.id); } touch(o); render(); },
   gap: v => { const o = cur(); o.layout.upperGap = +v; touch(o); render(); },
   udepth: v => { const o = cur(); o.layout.upperDepth = +v; touch(o); render(); },
   priceMode: k => { const o = cur(); o.price = { ...(o.price || {}), mode: k }; touch(o); render(); },
@@ -1663,7 +1668,7 @@ function renderSettings() {
 }
 
 // Короткие подписи фурнитуры для полей цен (полное название в списках).
-const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник', hanger: 'Навес' })[k] || Core.HW[k] || k;
+const HWS = k => ({ drawerSlides: 'Направл.', minifix: 'Минификс', slidingSet: 'Купе, компл.', rodHolder: 'Штангодерж.', shelfSupport: 'Полкодерж.', rod: 'Штанга, м', lift: 'Подъёмник', light: 'Подсветка', hanger: 'Навес' })[k] || Core.HW[k] || k;
 // ---------- правила присадки ----------
 const HOLE = { confirmat: ['Конфирмат, пласть', '#8a5a2b'], confEnd: ['Конфирмат, торец', '#b07a45'], minifix: ['Минификс, эксцентрик', '#2b6cb0'], mfBolt: ['Минификс, шток', '#5a8fd0'], mfEnd: ['Минификс, канал в торце', '#86aee0'],
   cup: ['Петля, чашка', '#2f8a4a'], plate: ['Петля, планка', '#5fae74'], pin: ['Полкодержатель', '#7b4bb5'], leg: ['Опора', '#55595e'] };
@@ -1816,6 +1821,7 @@ const SETS = [
     { n: 'Прямая 2,4 м', d: 'мойка, ящики, 3 верхних', L: { wallLength: 2400 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['w', 800], ['w', 800], ['w', 800]] },
     { n: 'С техникой, 3,6 м', d: 'духовка, посудомойка, холодильник', L: { wallLength: 3600 }, m: [['b', 400, { doors: 1 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { appl: 'dish' }], ['b', 600, { appl: 'oven', hob: true }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['p', 600, { appl: 'fridge', height: 2000, depth: 650 }], ['w', 400, { doors: 1 }], ['w', 800], ['w', 600], ['w', 600, { hoodIn: true }], ['w', 600]] },
     { n: 'Прямая 3 м с пеналом', d: 'пенал под технику в конце ряда', L: { wallLength: 3000 }, m: [['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600], ['b', 400, { doors: 1 }], ['p', 600, { height: 2100, depth: 560, doors: 2 }], ['w', 600], ['w', 800], ['w', 600], ['w', 400, { doors: 1 }]] },
+    { n: 'С кладовой, 3 м', d: 'пенал с ящиками внутри и полками на дверцах', L: { wallLength: 3000 }, m: [['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600, { hob: true }], ['b', 500, { doors: 1 }], ['w', 800], ['w', 600], ['w', 600, { hoodIn: true }], ['w', 500, { doors: 1 }], ['p', 500, { height: 2228, depth: 560, doors: 1, shelves: 3, plinthHeight: 100, name: 'Пенал-кладовая', pantry: { drawers: 3, light: true } }]] },
     { n: 'Угловая 2,8 × 1,8 м', d: 'угловая тумба с глухой частью', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['b', 550, { wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }], ['w', 650, { wall: 2 }]] },
     { n: 'Угловая с пеналом', d: 'пенал на второй стене', L: { corner: true, wallLength: 2800, wall2Length: 1800 }, m: [['b', 1000, { doors: 1, blind: 620 }], ['b', 800, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 400, { doors: 1 }], ['w', 650, { doors: 1, blind: 350 }], ['w', 800], ['w', 800], ['w', 550], ['b', 600, { drawers: 3, doors: 0, shelves: 0, wall: 2, gapBefore: 50 }], ['p', 550, { height: 2100, depth: 560, doors: 2, wall: 2 }], ['w', 800, { wall: 2, gapBefore: 50 }]] },
     { n: 'Мини-кухня 1,8 м', d: 'для студии или дачи', L: { wallLength: 1800 }, m: [['b', 600, { sink: 1, shelves: 0 }], ['b', 600, { drawers: 3, doors: 0, shelves: 0 }], ['b', 600], ['w', 600], ['w', 600], ['w', 600]] },
@@ -1938,6 +1944,7 @@ const PRESETS = [
   ['Шкаф, 2 двери', 'wardrobe', { width: 1000, height: 2200, depth: 580, shelves: 4, doors: 2, drawers: 0, plinthHeight: 70 }],
   ['Шкаф, 3 двери', 'wardrobe', { width: 1500, height: 2200, depth: 580, shelves: 4, doors: 3, drawers: 0, plinthHeight: 70 }],
   ['Пенал', 'wardrobe', { width: 600, height: 2100, depth: 560, shelves: 4, doors: 1, drawers: 0, plinthHeight: 100 }, 'tall'],
+  ['Пенал-кладовая', 'wardrobe', { width: 600, height: 2100, depth: 560, shelves: 3, doors: 2, drawers: 0, plinthHeight: 100, pantry: { drawers: 3, light: true } }, 'tall'],
   ['Мойка, 2 двери', 'baseCabinet', { width: 800, height: 720, depth: 560, shelves: 0, doors: 2, drawers: 0 }],
   ['Тумба, 1 дверь', 'baseCabinet', { width: 450, height: 720, depth: 560, shelves: 1, doors: 1, drawers: 0 }],
   ['Тумба, 3 ящика', 'baseCabinet', { width: 600, height: 720, depth: 560, shelves: 0, doors: 0, drawers: 3 }],
@@ -2108,12 +2115,13 @@ function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type =
   if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(thumbCv); }
   thumbCv.style.cssText = `position:fixed;left:-4000px;top:0;width:${w}px;height:${h}px`;
   try {
-    const sc = Core.scene(ord, room ? {} : { noRoom: true });
+    const shut = !!dimOpt && ord.products.length === 1 && !!(ord.products[0].params || {}).pantry, sc = Core.scene(ord, room ? {} : { noRoom: true, open: shut });
     const boxes = sc.items.concat(sc.decor).filter(b => room || (b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && !(b.role === 'shadow' && b.dy > 2))).filter(b => !v.bare || !(FACADE.has(b.role) || b.role === 'handle' || b.role === 'strip'));
     const was = showEdges; showEdges = false;
     if (dimOpt) {
       // Карточка каталога: схематичные размеры (высота, ширина, глубина) и масштаб, при котором модель с размерами целиком влезает в картинку.
-      const dims = catDims(withAppl(sc), dimOpt.labels, ord);
+      const dims = catDims(withAppl(shut ? Core.scene(ord, { noRoom: true }) : sc), dimOpt.labels, ord); // размеры по закрытому шкафу
+      if (shut) { const x = Math.min(...sc.items.map(b => b.x)) - Math.min(...dims.flatMap(d => [d.a[0], d.b[0]])) - 60; dims.filter(d => d.pre === 'В ').forEach(d => { d.a[0] += x; d.b[0] += x; }); } // высота левее открытой дверцы
       const f = draw3d(thumbCv, boxes, { ...v, zoom: 1 }, null, dims);
       if (f && f.tf) {
         const pts = dims.flatMap(d => [d.a, d.b]).map(P => f.tf(...P));
@@ -2338,6 +2346,10 @@ function modSVG(o) {
   const isSel = (type, i) => selInner && selInner.type === type && selInner.i === i;
   const sel = inn ? new Set([...ig.partitions.map(q => q.x + ',' + q.y), ...ig.shelves.map(q => q.x + ',' + q.y)]) : new Set();
   b.extras.filter(x => x.role === 'appl' && x.z + x.dz > b.D - 60).forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".35" stroke="#5a6068" stroke-width="${sw * 0.8}"/>`; });
+  if (b.pantry && !b.pantry.why) { // кладовая: передние стенки ящиков и полосы света
+    b.parts.filter(d => d.role === 'innerDrawer' && /перед/.test(d.name)).forEach(d => d.geo.filter((q, k) => k % 2).forEach(q => { g += `<rect x="${q.x - t}" y="${Y(q.y + q.dy)}" width="${q.dx + 2 * t}" height="${q.dy}" fill="#dcc9a8" stroke="#5a3d22" stroke-width="${sw}"/>`; }));
+    b.extras.filter(x => x.role === 'led').forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="#ffd968"/>`; });
+  }
   boards.forEach(q => { if (inn && (q.role === 'partition' || q.role === 'shelf') && sel.has(q.x + ',' + q.y)) return;
     g += `<rect x="${q.x}" y="${Y(q.y + q.dy)}" width="${q.dx}" height="${q.dy}" fill="#e9dcc8" stroke="#5a3d22" stroke-width="${sw}"/>`; });
   if (inn) {
@@ -2498,6 +2510,24 @@ function innerDrRow(o, p, i, built) {
   return `<div class="full"><span class="fl">Внутренний ящик за фасадом</span><div class="chips">${hs.map((h, k) => `<button aria-pressed="${on(k)}" data-a="innerDr:${i}:${k}" ${h < need && !on(k) ? 'disabled' : ''}>${nm(k)}</button>`).join('')}</div>
     ${low ? `<p class="mute" style="font-size:12px;margin:0">Нужен фасад от ${need} мм. ${low === n ? 'Уменьшите число ящиков или задайте фасаду свою высоту.' : ''}</p>` : ''}</div>${any ? stp(`products.${i}.params.innerDrawerH`, 'Его высота, мм', o, 10) : ''}`;
 }
+// Сколько кладовая прибавляет к цене заказа: весь заказ считается ещё раз без неё. gaps — чему в ней не хватает цены.
+let pantryMemo = {};
+function pantryCost(o, p, i) {
+  const key = JSON.stringify(o) + i; if (pantryMemo.key === key) return pantryMemo.v;
+  const x = JSON.parse(JSON.stringify({ ...o, offer: undefined, survey: undefined })), q = x.products[i].params, a = Core.estimate(x);
+  const own = Core.buildTemplate(p.params, o, p.id), used = own.hardware.filter(h => ['drawerSlides', 'hingeWide', 'light'].includes(h.kind)), mine = new Set(used.map(h => h.name));
+  delete q.pantry; const b = Core.estimate(x), v = { d: a.total - b.total, gaps: [...new Set(a.hardware.filter(h => mine.has(h.name) && !+h.unitPrice).map(h => h.kind))] };
+  pantryMemo = { key, v }; return v;
+}
+function pantryRow(o, p, i, built) {
+  if (p.params.kind !== 'wardrobe') return '';
+  const w = p.params.pantry, b = w && built.pantry, ok = b && !b.why, c = ok && pantryCost(o, p, i), q = `products.${i}.params.pantry.`;
+  if (ok) { w.drawers ??= b.drawers; w.racks ??= b.racks; w.light ??= true; }
+  const sum = !c ? '' : c.d ? (c.d > 0 ? '+' : '−') + rub(Math.abs(c.d)) : o.price && o.price.mode === 'meter' ? 'цена за метр та же' : '+0';
+  return `<div class="full"><button class="pan" data-a="pantry:${i}" aria-pressed="${!!w}"><i class="dot"></i><span><b>Кладовая за фасадами</b><small>ящики внутри, полки на дверцах, подсветка</small></span>${c ? `<span class="sm">${sum}</span>` : ''}</button>
+    ${b && b.why ? `<p class="warn pnote">Не поставлена: ${E(b.why)}.</p>` : ''}${c && c.gaps.length ? `<div class="pgap"><b>!</b><span>Доплата неполная, впишите цены:</span><div class="crow">${c.gaps.map(k => cw(120, inp(`hardwarePrices.${k}`, { drawerSlides: 'Направл., пара', light: 'Подсветка, компл.' }[k] || HWS(k) + ', шт', o, 'number'))).join('')}</div></div>` : ''}</div>
+    ${ok ? stp(q + 'drawers', 'Ящиков внутри', o, 1) + stp(q + 'racks', 'Полок на дверце', o, 1) + `<div class="full">${chk(q + 'light', `Подсветка${b.led ? `, ${num2(b.led)} м` : ' у боковин'}`, o)}<p class="mute pnote">${b.wide ? 'Петли здесь 155°: при обычных дверца с полками закроет ящики. ' : ''}${b.hidden ? `Полок и штанг на месте ящиков не делаем: ${b.hidden}. ` : ''}${+w.drawers > b.drawers ? `Ящиков помещается ${b.drawers}. ` : ''}${+w.racks > b.racks ? b.maxR ? `Полок на дверце помещается ${b.racks}. ` : 'Дверца узкая для полок. ' : ''}</p></div>` : ''}`;
+}
 // Окно техники: только то, что для неё имеет смысл. Приборы без корпуса деталей не дают.
 function applForm(o, p, i) {
   const q = `products.${i}.params.`, k = Core.applOf(p), pp = p.params, free = Core.isFree(p), N = Core.NICHE, built = Core.buildTemplate(pp, o, p.id);
@@ -2544,6 +2574,7 @@ function vProduct(o, p, i) {
       ${doorTypeRow(pp, i, built)}
       ${drawerRows(o, p, i, built)}
       ${innerDrRow(o, p, i, built)}
+      ${pantryRow(o, p, i, built)}
       ${hingeRow(o, p, i)}
       ${pp.kind === 'baseCabinet' ? `<div class="full">${chk(q + 'lid', 'Верхняя крышка (комод, обувница, ТВ-тумба)', o)}${chk(q + 'sink', 'Под мойку (мойка и смеситель в 3D)', o)}${chk(q + 'hob', 'Сверху варочная поверхность', o)}</div>${pp.hob ? stp(q + 'hobW', 'Варочная, ширина', o, 10) : ''}` : ''}
       ${pp.kind === 'wallCabinet' ? `<div class="full">${chk(q + 'hoodIn', 'Со встроенной вытяжкой', o)}</div>` : ''}
@@ -2792,7 +2823,7 @@ function productBoxes(o, p) {
   // Коробки деталей: у шаблона из geo, у изделия «деталями» — из положения (pos).
   return Core.productParts(p, o).flatMap(d => {
     const m = o.materials.find(m => m.id === d.materialID) || {};
-    return Core.partGeo(d, o).map((g, k) => ({ ...g, inner: (d.inners || [])[k], role: d.role, name: d.name, stack: d.stack, lift: d.lift, color: m.color || '#ccc' }));
+    return Core.partGeo(d, o).map((g, k) => ({ ...g, tier: (d.tiers || [])[k], inner: (d.inners || [])[k], role: d.role, name: d.name, stack: d.stack, lift: d.lift, color: m.color || '#ccc' }));
   });
 }
 // Знак подъёмного фасада, как на чертежах: линии от нижних углов сходятся у верхнего края, где петли.
@@ -2810,8 +2841,9 @@ function frontSVG(o, p, forPdf) {
   const Y = y => H - y;
   const manual = !built;
   // Изделие «деталями»: все детали спереди, дальние сначала; фасады — по названию.
-  const isFac = b => b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront' || (manual && /фасад|двер/i.test(b.name || ''));
-  const body = manual ? bx.filter(b => !isFac(b)).sort((a, c) => (a.z + a.dz) - (c.z + c.dz)) : bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth', 'partition'].includes(b.role));
+  const isFac = b => !Core.inPantry(b) && (b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront' || (manual && /фасад|двер/i.test(b.name || '')));
+  const pan = bx.filter(b => b.role === 'innerDrawer' && b.dx > b.dz && b.dy > 30 && b.z > 100); // передние стенки внутренних ящиков
+  const body = manual ? bx.filter(b => !isFac(b) && !Core.inPantry(b)).sort((a, c) => (a.z + a.dz) - (c.z + c.dz)) : bx.filter(b => ['side', 'top', 'bottom', 'rail', 'plinth', 'partition'].includes(b.role));
   const shelves = manual ? [] : bx.filter(b => b.role === 'shelf');
   const rods = built ? built.extras.filter(x => x.role === 'rod') : [];
   const fac = bx.filter(isFac);
@@ -2827,6 +2859,7 @@ function frontSVG(o, p, forPdf) {
     ${built ? built.extras.filter(x => x.role === 'appl' && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
     ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
     ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding || /панель/i.test(b.name || '') ? '' : handle(b)}${b.lift ? liftSign(b, sw * .8, ink, Y) : ''}${b.inner ? `<rect x="${b.x + 34}" y="${Y(b.y + b.inner.y + b.inner.h)}" width="${b.dx - 68}" height="${b.inner.h}" fill="none" stroke="${ink}" stroke-width="${sw * .8}" stroke-dasharray="${sw * 6} ${sw * 4}"/>` : ''}`).join('')}
+    ${pan.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="none" stroke="${ink}" stroke-width="${sw * .8}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
     <g stroke="${ink}" stroke-width="${sw}" fill="${ink}" font-size="${fs}" font-family="Inter,sans-serif">
       <line x1="0" x2="${W}" y1="${H + pad * .45}" y2="${H + pad * .45}"/><line x1="0" x2="0" y1="${H + pad * .3}" y2="${H + pad * .6}"/><line x1="${W}" x2="${W}" y1="${H + pad * .3}" y2="${H + pad * .6}"/>
       <text x="${W / 2}" y="${H + pad * .45 - fs * .35}" text-anchor="middle" stroke="none">${num(W)}</text>
@@ -2991,8 +3024,9 @@ function explodeOffsets(boxes) {
     ['x', 'y', 'z'].forEach(k => { off[k] = (b[k] + b['d' + k] / 2 - c[k]) * 0.3; });
     const sgn = Math.sign(b[ax[0]] + b[ax[1]] / 2 - c[ax[0]]) || 1;
     off[ax[0]] += sgn * S[ax[0]] * 0.25;
-    if (b.role === 'shelf' || b.role === 'drawerBox' || b.role === 'rod') off.z += S.z * 0.55;
+    if (b.role === 'shelf' || b.role === 'drawerBox' || b.role === 'innerDrawer' || b.role === 'rod') off.z += S.z * 0.55;
     if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront') off.z += S.z * 0.6;
+    if (b.role === 'doorRack') off.z += S.z * 0.75;
     m.set(b, off);
   }
   return m;
@@ -3802,14 +3836,19 @@ const kpLang = o => { const uk = Core.offerOf(o).lang === 'uk'; return { t: (ru,
 const kpHead = o => { const c = o.company || {}, t = [c.name, c.phone].filter(Boolean);
   return catalog.logo || t.length ? `<div class="kph">${catalog.logo ? `<img src="${E(catalog.logo)}" alt="">` : '<span></span>'}<div>${t.map((x, i) => i || t.length === 1 && !c.name ? E(x) : `<b>${E(x)}</b>`).join('<br>')}</div></div>` : ''; };
 // Состав без размеров: одинаковые названия складываются.
-function getList(n, ps, kitchen) { const set = new Map(); ps.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
+// Чем клиенту интересна кладовая: «внутренних ящиков 3, полки на дверцах, подсветка».
+function pantryText(o, p, t) {
+  const q = p.source === 'template' && Core.buildTemplate(p.params, o, p.id).pantry; if (!q || q.why) return '';
+  return [q.drawers && `${t('внутренних ящиков', 'внутрішніх шухляд')} ${q.drawers}`, q.racks && t('полки на дверцах', 'полиці на дверцятах'), q.light && t('подсветка', 'підсвітка')].filter(Boolean).join(', ');
+}
+function getList(n, ps, kitchen, more = () => '') { const set = new Map(); ps.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name) + more(p); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
     return [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name))); }
 /** Содержание КП «под ключ» без картинок: одно и то же для PDF и для страницы по ссылке. Размеров и цен по модулям нет. */
 function keyData(o, e) {
   const { t, n } = kpLang(o), c = o.company, of = Core.offerOf(o), matName = id => n((o.materials.find(m => m.id === id) || {}).name || '');
   const names = q => { const u = k => [...new Set(Core.allProducts(q).filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
   const pay = total => of.prepay ? Math.round(total * of.prepay / 100) : 0;
-  const getOf = (ps, kitchen) => getList(n, ps, kitchen), three = of.three ? threeOf(o) : [];
+  const getOf = (ps, kitchen) => getList(n, ps, kitchen, p => { const s = pantryText(o, p, t); return s && ` (${s})`; }), three = of.three ? threeOf(o) : [];
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set((three.length ? three.flatMap(v => Core.applianceList(v.order)) : Core.applianceList(o)).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], of.tiers.length || three.length ? [] : missingInPrice(e).map(n));
   const p = pay(e.total), one = !of.tiers.length && !three.length, term = +o.schedule.termDays || 0, [f, b] = names(o);
   return {
@@ -3973,7 +4012,7 @@ function clientBlocks(o, e) {
     const nIn = p => p.source === 'template' ? Core.buildTemplate(p.params, o, p.id).innerDrawers?.length || 0 : 0;
     o.products.filter(p => !Core.isFree(p)).forEach(p => {
       const pr = p.source === 'template' ? p.params : p.fromParams;
-      const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + (nIn(p) ? t(', внутренних: ', ', внутрішніх: ') + nIn(p) : '') + '.' : ''}`
+      const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + (nIn(p) ? t(', внутренних: ', ', внутрішніх: ') + nIn(p) : '') + '.' : ''}${pantryText(o, p, t) && ` ${t('Кладовая за фасадами', 'Комора за фасадами')}: ${pantryText(o, p, t)}.`}`
         : manualDesc(o, p, t, n);
       const front = svg(frontSVG(o, p, true) || '');
       out.push(`<h2>${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${front ? `<div style="width:340px">${front}</div>` : ''}`);
