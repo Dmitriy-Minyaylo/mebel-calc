@@ -175,7 +175,7 @@ main.ws-v{max-width:none;padding:8px max(8px,env(safe-area-inset-right)) calc(8p
 .pop{position:absolute;top:0;max-height:100%;z-index:4;background:var(--zone);border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 60px -18px rgba(60,40,20,.45);display:flex;flex-direction:column;overflow:hidden}
 .pop.l{left:76px;width:min(660px,calc(100% - 170px))}
 .pop.r{right:76px;width:min(410px,calc(100% - 170px))}
-@media(min-width:760px){.pop.l.k-client,.pop.l.k-materials,.pop.l.k-check,.pop.l.k-buy{width:min(440px,calc(100% - 170px))}.pop.l.k-est{width:min(530px,calc(100% - 170px))}}
+@media(min-width:760px){.pop.l.k-client,.pop.l.k-materials,.pop.l.k-check,.pop.l.k-buy,.pop.l.k-docs{width:min(440px,calc(100% - 170px))}.pop.l.k-est{width:min(530px,calc(100% - 170px))}}
 .pop .ph{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line)}.pop .ph b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-family:"Space Grotesk",Inter,sans-serif}
 .pop .ph .rb{width:42px;height:42px;border:0}
 .pop .pb{flex:1;min-height:0;overflow:auto;padding:4px 14px 18px;overscroll-behavior:contain}
@@ -329,6 +329,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .byr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-size:15px}
 .byr b{font-weight:600}.byr small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.byr .q{text-align:right;white-space:nowrap}.byr .more{color:var(--warn)}
 .byr .bx{width:22px;height:22px;border:1.5px solid #cdb9a0;border-radius:7px;background:var(--zone);display:grid;place-items:center}.byr.done .bx{background:var(--acc);border-color:var(--acc)}.byr.done .bx::after{content:"";width:5px;height:10px;border:solid #fffaf3;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.sec.got .si{background:#e3eedd;color:var(--ok)}.sec.got.on .si{background:var(--ok);color:#fff}.secb .byr:last-child{border-bottom:0}.secb .bynote{margin:10px 0 0}.k-docs .secb{padding-top:4px}.k-docs .secb .bar{margin:8px 0 0}.k-docs .secb .bar+p{margin:10px 0 0}.k-docs .secb button:not(.ghost,.o){font-size:14px}.k-docs .secb .o{padding:10px 14px}@media(min-width:760px){.k-docs .path{grid-template-columns:repeat(2,minmax(0,1fr))}}.k-docs .path{margin-bottom:10px}.k-docs .crow.terms{display:grid;grid-template-columns:1fr 1fr}.bybar{flex-wrap:nowrap}.pb .bybar button{flex:1 1 auto;justify-content:center;min-width:0;padding-inline:10px;font-size:14px;white-space:nowrap}
 .byr.done span b{color:var(--mute);text-decoration:line-through;font-weight:500}
 /* Версия приложения */
 .ver{min-height:32px;padding:4px 12px;font-size:13px;color:var(--mute);background:var(--zone);white-space:nowrap;flex:none}.ver.try{color:var(--acc);border-color:var(--acc)}
@@ -432,7 +433,6 @@ input,select{text-overflow:ellipsis}
 .chev{flex:none;width:9px;height:9px;margin-right:3px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}[aria-expanded=true]>.chev{transform:translateY(2px) rotate(225deg)}
 .secb{padding:2px 12px 12px}.secb p{margin:0 0 10px;font-size:13px;line-height:1.4}.secb>label{margin-top:10px}.secb>label>select{min-height:40px;font-size:14px}
 .stackb{display:grid;gap:6px}.stackb button{width:100%;min-height:40px;font-size:14px}.stackb button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
-.curr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-size:14px;font-weight:600}.curr .seg button{min-height:36px;padding:4px 12px;font-size:14px}
 .prh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);padding-bottom:4px}
 .secb .prow{padding:3px 0}.secb .prow .pt{flex-direction:row;align-items:center;gap:8px;padding:4px 6px 4px 0}.secb .prow .pt[aria-expanded=true]{padding-left:6px}.secb .prow .pt>span{min-width:0}.secb .prow .pt b{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.secb .prow .pt small{display:block;font-size:12px;font-weight:400;line-height:1.3}
 .secb .prow>input{flex:0 0 76px;width:76px;min-height:36px;padding:5px 8px;font-size:14px}.sw{flex:none;width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(60,40,20,.25)}
@@ -472,8 +472,8 @@ input,select{text-overflow:ellipsis}
 {
 const $ = s => document.querySelector(s);
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CUR = { UAH: ['₴', 'Гривна'], USD: ['$', 'Доллар'] };
-const sym = (o = cur()) => CUR[(o && o.currency) || 'UAH'][0];
+// Расчёт только в гривнах. Знак $ остаётся у старого заказа в долларах, пока мастер не переведёт его в гривны (usdCard).
+const sym = (o = cur()) => o && o.currency === 'USD' ? '$' : '₴';
 const rub = (v, o = cur()) => (o && o.currency === 'USD') ? '$' + Math.round(v).toLocaleString('ru-RU') : Math.round(v).toLocaleString('ru-RU') + ' ₴';
 const num = v => (Math.round(v * 10) / 10).toLocaleString('ru-RU');
 // Цена за единицу и количество в смете: копейки и сотые не теряются (конфирмат 1,5 ₴, штанга 1,72 м).
@@ -612,7 +612,7 @@ function drillProfiles() { if (!catalog) return Core.DRILL_PROFILES(); if (!Arra
 function seedCatalog() { if (!catalog || catalog.seeded) return; Bazis.seedPrices(catalog, Core.uid); catalog.seeded = 1; if (catalog.discountPercent == null) catalog.discountPercent = 0; saveCatalog(); }
 // Пустые цены заказа сами подтягиваются из справочника по названию (материалы, кромка, услуги) и по типу фурнитуры.
 function autoPrices(o) {
-  if (!catalog) return 0; let n = 0;
+  if (!catalog || o.currency === 'USD') return 0; let n = 0;
   const lc = x => String(x || '').trim().toLowerCase();
   for (const m of o.materials || []) if (!+m.pricePerSheet) { const c = catalog.materials.find(x => lc(x.name) === lc(m.name)); if (c && +c.pricePerSheet) { m.pricePerSheet = c.pricePerSheet; n++; } }
   for (const b of o.edgeBands || []) if (!+b.pricePerMeter) { const c = catalog.edgeBands.find(x => lc(x.name) === lc(b.name)); if (c && +c.pricePerMeter) { b.pricePerMeter = c.pricePerMeter; n++; } }
@@ -1107,7 +1107,10 @@ const actions = {
   delHwl: i => { catalog.hardwareList.splice(i, 1); priceOpen = null; saveCatalog(); render(); },
   addSvc: () => { const t = target(); (t.services ||= []).push({ id: Core.uid(), name: 'Услуга', unit: 'order', price: 0 }); priceOpen = 'svc-' + (t.services.length - 1); touchT(t); render(); },
   delSvc: i => { const t = target(); t.services.splice(i, 1); priceOpen = null; touchT(t); render(); },
-  currency: k => { const o = cur(); o.currency = k; touch(o); render(); },
+  toUAH: same => {
+    const o = cur(), el = $('#usdr'), k = same ? 1 : parseFloat(String(el.value).replace(',', '.')); if (!(k > 0)) { el.focus(); return toast('Впишите курс, гривен за доллар'); }
+    Core.toUAH(o, k); autoPrices(o); touch(o); render(); toast(same ? 'Заказ в гривнах, числа прежние' : 'Цены пересчитаны в гривны. Вернуть: ↶');
+  },
   tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
   dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
@@ -1187,7 +1190,7 @@ const actions = {
   // КП с тремя вариантами: в заказ встаёт средний вариант, если быстрый заказ ещё не выбран.
   quickKP: () => {
     const o = cur(), list = quickList(o).list; if (list.length !== 3) return;
-    const open = () => { Core.offerOf(o); o.offer.three = true; o.company.offer = 'key'; panel = null; tab = 'docs'; lastSide = 'l'; touch(o); render(); };
+    const open = () => { Core.offerOf(o); o.offer.three = true; o.company.offer = 'key'; panel = null; tab = 'docs'; secOpen.add('d-tiers'); lastSide = 'l'; touch(o); render(); };
     const q = (o.offer || {}).quick, same = q && o.products.length && q.k === quickK && q.wall === wantWall(o, 1) && q.ceil === +o.layout.wallHeight;
     if (same) return open();
     const go = () => { quickPut(o, list[1], 1); leaveRoom(); curView = 'iso'; [view.yaw, view.pitch] = VIEWS.iso; view.zoom = 1; open(); };
@@ -1284,7 +1287,7 @@ const actions = {
     const el = g.partId && document.querySelector('#rpop .pform'); if (el) el.scrollIntoView({ block: 'center' });
   },
   checkOk: i => { const o = cur(), q = checkList(o, est)[+i]; if (!q) return; const s = new Set(o.checkOk || []); q.ok ? s.delete(q.text) : s.add(q.text); const all = new Set(checkList(o, est).map(x => x.text)); o.checkOk = [...s].filter(t => all.has(t)); touch(o); render(); },
-  buy: i => { const o = cur(), B = Core.purchaseList(o), x = B.items[+i]; if (!x) return; const keys = new Set(B.items.map(q => q.key)), m = Object.fromEntries(Object.entries(o.bought || {}).filter(([k]) => keys.has(k))); if (x.done) delete m[x.key]; else m[x.key] = x.qty; o.bought = m; touch(o); updateSum(); },
+  buy: i => { const o = cur(), B = Core.purchaseList(o), x = B.items[+i]; if (!x) return; const keys = new Set(B.items.map(q => q.key)), m = Object.fromEntries(Object.entries(o.bought || {}).filter(([k]) => keys.has(k))); if (x.done) delete m[x.key]; else m[x.key] = x.qty; o.bought = m; touch(o); updateSum(); const b = document.getElementById('by-' + i); if (b) b.focus({ preventScroll: true }); },
   buyCopy: () => { const o = cur(); if (!Core.purchaseList(o).open) return toast('Всё уже куплено'); copy(buyText(o)); },
   buyShare: async () => { const o = cur(); if (!Core.purchaseList(o).open) return toast('Всё уже куплено'); try { await navigator.share({ text: buyText(o) }); } catch (e) { if (!e || e.name !== 'AbortError') copy(buyText(o)); } },
   buyPdf: () => makePdf('buy'),
@@ -1344,7 +1347,7 @@ function offerCheck(okText, go) {
   const g = [...new Set([e, ...tiers.map(t => Core.estimate(Core.tierOrder(o, t)))].flatMap(missingInPrice).concat(Core.offerGaps(o, e).map(t => t.toLowerCase())))];
   if (!e.parts.length) return toast('Добавьте изделия');
   const th = of.three ? threeOf(o) : [], bad = th.filter(v => v.gaps.length);
-  if (bad.length) return ask(`Нет цен: ${[...new Set(bad.flatMap(v => v.gaps))].join(', ')}. В КП у ${bad.length === th.length ? 'всех вариантов' : 'вариантов ' + bad.map(v => `«${v.name}»`).join(', ')} вместо цены будет «цена уточняется».`, 'Заполнить цены', () => { tab = 'docs'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, [okText, go]);
+  if (bad.length) return ask(`Нет цен: ${[...new Set(bad.flatMap(v => v.gaps))].join(', ')}. В КП у ${bad.length === th.length ? 'всех вариантов' : 'вариантов ' + bad.map(v => `«${v.name}»`).join(', ')} вместо цены будет «цена уточняется».`, 'Заполнить цены', () => { tab = 'docs'; secOpen.add('d-tiers'); render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, [okText, go]);
   if (!g.length) return go();
   ask(`Цена в КП будет занижена. Не посчитано: ${g.join(', ')}.`, 'Заполнить цены', () => { tab = 'est'; render(); const c = $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); }, [okText, go]);
 }
@@ -1457,15 +1460,20 @@ const buyQty = (v, u) => u === 'л.' ? `${num2(v)} ${plural(v, 'лист', 'ли
 function vBuy(o) {
   if (!filled(o)) return '<p class="mute">Добавьте модули, и список соберётся сам.</p>';
   const B = Core.purchaseList(o, est), n = B.items.length, share = !!navigator.share;
-  const row = x => { const part = x.have > 0 && !x.done; return `<button class="byr${x.done ? ' done' : ''}" role="checkbox" aria-checked="${x.done}" data-a="buy:${B.items.indexOf(x)}"><i class="bx" aria-hidden="true"></i><span><b>${E(x.name)}</b>${x.note ? `<small>${E(x.note)}</small>` : ''}${part ? `<small class="more">куплено ${buyQty(x.have, x.unit)}, докупить ${buyQty(x.left, x.unit)}</small>` : ''}</span><span class="q"><b>${buyQty(x.qty, x.unit)}</b><small>${x.price ? rub(x.cost) : '<span class="nopr">! нет цены</span>'}</small></span></button>`; };
+  const row = x => { const part = x.have > 0 && !x.done; return `<button id="by-${B.items.indexOf(x)}" class="byr${x.done ? ' done' : ''}" role="checkbox" aria-checked="${x.done}" data-a="buy:${B.items.indexOf(x)}"><i class="bx" aria-hidden="true"></i><span><b>${E(x.name)}</b>${x.note ? `<small>${E(x.note)}</small>` : ''}${part ? `<small class="more">куплено ${buyQty(x.have, x.unit)}, докупить ${buyQty(x.left, x.unit)}</small>` : ''}</span><span class="q"><b>${buyQty(x.qty, x.unit)}</b><small>${x.price ? rub(x.cost) : '<span class="nopr">! нет цены</span>'}</small></span></button>`; };
+  // Разделы как в «Ценах»: что внутри, сколько осталось и на какую сумму видно, не раскрывая.
+  const ICB = { mat: 'materials', edge: 'edge', hw: 'gear', kit: 'wall' }, NOTE = { mat: 'Листы посчитаны по раскрою.', edge: `С запасом ${num((+o.cutting.edgeAllowance || 0) * 100)} %, метры округлены вверх.` };
+  const card = g => {
+    const n = g.items.length, left = g.items.filter(x => !x.done).length, sum = g.items.reduce((a, x) => a + x.cost, 0);
+    const sub = `${!left ? 'всё куплено' : left < n ? `осталось ${left} из ${n}` : cntOf(n, 'позиция', 'позиции', 'позиций')}${sum ? ' · ' + rub(sum) : ''}`;
+    return secCard('b-' + g.key, left ? ICB[g.key] : 'ok', g.title, sub, g.items.filter(x => !x.price).length, () => g.items.map(row).join('') + (NOTE[g.key] ? `<p class="mute bynote">${NOTE[g.key]}</p>` : ''), left ? '' : ' got');
+  };
   return `<div class="bysum"><div><b>${B.open ? `Осталось купить: ${B.open} из ${n}` : 'Всё куплено'}</b><span class="mute">${B.open < n && B.open ? `ещё на ${rub(B.rest)}, всего ${rub(B.total)}` : `всего ${rub(B.total)}`}${est.discountPercent ? `, со скидкой ${num(est.discountPercent)} %` : ''}</span></div></div>
     ${B.gaps ? `<button class="chkln" data-a="tab:est">${ic('warnI')}<span>Без цены: ${B.gaps}, сумма неполная</span><i>Вписать →</i></button>` : ''}
     ${B.missing.length ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>Не вошли в листы: ${E([...new Set(B.missing)].join(', '))}</span><i>Проверка →</i></button>` : ''}
-    <div class="bar">${share ? `<button class="pri" data-a="buyShare">${ic('send')} Отправить</button>` : ''}<button class="${share ? '' : 'pri'}" data-a="buyCopy">${ic('copy')} Скопировать</button><button data-a="buyPdf">${ic('save')} PDF</button></div>
-    <p class="mute" style="margin:0">Нажмите на строку, когда купили. В сообщение попадёт только то, что осталось, без цен.</p>
-    ${B.groups.map(g => `<h3>${g.title}</h3>${g.items.map(row).join('')}`).join('')}
-    ${B.client.length ? `<h3>Покупает клиент</h3><p class="mute" style="margin:0">${E(B.client.join(', '))}</p>` : ''}
-    <p class="mute">Листы посчитаны по раскрою. Кромка с запасом ${num((+o.cutting.edgeAllowance || 0) * 100)} %, метры округлены вверх.</p>`;
+    <div class="bar bybar">${share ? `<button class="pri" data-a="buyShare">${ic('send')} Отправить</button>` : ''}<button class="${share ? '' : 'pri'}" data-a="buyCopy">${ic('copy')} Скопировать</button><button data-a="buyPdf">${ic('save')} PDF</button></div>
+    <div class="secs">${B.groups.map(card).join('')}${B.client.length ? secCard('b-client', 'client', 'Покупает клиент', B.client.join(', '), 0, () => `<p class="mute" style="margin:0">${E(B.client.join(', '))}</p>`) : ''}</div>
+    <p class="mute">Откройте раздел и нажмите на строку, когда купили. В сообщение попадёт только то, что осталось, без цен.</p>`;
 }
 function buyText(o) {
   const B = Core.purchaseList(o);
@@ -1753,15 +1761,18 @@ function ensureCompany(o) { o.company ||= { name: '', phone: '', note: 14 }; ret
 // Большая форма цен разложена по разделам: плитка с иконкой и итогом, по нажатию раскрывается.
 const secOpen = new Set(); let priceOpen = null;
 const cntOf = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
-function secCard(k, icon, title, sub, gaps, body) {
+function secCard(k, icon, title, sub, gaps, body, cls = '') {
   const on = secOpen.has(k);
-  return `<section class="sec${on ? ' on' : ''}"><button class="sech" id="sec-${k}" data-a="sec:${k}" aria-expanded="${on}"><span class="si">${ic(icon)}</span><span class="st2"><b>${title}</b><small>${E(sub)}</small></span>${gaps ? `<em title="Без цены: ${gaps}">! ${gaps}</em>` : ''}<i class="chev"></i></button>${on ? `<div class="secb">${body()}</div>` : ''}</section>`;
+  return `<section class="sec${on ? ' on' : ''}${cls}"><button class="sech" id="sec-${k}" data-a="sec:${k}" aria-expanded="${on}"><span class="si">${ic(icon)}</span><span class="st2"><b>${title}</b><small>${E(sub)}</small></span>${gaps ? `<em title="Без цены: ${gaps}">! ${gaps}</em>` : ''}<i class="chev"></i></button>${on ? `<div class="secb">${body()}</div>` : ''}</section>`;
 }
+// Старый заказ в долларах: числа без спроса не меняем, мастер сам выбирает, пересчитать их по курсу или оставить.
+const usdCard = o => o.currency !== 'USD' ? '' : `<div class="card gapcard"><b>Этот заказ в долларах</b><p class="mute" style="margin:4px 0 8px">Теперь расчёт только в гривнах. Пересчитайте цены по курсу или оставьте числа, если они уже в гривнах.</p>
+    <div class="crow"><label style="flex:0 0 110px">Гривен за $<input id="usdr" type="text" inputmode="decimal" class="pr" placeholder="!"></label></div><div class="bar"><button class="pri" data-a="toUAH">Пересчитать</button><button data-a="toUAH:1">Уже в гривнах</button></div></div>`;
 function vMaterials(o) {
   const free = (list, have) => list.filter(c => !have.some(x => x.name === c.name));
   const fm = free(catalog.materials, o.materials), fe = free(catalog.edgeBands, o.edgeBands), pf = drillProfiles();
-  return `<div class="curr"><span>Валюта заказа</span><div class="seg">${Object.entries(CUR).map(([k, [sy, t]]) => `<button aria-pressed="${(o.currency || 'UAH') === k}" data-a="currency:${k}">${t}, ${sy}</button>`).join('')}</div></div>
-  <div class="secs">${secCard('cat', 'book', 'Справочник', 'взять цены или сохранить', 0, () => `<p class="mute">Новый заказ берёт цены из справочника. Курс валют не пересчитывается.</p>
+  return `${usdCard(o)}
+  <div class="secs">${secCard('cat', 'book', 'Справочник', 'взять цены или сохранить', 0, () => `<p class="mute">Новый заказ берёт цены из справочника.</p>
     <div class="stackb"><button class="pri" data-a="fromCat">Взять цены из справочника</button><button data-a="toCat">Сохранить цены в справочник</button><button data-a="catalog">Открыть справочник</button></div>
     ${fm.length ? `<label>Добавить материал из справочника<select data-catadd="mat"><option value="">Выберите…</option>${fm.map(m => `<option value="${E(m.id)}">${E(m.name)}</option>`).join('')}</select></label>` : ''}${fe.length ? `<label>Добавить кромку из справочника<select data-catadd="edge"><option value="">Выберите…</option>${fe.map(m => `<option value="${E(m.id)}">${E(m.name)}</option>`).join('')}</select></label>` : ''}`)}
   ${priceEditor(o)}
@@ -3742,10 +3753,10 @@ const viyarName = (o, f) => `Viyar_${fname()}_${f.material.name.replace(/[^\p{L}
 function vViyar(o) {
   const fs = viyarFiles(o);
   if (!fs.length) return '';
-  return `<h2>Порезка на Viyar</h2><p class="mute">Файл на каждый материал для vp.viyar.ua: «Обробка ДСП» → выбрать плиту → «Деталі» → «Імпорт з текстового файлу». Размеры пильные: кромку 1 мм и толще вычли, тонкую Viyar учитывает сам.</p>
+  return secCard('d-viyar', 'cut', 'Порезка на Viyar', cntOf(fs.length, 'файл', 'файла', 'файлов') + ', по одному на материал', 0, () => `<p class="mute">Файл на каждый материал для vp.viyar.ua: «Обробка ДСП» → выбрать плиту → «Деталі» → «Імпорт з текстового файлу». Размеры пильные: кромку 1 мм и толще вычли, тонкую Viyar учитывает сам.</p>
     <div class="list">${fs.map((f, i) => `<button class="o" data-a="viyar:${i}"><span><b>${E(f.material.name)}</b><span class="mute">${f.pieces} дет., строк ${f.rows}${f.bands.length ? ' · кромка: ' + f.bands.map(b => `${b.index} = ${E(b.name)}`).join(', ') : ''}</span></span>${ic('save')}</button>`).join('')}</div>
     ${fs.length > 1 ? `<div class="bar"><button class="pri" data-a="viyarAll">Все материалы одним архивом (ZIP)</button></div>` : ''}
-    <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`;
+    <p class="mute" style="font-size:12px">В окне импорта Viyar укажите кромку для индексов 1 и 2 из списка выше. Файл в кодировке Windows-1251, как сохраняет Excel.</p>`);
 }
 
 // ---------- документы ----------
@@ -3765,16 +3776,18 @@ function offerForm(o) {
   const e = est, of = Core.offerOf(o), key = of.mode === 'key', gaps = Core.offerGaps(o, e);
   const f = `<div class="chips"><button aria-pressed="${key}" data-a="offerMode:key">Под ключ</button><button aria-pressed="${!key}" data-a="offerMode:full">Подробное</button></div>
   <div class="chips" role="group" aria-label="Язык КП"><button aria-pressed="${of.lang === 'ru'}" data-a="offerLang:ru">На русском</button><button aria-pressed="${of.lang === 'uk'}" data-a="offerLang:uk">Українською</button></div>`;
-  if (!key) return `${f}<p class="mute">Чертежи с размерами, материалы и цена каждого модуля. По такому КП клиент может заказать мебель у других.</p>`;
-  return `${f}<p class="mute">3D, ${of.three ? 'три варианта с ценой' : 'одна цена'} и всё, что в ${of.three ? 'них' : 'неё'} входит. Размеров, чертежей и цен по модулям нет: проект клиент получает вместе с заказом.</p>
-  <h3>Что входит в цену</h3><div class="grid incs">${Core.OFFER_INC.map(x => chk('company.inc.' + x.k, x.t, o)).join('')}</div>
-  ${gaps.length ? `<div class="gapln">${ic('warnI')}<span>Обещано, но в смете нет цены: ${E(gaps.join(', ').toLowerCase())}. <button class="ghost" data-a="tab:est">Открыть смету</button></span></div>` : ''}
-  <h3>Условия</h3><div class="crow terms">${cw(104, inp('company.prepay', 'Предоплата, %', o, 'number'))}${cw(104, inp('company.warranty', 'Гарантия, мес.', o, 'number'))}${cw(104, inp('schedule.termDays', 'Срок, раб. дн.', o, 'number'))}${cw(104, inp('company.note', 'КП, дней', o, 'number'))}</div>
-  <p class="mute">Пустая предоплата или гарантия в КП не попадает. Условия перейдут в следующие заказы.</p>
-  ${Core.manyRooms(o) ? `<h3>Комнаты</h3>${chk('offer.roomPrices', 'Показать цену каждой комнаты', o)}${of.tiers.length ? '<p class="mute">С тремя комплектациями цены комнат не печатаются.</p>' : ''}` : ''}
-  ${o.offer.quick && !Core.manyRooms(o) ? `<h3>Три варианта</h3>${chk('offer.three', 'Показать клиенту все три варианта быстрого заказа', o)}${of.three ? threeCards(o) : ''}` : ''}
-  ${of.three ? '' : `<h3>Комплектации</h3>${chk('offer.tiersOn', 'Три цены на выбор в одном КП', o)}`}
-  ${of.tiers.length ? tierCards(o, of) : ''}`;
+  const pdf = '<div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>', lang = of.lang === 'uk' ? 'українською' : 'на русском', inc = Core.OFFER_INC.filter(x => getP(o, 'company.inc.' + x.k)).length;
+  if (!key) return secCard('d-kp', 'docs', 'КП для клиента', `подробное, ${lang}`, 0, () => `${f}<p class="mute">Чертежи с размерами, материалы и цена каждого модуля. По такому КП клиент может заказать мебель у других.</p>${pdf}`);
+  const terms = [+o.company.prepay ? `предоплата ${num(+o.company.prepay)} %` : '', +o.company.warranty ? `гарантия ${num(+o.company.warranty)} мес.` : '', +o.schedule.termDays ? `срок ${num(+o.schedule.termDays)} дн.` : ''].filter(Boolean).join(', ');
+  return secCard('d-kp', 'docs', 'КП для клиента', `под ключ, ${lang}`, 0, () => `${f}<p class="mute">3D, ${of.three ? 'три варианта с ценой' : 'одна цена'} и всё, что в ${of.three ? 'них' : 'неё'} входит. Размеров, чертежей и цен по модулям нет: проект клиент получает вместе с заказом.</p>
+    ${Core.manyRooms(o) ? `${chk('offer.roomPrices', 'Показать цену каждой комнаты', o)}${of.tiers.length ? '<p class="mute">С тремя комплектациями цены комнат не печатаются.</p>' : ''}` : ''}${pdf}`)
+  + secCard('d-inc', 'check', 'Что входит в цену', inc ? cntOf(inc, 'пункт', 'пункта', 'пунктов') : 'ничего не отмечено', gaps.length, () => `<div class="grid incs">${Core.OFFER_INC.map(x => chk('company.inc.' + x.k, x.t, o)).join('')}</div>
+    ${gaps.length ? `<div class="gapln">${ic('warnI')}<span>Обещано, но в смете нет цены: ${E(gaps.join(', ').toLowerCase())}. <button class="ghost" data-a="tab:est">Открыть смету</button></span></div>` : ''}`)
+  + secCard('d-terms', 'cal', 'Условия', terms || 'не заданы', 0, () => `<div class="crow terms">${cw(104, inp('company.prepay', 'Предоплата, %', o, 'number'))}${cw(104, inp('company.warranty', 'Гарантия, мес.', o, 'number'))}${cw(104, inp('schedule.termDays', 'Срок, раб. дн.', o, 'number'))}${cw(104, inp('company.note', 'КП, дней', o, 'number'))}</div>
+    <p class="mute" style="margin:8px 0 0">Пустая предоплата или гарантия в КП не попадает. Условия перейдут в следующие заказы.</p>`)
+  + secCard('d-tiers', 'products', 'Варианты и комплектации', of.three ? 'три варианта быстрого заказа' : of.tiers.length ? 'три цены на выбор' : 'одна цена', 0, () => `${o.offer.quick && !Core.manyRooms(o) ? `${chk('offer.three', 'Показать клиенту все три варианта быстрого заказа', o)}${of.three ? threeCards(o) : ''}` : ''}
+    ${of.three ? '' : chk('offer.tiersOn', 'Три цены на выбор в одном КП', o)}${of.tiers.length ? tierCards(o, of) : ''}`)
+  + (SHARE_ON ? secCard('d-link', 'send', 'Ссылка клиенту', !o.share ? 'КП на телефоне с 3D и кнопкой «Заказать»' : o.share.reply ? 'клиент заказал' : 'открыта, ждём ответ', 0, () => shareCard(o), o.share && o.share.reply ? ' got' : '') : '');
 }
 // Каждая комплектация — тот же проект с другими материалами. Материал из справочника попадает в заказ, когда его выбрали.
 function tierCards(o, of) {
@@ -3791,18 +3804,16 @@ function tierCards(o, of) {
   <p class="mute">Добавка идёт в себестоимость, на неё ставится ваша наценка. «Клиент выбрал» меняет материалы и цену заказа.</p>`;
 }
 function vDocs(o) {
-  return `${pathStrip(o)}<h2>Для клиента</h2>${offerForm(o)}
-  <div class="bar"><button class="pri" data-a="pdfClient">PDF для клиента</button></div>${SHARE_ON && Core.offerOf(o).mode === 'key' ? shareCard(o) : ''}
-  <h2>Для производства</h2><p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
+  return `${pathStrip(o)}<div class="secs">${offerForm(o)}${secCard('d-prod', 'ruler', 'Для производства', 'PDF для цеха и CSV для Базиса', 0, () => `<p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
-  <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>
+  <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>`)}
   ${vViyar(o)}
-  <h2>Этикетки на детали</h2><p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
-  <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>
-  <h2>Базис</h2><p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
-  <div class="bar"><button class="pri" data-a="bazis:compare">Сверить с файлом Базиса</button>${o.bazis ? '<button class="del" data-a="bazisDrop">Убрать сверку</button>' : ''}</div>
-  <h2>Передать заказ</h2><p class="mute">Файл заказа можно отправить конструктору и открыть на его устройстве.</p>
-  <div class="bar"><button data-a="json">Сохранить файл заказа</button><button data-a="importJson">Открыть файл заказа</button></div>`;
+  ${secCard('d-lab', 'qr', 'Этикетки на детали', 'с QR, по одной на деталь', 0, () => `<p class="mute">По одной на каждую деталь: номер, размер, материал, лист раскроя, кромка и QR. Наведите камеру на QR, и деталь откроется в 3D.</p>
+  <div class="bar"><button class="pri" data-a="pdfLabels">Этикетки с QR (PDF)</button></div>`)}
+  ${secCard('d-bz', 'upload', 'Сверка с Базисом', o.bazis ? 'файл загружен, сверка в «Смете»' : 'сравнить с файлом XML', 0, () => `<p class="mute">Загрузите спецификацию того же изделия из Базиса (XML), чтобы сравнить площади, кромку, фурнитуру и стоимость с расчётом приложения. Сверка появится во вкладке «Смета».</p>
+  <div class="bar"><button class="pri" data-a="bazis:compare">Сверить с файлом Базиса</button>${o.bazis ? '<button class="del" data-a="bazisDrop">Убрать сверку</button>' : ''}</div>`)}
+  ${secCard('d-file', 'up', 'Передать заказ', 'файл заказа для конструктора', 0, () => `<p class="mute">Файл заказа можно отправить конструктору и открыть на его устройстве.</p>
+  <div class="bar"><button data-a="json">Сохранить файл заказа</button><button data-a="importJson">Открыть файл заказа</button></div>`)}</div>`;
 }
 
 const loadScript = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -3994,7 +4005,7 @@ function shareWatch() {
 }
 function shareStop() { shareSet.forEach(un => un()); shareSet.clear(); }
 function shareCard(o) {
-  const s = o.share, h = '<h3>Ссылка клиенту</h3>';
+  const s = o.share, h = '';
   if (!fbAvail()) return `${h}<p class="mute">Клиент открывает КП на телефоне, крутит 3D и нажимает «Заказать». Ссылка создаётся на сайте после входа в Google.</p>`;
   if (fb.state !== 'in') return `${h}<p class="mute">Клиент открывает КП на телефоне, крутит 3D и нажимает «Заказать». Чтобы создать ссылку, войдите в Google.</p><div class="bar"><button data-a="cab:sync">Войти</button></div>`;
   const err = shareErr === 'rules' ? `<div class="card"><p style="margin-top:0"><b>Firebase пока не разрешает ссылки.</b> Это включается один раз: скопируйте блок, откройте правила и вставьте его перед двумя последними скобками «}». Остальные правила не меняйте, потом нажмите Publish.</p><div class="bar"><button class="pri" data-a="shareRules">${ic('copy')} Скопировать блок</button><button data-a="shareConsole">Открыть правила</button></div></div>`

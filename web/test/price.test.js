@@ -12,3 +12,20 @@ test('комнаты: метры складываются; комплектац�
   const a = make({ mode: 'meter', meter: 20000 }), base = Core.estimate(a), t = Core.estimate(Core.tierOrder(a, { name: 'Премиум', extra: 1000 })); assert.equal(t.total, base.total + 1300);
 });
 test('новый заказ помнит способ цены', () => { const n = Core.newOrder(make({ mode: 'factor', factor: 2.5 }), Core.defaultCatalog()); assert.equal(n.price.factor, 2.5); });
+
+test('старый заказ в долларах: перевод в гривны умножает все цены один раз', () => {
+  const o = Core.newOrder(null, Core.defaultCatalog()); o.currency = 'USD';
+  o.materials.forEach(m => { m.pricePerSheet = 50; }); o.edgeBands.forEach(b => { b.pricePerMeter = 0.5; }); o.hardwarePrices.hinge = 2; o.kitchenPrices.sink = 100; o.laborCost = 80; o.discountPercent = 10;
+  o.services = [{ id: 's', name: 'Доставка', unit: 'order', price: 20 }]; o.price = { mode: 'markup', meter: 300, factor: 2 };
+  const p = Core.templateProduct(o); p.hardware = [{ kind: 'other', name: 'Замок', quantity: 1, unitPrice: 3 }]; o.products.push(p);
+  Core.addRoom(o, 'Спальня', 'Кухня'); o.products.push(Core.templateProduct(o));
+  const was = Core.estimate(o).costPrice; assert.ok(was > 0);
+  assert.equal(Core.toUAH(o, 0), false); assert.equal(o.currency, 'USD');
+  assert.equal(Core.toUAH(o, 40), true); assert.equal(o.currency, 'UAH'); assert.equal(o.price.meter, 12000); assert.equal(o.price.factor, 2); assert.equal(o.discountPercent, 10);
+  assert.ok(Math.abs(Core.estimate(o).costPrice - was * 40) < 0.5);
+  assert.equal(Core.toUAH(o, 40), false); assert.ok(Math.abs(Core.estimate(o).costPrice - was * 40) < 0.5);
+});
+test('новый заказ после долларового всегда в гривнах и без его цены за метр', () => {
+  const o = Core.newOrder({ currency: 'USD', price: { mode: 'meter', meter: 300 } }, Core.defaultCatalog());
+  assert.equal(o.currency, 'UAH'); assert.equal(o.price, undefined);
+});

@@ -1,4 +1,4 @@
-// Ядро расчёта корпусной мебели. Размеры в мм, цены в валюте заказа (гривна или доллар).
+// Ядро расчёта корпусной мебели. Размеры в мм, цены в гривнах. Старый заказ может быть в долларах (currency: 'USD'), пока его не перевели через toUAH.
 // Перенесено из Swift-пакета MebelCore; работает в браузере и в Node (для тестов).
 const Core = (() => {
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -1056,7 +1056,7 @@ const Core = (() => {
     est.hardware.forEach(h => { const x = hw.get(h.name) || { name: h.name, kind: h.kind, quantity: 0, cost: 0, free: false }; x.quantity += h.quantity; x.cost += h.cost; x.free = x.free || !h.unitPrice; hw.set(h.name, x); });
     const kit = est.kitchen.filter(k => !k.off && k.quantity > 0);
     const groups = [
-      { key: 'mat', title: 'Плиты', items: est.materials.map(m => item('m:' + m.material.id, m.material.name, m.sheets, 'л.', +m.material.pricePerSheet || 0, `${m.material.sheetLength} × ${m.material.sheetWidth} мм`, off)) },
+      { key: 'mat', title: 'Листовые материалы', items: est.materials.map(m => item('m:' + m.material.id, m.material.name, m.sheets, 'л.', +m.material.pricePerSheet || 0, `${m.material.sheetLength} × ${m.material.sheetWidth} мм`, off)) },
       { key: 'edge', title: 'Кромка', items: est.edges.map(x => item('e:' + x.edgeBand.id, x.edgeBand.name, up(x.meters), 'м', +x.edgeBand.pricePerMeter || 0, '', off)) },
       { key: 'hw', title: 'Фурнитура', items: [...hw.values()].filter(h => h.quantity > 0).map(h => {
         const rod = h.kind === 'rod', price = h.free ? 0 : h.cost / h.quantity;
@@ -1064,7 +1064,7 @@ const Core = (() => {
         const whole = Math.abs(h.quantity - Math.round(h.quantity)) < 1e-6;
         return item('h:' + h.name, h.name.replace(/, п\. м\.$/, ''), rod ? up(h.quantity, 0.1) : whole ? Math.round(h.quantity) : r(h.quantity), rod ? 'м' : whole ? 'шт.' : '', price, rod ? cuts(rods) : '', off);
       }) },
-      { key: 'kit', title: 'Столешница, мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity === k.auto ? cuts(k.pieces) : '')) }
+      { key: 'kit', title: 'Столешница и мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity === k.auto ? cuts(k.pieces) : '')) }
     ].filter(g => g.items.length);
     const items = groups.flatMap(g => g.items);
     const client = [...est.kitchen.filter(k => k.off).map(k => k.name), ...new Set(applianceList(order).filter(q => !q.priced).map(q => q.name))];
@@ -1977,9 +1977,9 @@ const Core = (() => {
       const mats = pick.length >= 2 ? keep.map(n => pick.find(m => m.name === n)).filter(Boolean) : c.materials.slice(0, 3);
       // Стена прошлого клиента в новый заказ не переходит как своя.
       const base = prev ? JSON.parse(JSON.stringify(prev)) : {};
-      return { id: uid(), number: '', date: today(), currency: base.currency || 'UAH', customer: { name: '', phone: '', address: '' },
+      return { id: uid(), number: '', date: today(), currency: 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
-        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price ? { price: base.price } : {}),
+        hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price && base.currency !== 'USD' ? { price: base.price } : {}),
         cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], highSet: undefined, want1: undefined, want2: undefined } };
     }
     if (prev) {
@@ -1999,6 +1999,20 @@ const Core = (() => {
       hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0 },
       company: { name: '', phone: '', note: 14 }, products: [], laborCost: 0, markupPercent: 30, cutting: { kerf: 4, trim: 10, edgeAllowance: 0.1 }
     };
+  }
+
+  /** Старый заказ в долларах → в гривны. rate — гривен за доллар; 1, если числа и так в гривнах, а стоял только знак $. */
+  function toUAH(order, rate) {
+    const k = +rate; if (order.currency !== 'USD' || !(k > 0)) return false;
+    const mul = (x, f) => { if (x && +x[f]) x[f] = Math.round(+x[f] * k * 100) / 100; };
+    (order.materials || []).forEach(m => mul(m, 'pricePerSheet'));
+    (order.edgeBands || []).forEach(b => mul(b, 'pricePerMeter'));
+    [order.hardwarePrices, order.kitchenPrices].forEach(m => Object.keys(m || {}).forEach(f => mul(m, f)));
+    (order.services || []).forEach(s => mul(s, 'price'));
+    allProducts(order).forEach(p => (p.hardware || []).forEach(h => mul(h, 'unitPrice')));
+    ((order.offer || {}).tiers || []).forEach(t => mul(t, 'extra'));
+    mul(order.price, 'meter'); mul(order, 'laborCost'); mul(order.schedule, 'prepayAmount');
+    order.currency = 'UAH'; return true;
   }
 
   function templateProduct(order, kind = 'wardrobe') {
@@ -2130,7 +2144,7 @@ const Core = (() => {
   }
 
   return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
-    edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
+    edgeMeters, optimize, estimate, partsCSV, toUAH, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
     STAGES, addWorkdays, workdaysBetween, scheduleOf, deadline, orderEvents, orderStage };
