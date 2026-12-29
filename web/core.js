@@ -5,7 +5,7 @@ const Core = (() => {
 
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
-    hinge: 'Петля', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
+    hinge: 'Петля', hingeWide: 'Петля 155°', light: 'Подсветка, комплект', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
     shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', hanger: 'Навес верхнего шкафа', other: 'Другое'
   };
   const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
@@ -76,6 +76,35 @@ const Core = (() => {
   }
   /** Короб по высоте фасада: на 60 мм ниже, от 120 до 220 мм. Нужен, только когда высоты ящиков свои. */
   const drawerBoxH = fh => clamp(Math.floor((fh - 60) / 10) * 10, T.drawerBox, 220);
+  /** Ящик в ящике: за одним фасадом нижний короб и над ним неглубокий внутренний на своих направляющих.
+   *  Просветы, мм: low — под нижним коробом, mid — между коробами, top — от внутреннего до верха фасада (планка или крышка корпуса). */
+  const INNER_DR = { h: 80, min: 60, max: 200, low: 24, mid: 20, top: 40 };
+  const innerDrawerH = p => clamp(+p.innerDrawerH || INNER_DR.h, INNER_DR.min, INNER_DR.max);
+  /** Какой фасад нужен, чтобы внутренний ящик поместился. */
+  const innerDrawerNeed = p => INNER_DR.low + T.drawerBox + INNER_DR.mid + innerDrawerH(p) + INNER_DR.top;
+
+  /** Кладовая за фасадами: params.pantry = { drawers, racks, light } у шкафа или пенала с распашными дверями.
+   *  Внизу ящики без фасадов на своих направляющих, на дверцах стеллажи с бортиками, у боковин свет.
+   *  Дверца со стеллажом под 90° стоит перед проёмом и не пускает ящики, поэтому петли здесь 155°.
+   *  rack — глубина стеллажа, air — просвет за ним, bare — отступ ящиков от фасада без стеллажей (место для петель),
+   *  hinge и free — отступы стеллажа от края дверцы у петель и у ручки, pitch — шаг ящиков, box — высота короба, lip — бортик. Всё в мм. */
+  const PANTRY = { drawers: 3, maxDrawers: 5, pitch: 260, box: 160, rack: 90, air: 20, bare: 70, hinge: 50, free: 35, lip: 60, rackStep: 350, rackMin: 200, doorMin: 250, inner: 300, end: 15, led: 10 };
+  function pantryPlan(p, q) {
+    const v = p.pantry; if (!v || p.kind !== 'wardrobe' || APPL[p.appl]) return null;
+    const doors = +p.doors || 0, no = why => ({ why, drawers: 0, racks: 0, light: false, inset: 0, top: 0 });
+    if (doors < 1) return no('нужны распашные двери');
+    if (p.doorType === 'sliding' && doors > 1) return no('с дверями-купе она не работает, нужны распашные');
+    if (doors > 2) return no('дверей должно быть одна или две');
+    if (+p.drawers > 0) return no('уберите обычные ящики, внутри будут свои');
+    if (p.inner && (p.inner.partitions || []).length) return no('уберите стойки внутри');
+    if (q.iw < PANTRY.inner) return no(`внутри нужно не меньше ${PANTRY.inner} мм по ширине`);
+    const room = q.top - q.bottom, dw = Math.floor((q.fW - T.innerGap * (doors - 1)) / doors), n = (x, d) => Math.max(0, Math.round(x == null || x === '' ? d : +x || 0));
+    const maxR = dw >= PANTRY.doorMin ? Math.max(0, Math.floor((room - 2 * PANTRY.end) / PANTRY.rackMin)) : 0;
+    const racks = Math.min(maxR, n(v.racks, clamp(Math.round(room / PANTRY.rackStep), 1, 6))), inset = racks ? PANTRY.rack + PANTRY.air : PANTRY.bare;
+    const slide = Math.floor((q.D - inset - 10) / 50) * 50, maxD = slide < 250 ? 0 : clamp(Math.floor((room - 100) / PANTRY.pitch), 0, PANTRY.maxDrawers), drawers = Math.min(maxD, n(v.drawers, PANTRY.drawers));
+    const light = v.light !== false; if (!drawers && !racks && !light) return no('включите ящики, полки на дверцах или подсветку');
+    return { drawers, racks, light, dw, slide, maxD, maxR, wide: !!(drawers || racks), inset: drawers || racks ? inset : 0, top: drawers ? q.bottom + drawers * PANTRY.pitch : 0 };
+  }
 
   /** Правила присадки (профиль мебельщика). Размеры в мм. */
   const DRILL = {
@@ -108,7 +137,7 @@ const Core = (() => {
     const holes = [], cnt = { confirmat: 0, minifix: 0, hinge: 0, shelfSupport: 0, leg: 0 };
     const front = it => ['door', 'drawerFront', 'blind', 'applFront'].includes(it.d.role) || (it.d.role === 'other' && /фасад|двер/i.test(it.d.name || ''));
     const pinShelf = it => (it.d.role === 'shelf' || (it.d.role === 'other' && /полк/i.test(it.d.name || ''))) && !/стац/i.test(it.d.name || '');
-    const skip = it => ['back', 'drawerBox', 'plinthDecor'].includes(it.d.role) || Math.min(it.g.dx, it.g.dy, it.g.dz) < 8 || (it.d.role === 'other' && /задн/i.test(it.d.name || ''));
+    const skip = it => ['back', 'drawerBox', 'innerDrawer', 'doorRack', 'plinthDecor'].includes(it.d.role) || Math.min(it.g.dx, it.g.dy, it.g.dz) < 8 || (it.d.role === 'other' && /задн/i.test(it.d.name || ''));
     const boards = geo.filter(it => !skip(it) && !front(it) && !pinShelf(it));
     const W = Math.max(0, ...geo.map(it => it.g.x + it.g.dx)), H = Math.max(0, ...geo.map(it => it.g.y + it.g.dy)), D = Math.max(0, ...geo.filter(it => !front(it)).map(it => it.g.z + it.g.dz));
     const mid = { x: W / 2, y: H / 2, z: D / 2 };
@@ -194,6 +223,10 @@ const Core = (() => {
     return { geo, plan: drillPlan(geo, { kind: kindOf(pr), sliding, hinge: hingeSrc(pr) }, rulesOf(order)) };
   }
 
+  /** Короб ящика без крышки для 3D: дно и четыре стенки. */
+  const tray = (b, color = '#efe8dc', w = 16) => [[b.x, b.y, b.z, b.dx, 6, b.dz], [b.x, b.y + 6, b.z, w, b.dy - 6, b.dz], [b.x + b.dx - w, b.y + 6, b.z, w, b.dy - 6, b.dz],
+    [b.x + w, b.y + 6, b.z, b.dx - 2 * w, b.dy - 6, w], [b.x + w, b.y + 6, b.z + b.dz - w, b.dx - 2 * w, b.dy - 6, w]].map(g => ({ role: 'drawerBox', color, ...box(...g) }));
+
   const STEEL = '#c3c8cc', BLACK = '#2b2d30', GLASS = '#45494e';
   /** Как выглядит техника в 3D и на чертежах: коробки в координатах модуля. */
   function applBoxes(p, pid) {
@@ -266,6 +299,10 @@ const Core = (() => {
     }
     const inner = !oven && !tall && p.inner && (p.inner.partitions || p.inner.shelves || p.inner.rods) ? p.inner : null;
     const extras = [], innerGeo = { partitions: [], shelves: [], rods: [] };
+    const pan = oven || tall ? null : pantryPlan(p, { iw, D, bottom: innerBottom, top: innerTop, fW: W - 2 * T.outerGap });
+    // Полки и штанги, на месте которых стоят внутренние ящики, не делаются; над ними полки мельче на глубину стеллажа.
+    const under = y => !!pan && pan.top > 0 && y < pan.top - 1, shD = D - Math.max(T.shelfBack, pan ? pan.inset : 0);
+    if (pan) pan.hidden = inner ? (inner.shelves || []).filter(q => under(+q.y || 0)).length + (inner.rods || []).filter(q => under(+q.y || 0)).length : 0;
     if (inner) {
       // Своё наполнение: стойки (x — левая грань), полки (x — точка внутри секции, y — низ полки), штанги.
       const parts_ = (inner.partitions || []).map(q => {
@@ -284,17 +321,18 @@ const Core = (() => {
       }
       const sg = {}; let fixed = 0, removable = 0;
       (inner.shelves || []).forEach((q, i) => {
+        if (under(+q.y || 0)) return;
         const y = clamp(+q.y || 0, innerBottom, innerTop - t);
         const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, t);
         // Съёмная полка короче секции на 2 мм, стационарная стоит вплотную: её стягивает крепёж.
-        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, 0, len, t, D - T.shelfBack);
+        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, 0, len, t, shD);
         (sg[k] ||= { len, fixed: !!q.fixed, geo: [] }).geo.push(g); innerGeo.shelves.push({ i, ...g });
         if (q.fixed) fixed++; else removable++;
       });
-      Object.values(sg).forEach(g => add(g.fixed ? 'Полка стационарная' : 'Полка', 'shelf', g.len, D - T.shelfBack, g.geo.length, body, be(), g.geo));
+      Object.values(sg).forEach(g => add(g.fixed ? 'Полка стационарная' : 'Полка', 'shelf', g.len, shD, g.geo.length, body, be(), g.geo));
       if (removable) hw.push({ kind: 'shelfSupport', name: HW.shelfSupport, quantity: removable * 4 });
-      const rods = (inner.rods || []).map(q => { const y = clamp(+q.y || 0, innerBottom + 100, innerTop - 20); const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, 20); return { l, r, y }; });
-      rods.forEach((q, i) => innerGeo.rods.push({ i, x: q.l + 2, y: q.y, dx: q.r - q.l - 4, dy: 25 }));
+      const rods = (inner.rods || []).map((q, i) => ({ q, i })).filter(({ q }) => !under(+q.y || 0)).map(({ q, i }) => { const y = clamp(+q.y || 0, innerBottom + 100, innerTop - 20); const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, 20); return { i, l, r, y }; });
+      rods.forEach(q => innerGeo.rods.push({ i: q.i, x: q.l + 2, y: q.y, dx: q.r - q.l - 4, dy: 25 }));
       rods.forEach(q => extras.push({ role: 'rod', name: `Штанга ${Math.round(q.r - q.l - 4)} мм`, x: q.l + 2, y: q.y, z: D / 2 - 12, dx: q.r - q.l - 4, dy: 25, dz: 25 }));
       // Штанга считается погонными метрами (длины всех штанг модуля вместе), цена — за метр.
       const rodM = rods.reduce((a, q) => a + Math.round(q.r - q.l - 4), 0) / 1000;
@@ -304,10 +342,11 @@ const Core = (() => {
     } else if (shelves > 0 && !(lift && doors > 1)) {
       const geo = [];
       for (let i = 1; i <= shelves; i++) {
-        const y = innerBottom + (innerTop - innerBottom) * i / (shelves + 1) - t / 2;
-        geo.push(box(t + 1, y, 0, iw - 2, t, D - T.shelfBack));
+        // Над внутренними ящиками: первая полка сразу над ними, остальные делят место до крыши.
+        const y = pan && pan.top ? pan.top + (innerTop - pan.top) * (i - 1) / shelves : innerBottom + (innerTop - innerBottom) * i / (shelves + 1) - t / 2;
+        geo.push(box(t + 1, y, 0, iw - 2, t, shD));
       }
-      add('Полка', 'shelf', iw - 2, D - T.shelfBack, shelves, body, be(), geo);
+      add('Полка', 'shelf', iw - 2, shD, shelves, body, be(), geo);
       hw.push({ kind: 'shelfSupport', name: HW.shelfSupport, quantity: shelves * 4 });
     }
     let ovenY = 0;
@@ -378,19 +417,26 @@ const Core = (() => {
     let drawersH = 0;
     const own = Array.isArray(p.drawerHeights) && p.drawerHeights.slice(0, drawers).some(v => +v > 0), boxEnds = [];
     // Фасады ящиков сверху вниз. Высоты без своих значений считаются как раньше: все одинаковые.
-    let drawerFronts = [];
+    let drawerFronts = []; const innerDrawers = [];
     if (drawers > 0) {
       const fh = tall ? (lowTop - plinth - T.outerGap - T.innerGap * (drawers - 1)) / drawers : doors === 0 ? (fH - T.innerGap * (drawers - 1)) / drawers : T.drawerFront;
       const gaps = T.innerGap * (drawers - 1);
       drawerFronts = own ? drawerSplit(drawers, Math.floor(tall ? lowTop - plinth - T.outerGap - gaps : doors ? fH - gaps - 100 : fH - gaps), p.drawerHeights, doors > 0) : Array(drawers).fill(Math.floor(fh));
       drawersH = own ? drawerFronts.reduce((q, h) => q + h + T.innerGap, 0) : fh * drawers + T.innerGap * drawers;
       // Одинаковые фасады и короба — одна строка деталей. Счёт снизу вверх.
-      const up = [...drawerFronts].reverse(), fronts = new Map(), boxes = new Map(); let y = plinth + T.outerGap;
+      const up = [...drawerFronts].reverse(), fronts = new Map(), boxes = new Map(), boxHs = new Map(), inners = new Map(); let y = plinth + T.outerGap;
+      const ih = innerDrawerH(p), need = innerDrawerNeed(p);
       up.forEach((h, i) => {
+        const k = drawers - 1 - i, inn = !!(p.innerDrawers || [])[k];
+        if (inn) innerDrawers.unshift({ k, front: h, h: ih, need, fits: h >= need });
         if (!fronts.has(h)) fronts.set(h, []); fronts.get(h).push(box(fx, own ? y : y + i * (fh + T.innerGap), D, fW, h, ft)); if (own) y += h + T.innerGap;
-        const bh = own ? drawerBoxH(h) : T.drawerBox; boxes.set(bh, (boxes.get(bh) || 0) + 1);
+        // Под внутренним ящиком нижний короб ниже: место делится на два.
+        const full = own ? drawerBoxH(h) : T.drawerBox, bh = inn ? clamp(Math.floor((h - need) / 10) * 10 + T.drawerBox, T.drawerBox, full) : full; boxes.set(bh, (boxes.get(bh) || 0) + 1);
+        if (!boxHs.has(h)) { boxHs.set(h, []); inners.set(h, []); }
+        boxHs.get(h).push(inn || own ? bh : 0); inners.get(h).push(inn ? { y: h - INNER_DR.top - ih, h: ih } : null);
       });
-      for (const [h, geo] of fronts) { add('Фасад ящика', 'drawerFront', h, fW, geo.length, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo); if (own) parts[parts.length - 1].boxH = drawerBoxH(h); }
+      for (const [h, geo] of fronts) { add('Фасад ящика', 'drawerFront', h, fW, geo.length, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo); if (own) parts[parts.length - 1].boxH = drawerBoxH(h);
+        if (inners.get(h).some(Boolean)) Object.assign(parts[parts.length - 1], { boxHs: boxHs.get(h), inners: inners.get(h) }); }
       const slide = Math.max(250, Math.floor((D - 30) / 50) * 50);
       const bw = iw - 2 * T.slide;
       [...boxes].forEach(([bh, n], i) => {
@@ -398,7 +444,14 @@ const Core = (() => {
         add('Ящик: перед/зад', 'drawerBox', bw - 2 * t, bh, 2 * n, body, be1()); boxEnds.push(parts[parts.length - 1].id);
         if (!i && p.backMaterialID) add('Ящик: дно', 'drawerBox', slide - 4, bw - 4, drawers, p.backMaterialID, edges());
       });
-      hw.push({ kind: 'drawerSlides', name: `Направляющие ${slide} мм (пара)`, quantity: drawers });
+      const nIn = innerDrawers.length;
+      if (nIn) {
+        // Фасада и ручки у внутреннего ящика нет: его тянут за переднюю стенку, когда большой ящик выдвинут.
+        add('Внутренний ящик: бок', 'drawerBox', slide, ih, 2 * nIn, body, be1());
+        add('Внутренний ящик: перед/зад', 'drawerBox', bw - 2 * t, ih, 2 * nIn, body, be1()); boxEnds.push(parts[parts.length - 1].id);
+        if (p.backMaterialID) add('Внутренний ящик: дно', 'drawerBox', slide - 4, bw - 4, nIn, p.backMaterialID, edges());
+      }
+      hw.push({ kind: 'drawerSlides', name: `Направляющие ${slide} мм (пара)`, quantity: drawers + nIn });
     }
     const sliding = p.doorType === 'sliding' && doors > 1;
     if (doors > 0 && sliding) {
@@ -437,6 +490,31 @@ const Core = (() => {
       add(nm, panel ? 'blind' : 'door', h, fW, 1, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), [box(fx, y0, D, fW, h, ft)]);
       if (!panel) Object.assign(parts[parts.length - 1], { stack: true, ...(noHinge ? { noHinge: true } : {}) });
     }
+    const rackEnds = [];
+    if (pan && !pan.why) {
+      const P = PANTRY, last = () => parts[parts.length - 1], many = n => Array.from({ length: n }, (_, i) => i);
+      if (pan.drawers) {
+        const s = pan.slide, bw = iw - 2 * T.slide, x0 = t + T.slide, z0 = D - pan.inset - s, ys = many(pan.drawers).map(i => innerBottom + 14 + i * P.pitch), two = a => a.flatMap(v => [v, v]);
+        add('Внутренний ящик: бок', 'innerDrawer', s, P.box, 2 * pan.drawers, body, be1(), ys.flatMap(y => [box(x0, y, z0, t, P.box, s), box(x0 + bw - t, y, z0, t, P.box, s)])); last().tiers = two(many(pan.drawers));
+        add('Внутренний ящик: перед/зад', 'innerDrawer', bw - 2 * t, P.box, 2 * pan.drawers, body, be1(), ys.flatMap(y => [box(x0 + t, y, z0, bw - 2 * t, P.box, t), box(x0 + t, y, z0 + s - t, bw - 2 * t, P.box, t)])); last().tiers = two(many(pan.drawers)); boxEnds.push(last().id);
+        if (p.backMaterialID) { const bb = thicknessOf(order, p.backMaterialID, 3); add('Внутренний ящик: дно', 'innerDrawer', s - 4, bw - 4, pan.drawers, p.backMaterialID, edges(), ys.map(y => box(x0 + 2, y - bb, z0 + 2, bw - 4, bb, s - 4))); last().tiers = many(pan.drawers); }
+        hw.push({ kind: 'drawerSlides', name: `Направляющие ${s} мм (пара)`, quantity: pan.drawers });
+      }
+      if (pan.racks) {
+        // Стеллаж на каждой дверце: два бока на всю высоту, между ними полки с бортиками. tiers — номер дверцы.
+        const h = Math.floor(innerTop - innerBottom - 2 * P.end), y0 = innerBottom + P.end, rw = pan.dw - P.hinge - P.free, z = D - P.rack, step = Math.floor(h / pan.racks), sides = hingeSides(p, doors);
+        const at = many(doors).map(i => fx + i * (pan.dw + T.innerGap) + (sides[i] ? P.hinge : P.free)), lv = at.flatMap((x, i) => many(pan.racks).map(k => ({ x: x + t, y: y0 + k * step, i })));
+        add('Полки на дверце: бок', 'doorRack', h, P.rack, 2 * doors, body, be1(), at.flatMap(x => [box(x, y0, z, t, h, P.rack), box(x + rw - t, y0, z, t, h, P.rack)])); last().tiers = many(doors).flatMap(i => [i, i]);
+        add('Полка на дверце', 'doorRack', rw - 2 * t, P.rack, lv.length, body, be1(), lv.map(q => box(q.x, q.y, z, rw - 2 * t, t, P.rack))); last().tiers = lv.map(q => q.i); rackEnds.push(last().id);
+        add('Полка на дверце: бортик', 'doorRack', rw - 2 * t, P.lip, lv.length, body, be1(), lv.map(q => box(q.x, q.y + t, z, rw - 2 * t, P.lip, t))); last().tiers = lv.map(q => q.i); rackEnds.push(last().id);
+      }
+      if (pan.light) {
+        // Две вертикальные полосы у боковин перед полками, включаются от дверцы. Цена за комплект: лента, профиль, блок питания, датчик.
+        const h = Math.floor(innerTop - innerBottom - 20), z = pan.inset ? D - pan.inset + 4 : D - T.shelfBack + 4; pan.led = Math.ceil(2 * h / 100) / 10;
+        for (const x of [t, W - t - P.led]) extras.push({ role: 'led', name: 'Подсветка', color: '#ffd968', ...box(x, innerBottom + 10, z, P.led, h, P.led) });
+        hw.push({ kind: 'light', name: `${HW.light}, ${String(pan.led).replace('.', ',')} м`, quantity: 1 });
+      }
+    }
     const handles = (sliding ? 0 : doors) + drawers + parts.filter(d => d.stack).length;
     if (handles > 0) hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
     applyOver(parts, p.over);
@@ -447,12 +525,13 @@ const Core = (() => {
     // Короб ящика собирается на конфирматы при любом профиле: по 2 на угол, то есть 4 на каждую переднюю и заднюю стенку.
     const boxConf = parts.filter(d => boxEnds.includes(d.id)).reduce((q, d) => q + 4 * (+d.quantity || 0), 0);
     if (R.joint === 'minifix') setQ('minifix', plan.counts.minifix);
-    setQ('confirmat', (R.joint === 'minifix' ? 0 : plan.counts.confirmat) + boxConf);
+    setQ('confirmat', (R.joint === 'minifix' ? 0 : plan.counts.confirmat) + boxConf + parts.filter(d => rackEnds.includes(d.id)).reduce((q, d) => q + 2 * (+d.quantity || 0), 0));
+    if (pan && pan.wide) { const h = hw.find(x => x.kind === 'hinge'); if (h) Object.assign(h, { kind: 'hingeWide', name: HW.hingeWide }); }
     if (p.kind === 'wallCabinet') hw.push({ kind: 'hanger', name: HW.hanger, quantity: 2 });
     void fixedShelves;
     // Верх ящиков за дверями: полки внутри делят место над ними.
     const drawersTop = drawers > 0 && doors > 0 ? plinth + T.outerGap + drawersH : 0;
-    return { parts, hardware: hw, drill: plan, extras, sliding, innerBottom, innerTop, drawersTop, drawerFronts, lift, t, innerGeo, W, H, D };
+    return { parts, hardware: hw, drill: plan, extras, sliding, innerBottom, innerTop, drawersTop, drawerFronts, innerDrawers, pantry: pan, lift, t, innerGeo, W, H, D };
   }
 
   /** Правка деталей шаблона: params.over = { [id детали]: { name, length, width, quantity, materialID, edges, removed, role } }.
@@ -505,6 +584,8 @@ const Core = (() => {
         const q = { ...d, id: uid(), name: geo.length > 1 ? `${d.name} ${k + 1}` : d.name, quantity: per, pos: { o, x: Math.round(g.x), y: Math.round(g.y), z: Math.round(g.z) } };
         // Длина и ширина детали остаются как в шаблоне (важно для направления текстуры), поворот в плоскости — pos.r.
         if (!same) { q.length = Math.round(L); q.width = Math.round(W); } else if (Math.abs(L - d.length) >= 1) q.pos.r = 1;
+        if (d.inners) { q.boxHs = [d.boxHs[k]]; q.inners = [d.inners[k]]; }
+        if (d.tiers) q.tiers = [d.tiers[k]];
         delete q.geo; out.push(q);
       });
     }
@@ -547,7 +628,8 @@ const Core = (() => {
   const holdsPost = (s, boards) => boards.some(q => q.o === 'v' && q.x + q.dx / 2 > s.x && q.x + q.dx / 2 < s.x + s.dx && (Math.abs(q.y - s.y - s.dy) <= 2 || Math.abs(q.y + q.dy - s.y) <= 2));
   const SHELF_NOT = /дно|крыш|планк|столеш|цокол|царг|ящик|короб|низ|верх/i, POST_NOT = /бок|ящик|короб/i;
   /** Что можно выровнять среди ручных деталей: 'h' — полка, 'v' — стойка, иначе ''. */
-  const alignKind = d => !d.pos ? '' : d.pos.o === 'h' && !SHELF_NOT.test(d.name || '') ? 'h' : d.pos.o === 'v' && !POST_NOT.test(d.name || '') ? 'v' : '';
+  const alignKind = d => !d.pos || inPantry(d) ? '' : d.pos.o === 'h' && !SHELF_NOT.test(d.name || '') ? 'h' : d.pos.o === 'v' && !POST_NOT.test(d.name || '') ? 'v' : '';
+  const inPantryRoles = ['innerDrawer', 'doorRack'], inPantry = d => inPantryRoles.includes(d.role);
   function alignBoardsOf(product, order) {
     if (product.source !== 'template') {
       const boards = product.parts.flatMap((d, i) => d.pos && d.pos.o !== 'f' ? partGeo(d, order).map(g => ({ ...g, o: d.pos.o === 'h' ? 'h' : 'v', i, move: !!alignKind(d) })) : []);
@@ -1054,7 +1136,10 @@ const Core = (() => {
             strips.push({ front: fr.d, b }); decor.push(b);
           }
         }
-        const hinges = hingeSides(hingeSrc(pr), geo.filter(x => x.d.role === 'door' && !x.d.lift).length); let doorNo = 0;
+        const leafs = geo.filter(x => x.d.role === 'door' && !x.d.lift), hinges = hingeSides(hingeSrc(pr), leafs.length); let doorNo = 0;
+        // Кладовая открыта: дверцы распахнуты настежь вместе со стеллажами, ящики выдвинуты лесенкой, нижний дальше всех.
+        const pantry = geo.some(x => inPantry(x.d)), tiers = Math.max(1, ...geo.filter(x => x.d.role === 'innerDrawer').map(x => ((x.d.tiers || [])[x.k] || 0) + 1));
+        const wide = (b, i) => { const q = (leafs[i] || {}).g; if (!q) return b; const px = ox + (hinges[i] ? q.x : q.x + q.dx), pz = q.z + q.dz + 1; return { ...b, x: 2 * px - b.x - b.dx, z: 2 * pz - b.z - b.dz }; };
         const isOpen = opts.open || !!(opts.openIds && opts.openIds.has(pr.id));
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
@@ -1068,18 +1153,24 @@ const Core = (() => {
           }
           else if (d.role === 'door') {
             const handleRight = hinges[doorNo++];
-            if (isOpen) {
+            if (isOpen && pantry) b = wide(b, doorNo - 1);
+            else if (isOpen) {
               // Дверь открыта на 90° вокруг петель.
               b = { ...b, x: handleRight ? b.x : b.x + b.dx - b.dz, dx: b.dz, z: bodyD, dz: g.dx };
             } else {
               decor.push({ role: 'handle', color: '#5c4a3a', ...handleBox(kind, b, handleRight), z: b.z + b.dz, dz: 22 });
             }
           }
+          if (isOpen && d.role === 'doorRack') b = wide(b, (d.tiers || [])[k] || 0);
+          if (isOpen && d.role === 'innerDrawer') b = { ...b, z: b.z + Math.round(Math.min(g.z + 400, bodyD * 0.65) * (1 - 0.6 * ((d.tiers || [])[k] || 0) / tiers)) };
           if (d.role === 'drawerFront') {
             if (isOpen) {
               const out = Math.min(bodyD * 0.7, 400);
               b = { ...b, z: b.z + out };
-              decor.push({ role: 'drawerBox', color: '#efe8dc', x: b.x + 34, y: b.y + 24, z: b.z - (bodyD - 80), dx: b.dx - 68, dy: d.boxH || Math.min(b.dy - 48, 150), dz: bodyD - 80 });
+              const inn = (d.inners || [])[k], bx = { x: b.x + 34, y: b.y + 24, z: b.z - (bodyD - 80), dx: b.dx - 68, dy: (d.boxHs || [])[k] || d.boxH || Math.min(b.dy - 48, 150), dz: bodyD - 80 };
+              // Ящик в ящике: оба короба без крышки, внутренний выдвинут на половину большого, чтобы было видно оба.
+              if (inn) decor.push(...tray(bx), ...tray({ ...bx, y: b.y + inn.y, dy: inn.h, z: bx.z - out / 2 }, '#dcc9a8'));
+              else decor.push({ role: 'drawerBox', color: '#efe8dc', ...bx });
             } else {
               decor.push({ role: 'handle', color: '#5c4a3a', ...handleBox(kind, b), z: b.z + b.dz, dz: 22 });
             }
@@ -1182,7 +1273,7 @@ const Core = (() => {
   }
   const pointBox = pt => ({ role: 'point', kind: pt.kind, pointId: pt.id, color: pt.color, x: pt.x - pt.w / 2, y: Math.max(0, pt.y - pt.h / 2), z: 0, dx: pt.w, dy: pt.h, dz: pt.d });
   const ROLE_RU = { side: 'боковину', partition: 'перегородку', shelf: 'полку', bottom: 'дно', top: 'крышу', back: 'заднюю стенку', rail: 'планку', plinth: 'цоколь',
-    drawerBox: 'ящик', drawerFront: 'фасад ящика', door: 'дверь', rod: 'штангу' };
+    drawerBox: 'ящик', drawerFront: 'фасад ящика', door: 'дверь', rod: 'штангу', innerDrawer: 'внутренний ящик' };
   /** Что из мебели попадает на выводы и приборы на стене. Для каждой детали — где вырезать (от левого и нижнего края детали, мм). */
   function pointHits(order) {
     const L = layoutOf(order), out = [];
@@ -1204,7 +1295,7 @@ const Core = (() => {
             slide, fit: fit >= 250 ? fit : 0, cx: 0, cy: 0, cw: 0, ch: 0, mx: Math.round(pt.x - m.ox), my: Math.round(pt.y - m.oy) });
         }
         for (const b of sc.items) {
-          if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'drawerBox' || b.role === 'applFront') continue;
+          if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'drawerBox' || b.role === 'applFront' || b.role === 'doorRack') continue;
           const ox = Math.min(P.x + P.dx, b.x + b.dx) - Math.max(P.x, b.x), oy = Math.min(P.y + P.dy, b.y + b.dy) - Math.max(P.y, b.y);
           if (ox <= 0.5 || oy <= 0.5 || b.z >= P.z + P.dz) continue;
           const m = sc.modules.find(c => c.productId === b.productId && b.x >= c.ox - 1 && b.x <= c.ox + c.W + 1) || {};
@@ -1260,6 +1351,14 @@ const Core = (() => {
       }
     }
     if (built) {
+      if (built.pantry) { const q = built.pantry, w = pr.params.pantry, asks = (v, n) => v != null && +v > n;
+        if (q.why) add(`кладовая не поставлена: ${q.why}`);
+        else {
+          if (asks(w.drawers, q.drawers)) add(`внутренних ящиков помещается ${q.drawers}, а не ${+w.drawers}`);
+          if (asks(w.racks, q.racks)) add(q.maxR ? `полок на дверце помещается ${q.racks}, а не ${+w.racks}` : `дверца ${n(q.dw)} мм узкая для полок, нужно от ${PANTRY.doorMin}`);
+          if (q.hidden) add(`на месте внутренних ящиков стояли полки или штанги: ${q.hidden} шт. не делаем, они есть в «Наполнении»`);
+        } }
+      (built.innerDrawers || []).filter(q => !q.fits).forEach(q => add(`внутренний ящик не поместится за фасадом ${n(q.front)} мм, нужен фасад от ${q.need} — уменьшите число ящиков или сделайте этот фасад выше`));
       if (built.W - 2 * built.t < LIMITS.inner && !applOf(pr) && +pr.params.drawers) add(`внутри ${n(built.W - 2 * built.t)} мм — слишком узко для ящика`);
       if (parts.some(d => !(+d.length > 0) || !(+d.width > 0))) add(ZERO_SIZE);
       // Петлям нужна боковина или стойка рядом с краем двери.
@@ -1298,6 +1397,18 @@ const Core = (() => {
         const ov = Math.min(u.ox + u.W, t.ox + t.W) - Math.max(u.ox, t.ox);
         if (ov > 1 && t.oy + t.H > u.oy + 1) { const pu = order.products.find(p => p.id === u.productId), pt = order.products.find(p => p.id === t.productId);
           add('wall', `«${pu ? pu.name : 'Верхний'}» залезает на «${pt ? pt.name : 'шкаф'}» на ${Math.round(ov)} мм по ширине`, u.productId); }
+      }
+      // Кладовой мало 90°: стеллаж на дверце должен уйти из проёма, это примерно 135°. Мешает стена или более глубокий сосед.
+      for (const c of sc.modules) {
+        const pr = o.products.find(p => p.id === c.productId), bi = sc.items.filter(b => b.productId === c.productId && b.x >= c.ox - 2 && b.x < c.ox + c.W), leafs = bi.filter(b => b.role === 'door');
+        if (!pr || !bi.some(b => b.role === 'innerDrawer') || !bi.some(b => b.role === 'doorRack') || !leafs.length) continue;
+        const sides = hingeSides(hingeSrc(pr), leafs.length), deep = sc.modules.filter(m => m !== c && m.kind !== 'wallCabinet' && m.D > c.D + 60);
+        for (const left of [true, false]) {
+          const leaf = leafs.find((b, i) => sides[i] === left); if (!leaf) continue;
+          const need = Math.ceil(leaf.dx * 0.71 / 10) * 10, edge = left ? c.ox : c.ox + c.W;
+          const dist = left ? edge - Math.max(0, ...deep.map(m => m.ox + m.W).filter(x => x <= edge + 1)) : Math.min(WL, ...deep.map(m => m.ox).filter(x => x >= edge - 1)) - edge;
+          if (dist < need && dist > -1) add('wall', `«${pr.name}»: ${left ? 'слева' : 'справа'} до стены или глубокого соседа ${Math.round(dist)} мм, дверца откроется примерно на 90° и её полки не пустят внутренние ящики. Нужно ${need} мм: переставьте шкаф${leafs.length === 1 ? ', поменяйте сторону петель' : ''} или уберите полки на дверцах`, pr.id);
+        }
       }
       const topU = Math.max(0, ...up.map(u => u.oy + u.H)), topT = Math.max(0, ...tall.map(t => t.oy + t.H));
       if (Math.max(topU, topT) > +L.wallHeight + 1) add('wall', `Модули ${nm} выше потолка на ${Math.round(Math.max(topU, topT) - L.wallHeight)} мм`);
@@ -1502,12 +1613,13 @@ const Core = (() => {
 
   function hingePlates(plan) {
     const m = new Map(), n = Math.round;
-    plan.holes.filter(h => h.kind === 'plate' && h.ax === 'x').forEach((h, i) => { if (i % 2 === 0) m.set(h.partId + h.k + n(h.y + 16) + n(h.x), { x: h.x, y: h.y + 16 }); });
+    plan.holes.filter(h => h.kind === 'plate' && h.ax === 'x').forEach((h, i) => { if (i % 2 === 0) m.set(h.partId + h.k + n(h.y + 16) + n(h.x), { x: h.x, y: h.y + 16, z: h.z }); });
     return m;
   }
   /** Сдвинуть полки, которые попали на петлю, на ближайшее свободное место. Меняет модуль. */
   function clearHinges(order, pr) {
-    const b = buildTemplate(pr.params, order, pr.id), t = b.t, ys = [...hingePlates(productDrill(pr, order).plan).values()].map(h => h.y); if (!ys.length) return pr;
+    const b = buildTemplate(pr.params, order, pr.id), t = b.t; if (b.pantry && b.pantry.inset) return pr; // полки не доходят до петель
+    const ys = [...hingePlates(productDrill(pr, order).plan).values()].map(h => h.y); if (!ys.length) return pr;
     const busy = y => ys.find(h => h > y - 31 && h < y + t + 31), inn = pr.params.inner;
     const shelves = inn ? inn.shelves || [] : b.parts.filter(d => d.role === 'shelf').flatMap(d => d.geo).map(g => ({ x: Math.round(g.x + g.dx / 2), y: Math.round(g.y) }));
     if (!shelves.some(q => busy(+q.y) != null)) return pr;
@@ -1530,7 +1642,7 @@ const Core = (() => {
     }
     // Планка петли (около 60 мм по высоте) и полка у той же боковины.
     const hinge = hingePlates(plan);
-    own.filter(x => kind(x.d) === 'h').forEach(({ d, g }) => { for (const h of hinge.values()) {
+    own.filter(x => kind(x.d) === 'h').forEach(({ d, g }) => { for (const h of hinge.values()) { if (g.z + g.dz < h.z - 25) continue;
       if ((Math.abs(g.x - h.x) < 5 || Math.abs(g.x + g.dx - h.x) < 5) && h.y > g.y - 30 && h.y < g.y + g.dy + 30) { add(`${nm({ d, g })} попадает на петлю (${n(h.y)} мм от низа) — сдвиньте полку на ${n(h.y > g.y + g.dy / 2 ? g.y + g.dy + 30 - h.y : h.y - g.y + 30) + 1} мм ${h.y > g.y + g.dy / 2 ? 'ниже' : 'выше'}`); break; }
     } });
     if (b && b.innerGeo.rods.length && b.D < 480 && +pr.params.doors > 0) add(`глубина ${n(b.D)} мм: плечики на штанге вдоль шкафа не поместятся за дверью, обычно нужно от 500`);
@@ -2017,7 +2129,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
