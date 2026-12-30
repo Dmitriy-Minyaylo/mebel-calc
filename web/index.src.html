@@ -87,6 +87,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 .g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.g6>*{min-width:0}.g6 .s1{grid-column:span 1}.g6 .s2{grid-column:span 2}.g6 .s3{grid-column:span 3}.g6 .s4{grid-column:span 4}.g6 .s6{grid-column:1/-1}
 .g6 input,.g6 select{min-height:40px;padding:6px 8px;font-size:15px}.g6 label{font-size:12px}.g6 .fl{font-size:12px}
+.tg2.tech{border-color:var(--acc);color:var(--acc);font-weight:600}.tg2.tech[aria-expanded=true]{background:var(--acc);color:#fffaf3}
+.tmenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;margin:0 0 10px;border-radius:16px;background:var(--zone2)}.tmenu p{grid-column:1/-1;margin:2px 4px;font-size:12px}
+.tmenu button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:6px 10px;line-height:1.2;min-height:54px;border-radius:12px;background:var(--zone)}.tmenu b,.skn b{display:block;font-size:14px;font-weight:600}.tmenu small,.skn small{display:block;font-size:12px;font-weight:400;color:var(--mute)}.tmenu button:disabled{opacity:.6;background:none;border-style:dashed}
+.ski{width:28px;height:28px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.tsaid{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#f1f6ec;font-size:14px}
+.skl{border:1.5px solid var(--line);border-radius:14px;overflow:hidden}.ski-r+.ski-r,.skf{border-top:1px solid var(--line)}.ski-r.on{background:#fbf3e8}.skh{display:grid;grid-template-columns:minmax(0,1fr) 38px 38px 38px;align-items:center}.skh button{border:0;border-radius:0;background:none;padding:0;min-height:52px;display:grid;place-items:center}.skh button:disabled{opacity:.25}.skh svg{width:19px;height:19px}
+.skh .skn{grid-template-columns:28px minmax(0,1fr);gap:10px;place-items:center stretch;text-align:left;padding:6px 4px 6px 10px;line-height:1.2}.skn .ski{width:28px;height:28px}.skb{display:grid;gap:10px;padding:0 10px 12px}.skb .pnote{margin:-4px 0 0}.skf{padding:6px 12px;font-size:12px;color:var(--mute);background:var(--zone2)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-mod .g3 .stp{gap:2px}.k-mod .g3 .stp button{width:26px;min-width:26px}.k-mod .g3 .stp input{padding:6px 0}.skc{margin:8px 0}.skw{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.skw li{padding:8px 12px;border-radius:12px;font-size:13px;background:var(--zone2)}.skw .warn{background:#fdf2ef;color:#8f2f20}.skp{margin-top:12px}
 .stp.sm{gap:3px}.stp.sm button{width:30px;min-width:30px;height:40px;font-size:16px;border-radius:10px}.stp.sm input{padding:6px 2px}
 .e2{display:flex;flex-wrap:nowrap;gap:4px;align-items:flex-start;min-height:40px;margin-top:4px}
 .ec{position:relative;cursor:pointer;padding-bottom:9px}.ec input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
@@ -835,7 +842,7 @@ function setP(obj, path, v) { const ks = path.split('.'); const last = ks.pop();
   // Пока мебели нет, стена на чертеже идёт за размером из каталога.
   const to = { 'layout.want1': 'wallLength', 'layout.want2': 'wall2Length' }[path]; if (to && +v > 0 && !obj.products.length) obj.layout[to] = +v; }
 // Поля цен: пустая или нулевая цена показывается красным полем с «!» (класс pr, срабатывает на пустое поле и при вводе).
-const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^price\.(meter|factor)$|^(services|hardwareList)\.\d+\.price$/;
+const PRICE = /(^|\.)(pricePerSheet|pricePerMeter|unitPrice)$|^(hardwarePrices|kitchenPrices)\.|^price\.(meter|factor)$|^(services|hardwareList)\.\d+\.price$|\.items\.\d+\.price$/;
 const inp = (path, label, o, type = 'text', extra = '') => {
   const pr = PRICE.test(path), v0 = getP(o, path), v = pr && !+v0 ? '' : v0; if (pr) extra += ' class="pr" placeholder="!"';
   return `<label>${E(label)}<input id="f-${E(path)}" data-b="${E(path)}" ${type === 'number' ? 'type="text" inputmode="decimal" data-t="n"' : 'type="' + type + '"'} value="${E(v ?? '')}" ${extra}></label>`;
@@ -855,7 +862,7 @@ function readVal(el) {
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-b]'); const o = target();
   if (!el || !o) return;
-  setP(o, el.dataset.b, readVal(el)); touchT(o);
+  setStk(o, el.dataset.b, () => setP(o, el.dataset.b, readVal(el))); touchT(o);
   if (o !== catalog && o !== settings) { updateSum(); liveScene(); }
 });
 // Положение детали по названию: бок и стойка вертикально, фасад и задняя стенка фронтально, дно и полка горизонтально.
@@ -863,7 +870,7 @@ const POS_BY_NAME = [[/бок|стойк|перегород|вертик/i, 'v']
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-b]'); const o = target();
   if (!el || !o) return;
-  setP(o, el.dataset.b, readVal(el)); touchT(o);
+  setStk(o, el.dataset.b, () => setP(o, el.dataset.b, readVal(el))); touchT(o);
   const nm = el.dataset.b.match(/^products\.(\d+)\.parts\.(\d+)\.name$/);
   const hk = el.dataset.b.match(/^products\.(\d+)\.hardware\.(\d+)\.kind$/);
   if (hk) { const h = o.products[+hk[1]].hardware[+hk[2]]; if (h && (!h.name || h.name === 'Фурнитура' || Object.values(Core.HW).includes(h.name))) { h.name = h.kind === 'other' ? 'Фурнитура' : Core.HW[h.kind]; touchT(o); } }
@@ -1010,12 +1017,12 @@ const actions = {
     orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'room'; selProd = null; picked = null; curView = 'plan'; planWall = 1; render();
   },
   panel: k => { panel = panel === k ? null : k; lastSide = 'r'; if (panel !== 'add') addAt = null; if (panel && narrow()) { tab = 'project'; renderLPop(); } renderPanel(); },
-  selMod: id => { if (draft && draft.id !== id) draft = null; if (selProd !== id) selInner = null; selProd = id; picked = null; panel = 'mod'; renderPanel(); liveScene(); },
+  selMod: id => { if (selProd !== id) { techOpen = false; techSaid = null; stkCol = 0; stkOn = -1; } if (draft && draft.id !== id) draft = null; if (selProd !== id) selInner = null; selProd = id; picked = null; panel = 'mod'; renderPanel(); liveScene(); },
   step: (path, d) => {
     const o = cur(); const el = document.getElementById('f-' + path);
     const v = Math.max(0, Math.round(((+getP(o, path) || 0) + (+d)) * 10) / 10);
-    setP(o, path, v); if (el) el.value = v; touch(o); updateSum(); liveScene(); renderInfo();
-    if (/\.params\.(drawers|doors|height|plinthHeight|drawerHeights\.\d+|innerDrawerH|pantry\.\w+)$/.test(path)) renderPanel(); // от них зависят раскладка ящиков и виды дверей
+    setStk(o, path, () => setP(o, path, v)); if (el) el.value = v; touch(o); updateSum(); liveScene(); renderInfo();
+    if (/\.params\.(drawers|doors|height|plinthHeight|drawerHeights\.\d+|innerDrawerH|pantry\.\w+|stack\..+)$/.test(path)) renderPanel(); // от них зависят раскладка ящиков и виды дверей
     const m = path.match(/\.inner\.(\w+)\.(\d+)\./); if (m) selInner = { type: m[1], i: +m[2] };
   },
   start: k => { const o = cur(); o.layout.start = k; touch(o); render(); },
@@ -1122,7 +1129,8 @@ const actions = {
   addPreset: i => {
     const o = cur(); if (!o.materials.length) return toast('Сначала добавьте материал');
     const [t, k] = PRESETS[i]; const p = Core.templateProduct(o, k);
-    Object.assign(p.params, presetParams(o, i)); p.name = t;
+    Object.assign(p.params, presetParams(o, i)); p.name = t; techOpen = false; techSaid = null; stkCol = 0; stkOn = -1;
+    if (Core.isStack(p.params)) { p.params.width = Math.max(p.params.width, Core.stackNeed(p.params, o).W); openMods.add(p.id); }
     const L = o.layout; if (L.noTop && Core.wantsLid(p)) p.params.lid = true;
     if (L.corner && addWall === 2) p.wall = 2;
     insertProd(o, p); selProd = p.id; picked = null; panel = 'mod'; draft = { id: p.id, snap: null }; if (L.corner) planWall = addWall; touch(o); render(); toast('Добавлено: ' + t + '. Задайте свои размеры');
@@ -1142,7 +1150,7 @@ const actions = {
     toast('Детали можно менять, добавлять и двигать: положение X, Y, Z в мм');
   },
   delProd: i => { const o = cur(), p = o.products[i]; if (!p) return; o.products.splice(i, 1); if (selProd === p.id) selProd = null; if (draft && draft.id === p.id) draft = null; picked = null; if (panel === 'mod') panel = 'list'; touch(o); render(); toast('Удалено: ' + p.name + '. Вернуть: кнопка ↶ или Ctrl+Z'); },
-  editProd: id => { const o0 = cur(), p0 = o0.products.find(x => x.id === id); draft = p0 ? { id, snap: JSON.stringify(p0) } : null; selProd = id; selInner = null; picked = null; panel = 'mod'; if (narrow()) { tab = 'project'; renderLPop(); } renderPanel(); liveScene(); },
+  editProd: id => { if (selProd !== id) { techOpen = false; techSaid = null; stkCol = 0; stkOn = -1; } const o0 = cur(), p0 = o0.products.find(x => x.id === id); draft = p0 ? { id, snap: JSON.stringify(p0) } : null; selProd = id; selInner = null; picked = null; panel = 'mod'; if (narrow()) { tab = 'project'; renderLPop(); } renderPanel(); liveScene(); },
   dupProd: i => { const o = cur(); const p = JSON.parse(JSON.stringify(o.products[i])), old = p.id; p.id = Core.uid(); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([k, v]) => [k.startsWith(old + '-') ? p.id + k.slice(old.length) : k, v])); p.name += ' (копия)'; (p.parts || []).forEach(d => { d.id = Core.uid(); }); o.products.splice(i + 1, 0, p); selProd = p.id; if (draft) draft = null; touch(o); render(); },
   toManual: i => {
     const o = cur(), p = o.products[i];
@@ -1391,6 +1399,7 @@ function gapRows(o, es) {
   const kinds = new Set(e.hardware.filter(h => !+h.unitPrice && h.kind && h.kind !== 'other').map(h => h.kind));
   kinds.forEach(k => rows.add(inp(`hardwarePrices.${k}`, k === 'rod' ? HWS(k) : `${HWS(k)}, шт`, o, 'number')));
   e.kitchen.forEach(k => { if (!k.off && !k.unitPrice) rows.add(inp(`kitchenPrices.${k.key}`, `${k.name}, за ${k.unit === 'м' ? 'м' : 'шт'}`, o, 'number')); });
+  (o.products || []).forEach((p, i) => p.source === 'template' && Core.isStack(p.params) && p.params.stack.cols.forEach((c, k) => c.items.forEach((it, j) => { if (it.sell && !+it.price && e.appliances.length) rows.add(inp(`products.${i}.params.stack.cols.${k}.items.${j}.price`, Core.STACK[it.k].name, o, 'number')); })));
   });
   return [...rows].map(r => cw(140, r)).join('');
 }
@@ -1402,12 +1411,12 @@ function gapCard(o, e) {
 }
 function priceGaps(e) {
   return [...e.materials.filter(m => !+m.material.pricePerSheet).map(m => m.material.name), ...e.edges.filter(x => !+x.edgeBand.pricePerMeter).map(x => x.edgeBand.name),
-    ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name)];
+    ...e.hardware.filter(h => !+h.unitPrice).map(h => h.name), ...e.kitchen.filter(k => !k.off && !k.unitPrice).map(k => k.name), ...e.appliances.filter(a => !a.price).map(a => a.name)];
 }
 // Всё, чего нет в цене: позиции без цены, детали без материала и детали больше листа.
 // Цена за метр от этих позиций не зависит, поэтому в КП они не становятся «не входит в цену».
 const missingInPrice = e => [...new Set([...(e.price.mode === 'meter' ? [] : priceGaps(e)), ...e.cutting.missingMaterial.map(p => `${p.name} (нет материала)`), ...e.cutting.unplaced.map(p => `${p.name} (больше листа)`)])];
-const doorCount = (o, p) => p.source === 'template' ? (Core.isLift(p.params) ? 0 : p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => !d.lift && (d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || '')))).length;
+const doorCount = (o, p) => p.source === 'template' ? (Core.isStack(p.params) ? Core.stackSides(p.params).length : Core.isLift(p.params) ? 0 : p.params.doorType === 'sliding' && +p.params.doors > 1 ? 0 : +p.params.doors || 0) : p.parts.filter(d => !d.lift && (d.role === 'door' || (d.role === 'other' && /двер/i.test(d.name || '')))).length;
 // Сторона петель каждой двери: касание меняет сторону, ручка в 3D, на чертеже и в КП переезжает следом.
 function hingeRow(o, p, i) {
   const n = doorCount(o, p); if (!n) return '';
@@ -1980,6 +1989,9 @@ const PRESETS = [
   ['Под посудомойку 45', 'baseCabinet', { appl: 'dish', width: 450, height: 720, depth: 560 }, 'appl'],
   ['Пенал с духовкой', 'wardrobe', { appl: 'ovenTall', width: 600, height: 2228, depth: 560, shelves: 1, shelvesUp: 1, drawers: 0 }, 'tallAppl'],
   ['Пенал под встроенный холодильник', 'wardrobe', { appl: 'fridgeIn', width: 600, height: 2228, depth: 560 }, 'tallAppl'],
+  ['Пенал: стиральная и сушка', 'wardrobe', { appl: 'stack', width: 680, height: 2228, depth: 700, stack: { side: 20, rear: 50, leaf: 2, cols: [{ items: ['wash', 'dry', 'shelves'].map(k => Core.stackItem(k)) }] } }, 'tallAppl'],
+  ['Прачечная с хозшкафом', 'wardrobe', { appl: 'stack', width: 1100, height: 2228, depth: 700, stack: { side: 20, rear: 50, leaf: 2, cols: [{ items: ['wash', 'dry', 'shelves'].map(k => Core.stackItem(k)) }, { w: 400, items: [Core.stackItem('empty', { h: 1300 }), Core.stackItem('shelves', { n: 2 })] }] } }, 'tallAppl'],
+  ['Пенал: духовка и СВЧ', 'wardrobe', { appl: 'stack', width: 600, height: 2228, depth: 560, stack: { side: 20, rear: 50, leaf: 2, cols: [{ items: [Core.stackItem('drawers', { h: 600 }), Core.stackItem('oven'), Core.stackItem('mw'), Core.stackItem('shelves')] }] } }, 'tallAppl'],
   ['Холодильник', 'wardrobe', { appl: 'fridge', width: 600, height: 2000, depth: 650 }, 'free'],
   ['Вытяжка купольная', 'wallCabinet', { appl: 'hood', width: 600, height: 700, depth: 480 }, 'free'],
   ['Верхний со встроенной вытяжкой', 'wallCabinet', { hoodIn: true, width: 600, height: 720, depth: 300, shelves: 1, doors: 2, drawers: 0 }, 'appl']
@@ -1987,7 +1999,7 @@ const PRESETS = [
 const isApplPreset = pr => ['appl', 'free', 'tallAppl'].includes(pr[3]), APPL_AT = PRESETS.findIndex(isApplPreset);
 // Техника: без лишних полок и дверей шаблона. Пеналы встают на высоту цоколя тумб, духовка — над уровнем нижних фасадов.
 function applDefaults(q, L, own = q) {
-  const tall = q.appl === 'ovenTall' || q.appl === 'fridgeIn';
+  const tall = q.appl === 'ovenTall' || q.appl === 'fridgeIn' || q.appl === 'stack';
   Object.assign(q, { shelves: 0, doors: 0, drawers: 0, plinthHeight: tall ? +L.legs || 100 : 0 }, q.appl === 'ovenTall' ? { shelves: own.shelves ?? 1, shelvesUp: own.shelvesUp ?? 1, drawers: own.drawers || 0, ovenAt: (+L.legs || 100) + (+L.baseHeight || 720) } : {});
 }
 function presetIcon(kind, pr) {
@@ -2010,7 +2022,7 @@ const railBtn = (a, k, t, on, cls = '') => `<button class="${cls}" data-a="${a}"
 function railL() { return LPOPS.map(([k, t]) => railBtn('tab:' + k, k, t, tab === k)).join(''); }
 function railR() {
   return RPOPS.map(([k, t]) => railBtn('panel:' + k, k, t, panel === k)).join('') + '<span class="sep"></span>' +
-    railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg') + `<button data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}QR</button>`;
+    railBtn('openDoors', 'open', 'Открыть все', openDoors, 'tg') + railBtn('facades', 'door', 'Без фасадов', noFacades, 'tg') + railBtn('dims', 'ruler', 'Размеры', showDims, 'tg') + `<button data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}QR</button>`;
 }
 function popHtml(side, k, title, body, extra = '') {
   return `<section class="pop ${side} k-${k}" aria-label="${E(title)}"><div class="ph"><b>${E(title)}</b>${extra}<button class="rb" data-a="${side === 'l' ? 'tab' : 'panel'}:${k}" aria-label="Закрыть окно">${ic('x')}</button></div><div class="pb">${body}</div></section>`;
@@ -2196,6 +2208,7 @@ function presetParams(o, i) {
   if (k === 'wallCabinet') Object.assign(q, { height: +L.upperHeight, depth: +L.upperDepth });
   if (k === 'baseCabinet') Object.assign(q, { height: +L.baseHeight, depth: +L.baseDepth });
   if (tag === 'tall' || tag === 'tallAppl') { const top = Core.upperY(o) + +L.upperHeight; if (top > 1500 && top <= +L.wallHeight) q.height = Math.round(top); q.depth = +L.baseDepth || q.depth; }
+  if (q.appl === 'stack') { const n = Core.stackNeed({ ...q, kind: k }, o); q.width = Math.max(q.width, n.W); q.depth = Math.max(q.depth, n.D); }
   return q;
 }
 function presetOrder(o, i) {
@@ -2334,7 +2347,7 @@ function modHead(o) {
 }
 // Показ в 3D: двери модуля, все двери, кромка. Раньше были на правой панели.
 function modTools(p) {
-  return `<div class="mtools"><button class="tg2" aria-pressed="${openMods.has(p.id)}" data-a="openMod">${ic('open')}Открыть модуль</button><button class="tg2" aria-pressed="${openDoors}" data-a="openDoors">${ic('open')}Открыть все</button><button class="tg2" aria-pressed="${showEdges}" data-a="edges">${ic('edge')}Кромка в 3D</button><button class="tg2" aria-pressed="${showDrill}" data-a="drill">${ic('drill')}Присадка</button></div>${showDrill ? drillSum(p) : ''}`;
+  return `<div class="mtools"><button class="tg2" aria-pressed="${openMods.has(p.id)}" data-a="openMod">${ic('open')}Открыть модуль</button><button class="tg2 tech" aria-expanded="${techOpen}" data-a="tech">Техника +</button><button class="tg2" aria-pressed="${showEdges}" data-a="edges">${ic('edge')}Кромка в 3D</button><button class="tg2" aria-pressed="${showDrill}" data-a="drill">${ic('drill')}Присадка</button></div>${techMenu(p)}${showDrill ? drillSum(p) : ''}`;
 }
 function drillSum(p) {
   const o = cur(); if (!o || !p) return '';
@@ -2362,7 +2375,7 @@ function modSVG(o) {
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${back ? '#efe6da' : '#fffdf9'}" stroke="#b9a58c" stroke-width="${sw}"/>`;
   const isSel = (type, i) => selInner && selInner.type === type && selInner.i === i;
   const sel = inn ? new Set([...ig.partitions.map(q => q.x + ',' + q.y), ...ig.shelves.map(q => q.x + ',' + q.y)]) : new Set();
-  b.extras.filter(x => x.role === 'appl' && x.z + x.dz > b.D - 60).forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".35" stroke="#5a6068" stroke-width="${sw * 0.8}"/>`; });
+  b.extras.filter(x => x.role === 'appl' && !x.deco && x.z + x.dz > b.D - 60).forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".35" stroke="#5a6068" stroke-width="${sw * 0.8}"/>`; });
   if (b.pantry && !b.pantry.why) { // кладовая: передние стенки ящиков и полосы света
     b.parts.filter(d => d.role === 'innerDrawer' && /перед/.test(d.name)).forEach(d => d.geo.filter((q, k) => k % 2).forEach(q => { g += `<rect x="${q.x - t}" y="${Y(q.y + q.dy)}" width="${q.dx + 2 * t}" height="${q.dy}" fill="#dcc9a8" stroke="#5a3d22" stroke-width="${sw}"/>`; }));
     b.extras.filter(x => x.role === 'led').forEach(x => { g += `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="#ffd968"/>`; });
@@ -2425,7 +2438,8 @@ function planSVG(o) {
   const pad = fs * 5.2;
   const Y = y => WH - y;
   const facades = sc.items.filter(b => b.role === 'door' || b.role === 'drawerFront' || b.role === 'applFront' || b.role === 'blind');
-  const appl = sc.decor.filter(b => b.role === 'appl' && b.x != null);
+  const stk = new Set(sc.modules.filter(m => m.appl === 'stack').map(m => m.productId)), deep = id => (sc.modules.find(m => m.productId === id) || {}).D || 0;
+  const appl = sc.decor.filter(b => b.role === 'appl' && b.x != null && !b.deco && (!stk.has(b.productId) || b.z >= deep(b.productId) - 1));
   const tops = sc.decor.filter(b => b.role === 'countertop' || b.role === 'hob' || b.role === 'plinth' || b.role === 'strip');
   const handles = sc.decor.filter(b => b.role === 'handle');
   let g = `<rect x="${minX}" y="0" width="${span}" height="${WH}" fill="#f6efe4" stroke="#b9a58c" stroke-width="${sw}"/>
@@ -2545,6 +2559,109 @@ function pantryRow(o, p, i, built) {
     ${b && b.why ? `<p class="warn pnote">Не поставлена: ${E(b.why)}.</p>` : ''}${c && c.gaps.length ? `<div class="pgap"><b>!</b><span>Доплата неполная, впишите цены:</span><div class="crow">${c.gaps.map(k => cw(120, inp(`hardwarePrices.${k}`, { drawerSlides: 'Направл., пара', light: 'Подсветка, компл.' }[k] || HWS(k) + ', шт', o, 'number'))).join('')}</div></div>` : ''}</div>
     ${ok ? stp(q + 'drawers', 'Ящиков внутри', o, 1) + stp(q + 'racks', 'Полок на дверце', o, 1) + `<div class="full">${chk(q + 'light', `Подсветка${b.led ? `, ${num2(b.led)} м` : ' у боковин'}`, o)}<p class="mute pnote">${b.wide ? 'Петли здесь 155°: при обычных дверца с полками закроет ящики. ' : ''}${b.hidden ? `Полок и штанг на месте ящиков не делаем: ${b.hidden}. ` : ''}${+w.drawers > b.drawers ? `Ящиков помещается ${b.drawers}. ` : ''}${+w.racks > b.racks ? b.maxR ? `Полок на дверце помещается ${b.racks}. ` : 'Дверца узкая для полок. ' : ''}</p></div>` : ''}`;
 }
+// ---------- техника внутри модуля: кнопка «Техника +» и список «Что внутри» ----------
+let techOpen = false, techSaid = null, stkCol = 0, stkOn = -1;
+const STK_IC = { wash: '<rect x="4" y="3" width="24" height="26" rx="2"/><circle cx="16" cy="18" r="7"/><path d="M8 7h5M22 7h2M11 19c3-2 6 2 10-1"/>', dry: '<rect x="4" y="3" width="24" height="26" rx="2"/><circle cx="16" cy="18" r="7"/><path d="M8 7h5M22 7h2M13 15v6M16 15v6M19 15v6"/>',
+  pair: '<rect x="8" y="2" width="16" height="13" rx="2"/><rect x="8" y="17" width="16" height="13" rx="2"/><circle cx="16" cy="9" r="3.5"/><circle cx="16" cy="24" r="3.5"/>', oven: '<rect x="4" y="4" width="24" height="24" rx="2"/><rect x="8" y="13" width="16" height="11"/><path d="M8 8h2M22 8h2M12 8h8"/>',
+  mw: '<rect x="3" y="8" width="26" height="16" rx="2"/><rect x="6" y="11" width="14" height="10"/><path d="M24 12v0M24 16v0M24 20v0"/>', fridge: '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 13h18M11 7v3M11 16v6"/>', own: '<rect x="5" y="7" width="22" height="18" rx="2" stroke-dasharray="3 3"/><path d="M16 12v8M12 16h8"/>',
+  dish: '<rect x="4" y="4" width="24" height="24" rx="2"/><path d="M4 10h24M9 7h3M16 14v4M10 24a6 6 0 0 1 12 0z"/>', hob: '<rect x="3" y="7" width="26" height="18" rx="2"/><circle cx="11" cy="16" r="4"/><circle cx="22" cy="16" r="3"/>', hood: '<path d="M12 4h8v9l8 8v4H4v-4l8-8z"/>',
+  shelves: '<path d="M5 4v24M27 4v24M5 11h22M5 20h22"/>', drawers: '<rect x="4" y="4" width="24" height="24" rx="2"/><path d="M4 12h24M4 20h24M14 8h4M14 16h4M14 24h4"/>', empty: '<path d="M5 4v24M27 4v24M5 4h22"/>' };
+const stkIc = k => `<svg class="ski" viewBox="0 0 32 32" aria-hidden="true">${STK_IC[k]}</svg>`;
+const TECH = [['wash', 'Стиральная', '600 × 850 × 650'], ['dry', 'Сушильная', '600 × 850 × 650'], ['pair', 'Стиральная и сушка', 'сразу в колонну'], ['oven', 'Духовка', 'ниша 590 мм'], ['mw', 'СВЧ-печь', 'ниша 380 мм'], ['fridge', 'Холодильник', 'встроенный'],
+  ['dish', 'Посудомойка', 'за фасадом'], ['hob', 'Варочная', 'на столешницу'], ['hood', 'Вытяжка', 'встроенная'], ['own', 'Свой прибор', 'по габаритам']];
+/** Куда встанет прибор: 'in' — в этот модуль, 'next' — отдельным пеналом рядом, 'no' — сюда нельзя, why — почему. */
+function techFor(p, k) {
+  const tpl = p.source === 'template', pp = p.params || {}, kind = tpl && !Core.isFree(p) ? pp.kind : '', a = Core.applOf(p);
+  if (k === 'dish') return kind !== 'baseCabinet' ? { no: 'только в нижнюю тумбу' } : a === 'dish' ? { no: 'уже стоит' } : pp.sink ? { no: 'здесь мойка' } : { in: 1 };
+  if (k === 'hob') return kind !== 'baseCabinet' || a === 'dish' ? { no: 'только на нижнюю тумбу' } : pp.hob ? { no: 'уже стоит' } : pp.sink ? { no: 'здесь мойка' } : { in: 1 };
+  if (k === 'hood') return kind !== 'wallCabinet' ? { no: 'только в верхний модуль' } : pp.hoodIn ? { no: 'уже стоит' } : { in: 1 };
+  if (k === 'oven' && kind === 'baseCabinet' && !pp.sink && a !== 'dish') return a === 'oven' ? { no: 'уже стоит' } : { in: 1 };
+  return Core.stackWhy(p) ? { next: 1 } : { in: 1 };
+}
+function techMenu(p) {
+  if (!techOpen) return techSaid && techSaid.id === p.id ? `<p class="tsaid" role="status">${E(techSaid.t)}</p>` : '';
+  const next = TECH.some(([k]) => techFor(p, k).next);
+  return `<div class="tmenu">${TECH.map(([k, t, d]) => { const w = techFor(p, k); return `<button data-a="techAdd:${k}" ${w.no ? 'disabled' : ''}>${stkIc(k)}<span><b>${t}</b><small>${w.no || (w.next ? 'пеналом рядом' : d)}</small></span></button>`; }).join('')}
+    ${next ? `<p class="mute">«Пеналом рядом»: в этот модуль прибор не встанет, появится отдельный пенал сразу после него.</p>` : ''}</div>`;
+}
+const stkNames = p => p.params.stack.cols.flatMap(c => c.items).filter(i => Core.isAppl(i.k)).map(i => ({ wash: 'стиральная', dry: 'сушка', oven: 'духовка', mw: 'микроволновка', fridge: 'холодильник', own: 'прибор' })[i.k]);
+// Название идёт за техникой, пока мастер не написал своё.
+const STK_AUTO = /^(Пенал|Шкаф)( \d+)?$|^Пенал (с духовкой|под (встроенный )?холодильник)$|^Пенал: [а-я, ]+$/;
+function stkName(p) { if (!STK_AUTO.test((p.name || '').trim())) return; const a = [...new Set(stkNames(p))]; p.name = a.length ? 'Пенал: ' + (a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0]) : 'Пенал'; }
+function stkText(p, t, n) {
+  const it = Core.isStack(p.params) ? p.params.stack.cols.flatMap(c => c.items).filter(i => i.k !== 'empty') : []; if (!it.length) return '';
+  const m = new Map(); it.forEach(i => { const k = Core.isAppl(i.k) ? n(Core.STACK[i.k].name).toLowerCase() : i.k; m.set(k, (m.get(k) || 0) + (Core.isAppl(i.k) ? 1 : +i.n || 0)); });
+  return `${t('Внутри', 'Усередині')}: ${[...m].filter(([, v]) => v > 0).map(([k, v]) => k === 'shelves' ? `${t('полок', 'полиць')} ${v}` : k === 'drawers' ? `${t('ящиков', 'шухляд')} ${v}` : k + (v > 1 ? ` × ${v}` : '')).join(', ')}.`;
+}
+// Прибор поменял размер — шкаф подстраивается, если стоял точно под технику.
+function setStk(o, path, fn) {
+  const m = /^products\.(\d+)\.params\.stack\./.exec(path), p = m && o.products && o.products[+m[1]]; if (!p || !Core.isStack(p.params)) return fn();
+  const a = Core.stackNeed(p.params, o); fn(); Core.stackResize(p.params, o, a);
+}
+function stkRow(o, p, i, c, it, j, n, z) {
+  const K = Core.STACK[it.k], on = j === stkOn, q = `products.${i}.params.stack.cols.${c}.items.${j}.`, size = K.free ? `${num(it.w)} × ${num(it.h)} × ${num(it.d)}` : `${it.n != null ? num(it.n) + ' шт., ' : ''}высота ${num(Math.round(z.h))} мм`; let b = '';
+  if (on) {
+    if (K.free) b += `<div class="g3">${stp(q + 'w', 'Ширина', o, 5)}${stp(q + 'h', 'Высота', o, 5)}${stp(q + 'd', 'Глубина', o, 5)}</div><p class="mute pnote">Из паспорта прибора${it.k === 'own' ? '' : ', глубина вместе с дверцей'}.</p>`;
+    else if (it.k !== 'empty') b += `<div class="g3">${it.n != null ? stp(q + 'n', it.k === 'drawers' ? 'Ящиков' : 'Полок', o, 1) : ''}${stp(q + 'h', Core.isAppl(it.k) ? 'Ниша, высота' : 'Высота, мм', o, it.k === 'fridge' ? 5 : Core.isAppl(it.k) ? 1 : 10)}${it.k === 'fridge' ? stp(q + 'split', 'Нижний фасад', o, 5) : ''}</div>`;
+    else b += `<div class="g3">${stp(q + 'h', 'Высота, мм', o, 10)}</div>`;
+    if (K.flex) b += '<p class="mute pnote">Пустая высота: займёт всё свободное место.</p>'; else if (it.k === 'drawers') b += `<p class="mute pnote">Пустая высота: по ${Core.STACK_GAP.drawer} мм на ящик.</p>`;
+    if (it.k === 'dry' && j && p.params.stack.cols[c].items[j - 1].k === 'wash') b += `<div><span class="fl">Как стоит</span><div class="chips"><button data-a="stkOwn:${i}:${c}:${j}:0" aria-pressed="${!it.own}">На стиральной</button><button data-a="stkOwn:${i}:${c}:${j}:1" aria-pressed="${!!it.own}">На своей полке</button></div><p class="mute pnote">${it.own ? 'Марки любые. Полка из двух плит, усиление проверьте на первом изделии.' : 'Только машины одной марки и размера, на фирменный комплект.'}</p></div>`;
+    if (it.k === 'fridge') b += chk(q + 'slide', 'Фасады висят на петлях пенала', o);
+    if (Core.isAppl(it.k)) b += `<div><span class="fl">Чья техника</span><div class="chips"><button data-a="stkSell:${i}:${c}:${j}:0" aria-pressed="${!it.sell}">Клиента</button><button data-a="stkSell:${i}:${c}:${j}:1" aria-pressed="${!!it.sell}">Продаём мы</button></div>${it.sell ? `<div class="crow">${cw(150, inp(q + 'price', 'Цена клиенту, ' + sym(), o, 'number'))}</div><p class="mute pnote">Идёт в итог как есть, без наценки на мебель.</p>` : ''}</div>`;
+  }
+  return `<div class="ski-r${on ? ' on' : ''}"><div class="skh"><button class="skn" data-a="stkPick:${j}" aria-expanded="${on}">${stkIc(it.k)}<span><b>${E(K.name)}</b><small>${size}${it.sell ? ', продаём мы' : ''}</small></span></button><button data-a="stkMove:${i}:${c}:${j}:1" aria-label="Выше" ${j === n - 1 ? 'disabled' : ''}>${ic('up')}</button><button data-a="stkMove:${i}:${c}:${j}:-1" aria-label="Ниже" ${j ? '' : 'disabled'}>${ic('down')}</button><button class="del" data-a="stkDel:${i}:${c}:${j}" aria-label="Убрать" ${n < 2 ? 'disabled' : ''}>${ic('trash')}</button></div>${b ? `<div class="skb">${b}</div>` : ''}</div>`;
+}
+function stackForm(o, p, i) {
+  const pp = p.params, S = pp.stack, q = `products.${i}.params.`, built = Core.buildTemplate(pp, o, p.id); stkCol = Math.min(stkCol, S.cols.length - 1); const c = stkCol, items = S.cols[c].items, Z = built.stackZones[c].list, need = Core.stackNeed(pp, o);
+  if (stkOn >= items.length) stkOn = -1;
+  const all = S.cols.flatMap(x => x.items), mach = all.some(x => Core.STACK[x.k].free), wet = all.some(x => x.k === 'wash' || x.k === 'dry'), plain = !items.some(x => Core.isAppl(x.k)), fit = need.W && (+pp.width !== need.W || +pp.depth !== need.D), warn = Core.stackWarnings(p, o);
+  return `<h3>Что внутри</h3><div class="chips skc">${S.cols.length > 1 ? S.cols.map((_, k) => `<button data-a="stkCol:${k}" aria-pressed="${k === c}">Секция ${k + 1}</button>`).join('') : ''}${S.cols.length < 3 ? `<button data-a="stkAddCol:${i}">+ Секция рядом</button>` : ''}${S.cols.length > 1 ? `<button data-a="stkDelCol:${i}:${c}">Убрать секцию ${c + 1}</button>` : ''}</div>
+    <div class="skl">${items.map((it, j) => stkRow(o, p, i, c, it, j, items.length, Z[j])).reverse().join('')}<div class="skf">${built.stackZones[c].floor ? 'Пол: машина стоит на нём, дна здесь нет' : 'Дно на цоколе'}</div></div>
+    <div class="chips skc"><button data-a="tech">+ Техника</button><button data-a="stkAdd:${i}:shelves">+ Полки</button><button data-a="stkAdd:${i}:drawers">+ Ящики</button><button data-a="stkAdd:${i}:empty">+ Пустое место</button></div>
+    ${warn.length ? `<ul class="skw">${warn.map(([l, t]) => `<li class="${l}">${E(t[0].toUpperCase() + t.slice(1))}</li>`).join('')}</ul>` : ''}
+    <h3>Размеры</h3><div class="grid">${stp(q + 'width', 'Ширина, мм', o, 10)}${stp(q + 'height', 'Высота, мм', o, 10)}${stp(q + 'depth', 'Глубина, мм', o, 10)}${stp(q + 'plinthHeight', 'Цоколь, мм', o, 10)}
+      ${mach ? stp(q + 'stack.side', 'Зазор сбоку, мм', o, 5) + stp(q + 'stack.rear', 'За прибором, мм', o, 10) : ''}${S.cols.length > 1 && plain ? stp(q + `stack.cols.${c}.w`, `Секция ${c + 1}, мм`, o, 10) : ''}${stp(`products.${i}.gapBefore`, 'Зазор перед, мм', o, 10)}
+      ${fit ? `<div class="full"><button data-a="stkFit:${i}">Под технику: ${num(need.W)} × ${num(need.D)}</button></div>` : ''}
+      <div class="full"><span class="fl">Двери</span><div class="chips">${[[2, 'Две створки'], [1, 'Одна'], ...(mach ? [[0, 'Без дверей у машин']] : [])].map(([v, t]) => `<button data-a="stkLeaf:${i}:${v}" aria-pressed="${(S.leaf ?? 2) === v}">${t}</button>`).join('')}</div></div>
+      ${hingeRow(o, p, i)}
+      ${sel(q + 'bodyMaterialID', 'Корпус', o, matOpts(o))}${sel(q + 'bodyEdgeID', 'Кромка корпуса', o, edgeOpts(o))}${sel(q + 'facadeMaterialID', 'Фасады', o, matOpts(o))}${sel(q + 'facadeEdgeID', 'Кромка фасадов', o, edgeOpts(o))}${sel(q + 'backMaterialID', 'Задняя стенка', o, matOpts(o, true))}</div>
+    ${wet ? `<div class="skp"><button data-a="stkPoints:${i}">Вода, слив и розетки в «Замер»</button><p class="mute pnote">Точки встанут сбоку от модуля, чтобы вилку и кран можно было достать. Места примерные, поправьте их в «Замере».</p></div>` : ''}
+    <h3>Состав модуля: ${built.parts.reduce((a, x) => a + x.quantity, 0)} дет.</h3>${tplParts(o, p, i)}${hwTable(built.hardware, o)}${extraHw(o, p, i)}`;
+}
+const stkDo = (i, fn, keep) => { const o = cur(), p = o.products[i]; fn(p, o); stkName(p); if (!keep) techSaid = null; touch(o); render(); };
+Object.assign(actions, {
+  tech: () => { techOpen = !techOpen; techSaid = null; renderPanel(); const m = $('#rpop .tmenu'); if (m) m.scrollIntoView({ block: 'nearest' }); },
+  techAdd: k => {
+    const o = cur(); let i = o.products.findIndex(p => p.id === selProd), p = o.products[i]; if (!p) return; const w = techFor(p, k), was = Core.estimate(o).total; if (w.no) return; techOpen = false; let size = '';
+    if (w.next) {
+      const n = Core.templateProduct(o, 'wardrobe'); Object.assign(n.params, presetParams(o, PRESETS.findIndex(x => x[2].appl === 'ovenTall')), { appl: undefined, shelves: 5, shelvesUp: undefined, ovenAt: undefined, doors: 2, drawers: 0 }); n.name = 'Пенал'; if (p.wall) n.wall = p.wall;
+      o.products.splice(i + 1, 0, n); p = n; i++; selProd = n.id; picked = null; draft = { id: n.id, snap: null };
+    }
+    const pp = p.params, a = [+pp.width, +pp.depth];
+    if (k === 'dish') { Object.assign(pp, { appl: 'dish', width: a[0] < 525 ? 450 : 600, depth: Math.max(a[1], Core.NICHE.dishD) }); delete pp.over; delete pp.hob; applDefaults(pp, Core.layoutOf(o)); p.name = 'Под посудомойку'; }
+    else if (k === 'hob') { pp.hob = true; pp.width = Math.max(a[0], 600); }
+    else if (k === 'hood') pp.hoodIn = true;
+    else if (k === 'oven' && pp.kind === 'baseCabinet') { Object.assign(pp, { appl: 'oven', hob: pp.hob ?? true, width: Math.max(a[0], 600), depth: Math.max(a[1], Core.NICHE.ovenD) }); delete pp.over; delete pp.lid; applDefaults(pp, Core.layoutOf(o)); p.name = 'Тумба под духовку'; }
+    else { Core.toStack(pp, o); stkCol = Math.min(stkCol, pp.stack.cols.length - 1); if (w.next) stkCol = 0; stkOn = Core.stackAdd(pp, o, k, stkCol); stkName(p); openMods.add(p.id); }
+    if (!w.next) size = [['ширина', a[0], +pp.width], ['глубина', a[1], +pp.depth]].filter(q => q[1] !== q[2]).map(q => `${q[0]} ${num(q[1])} → ${num(q[2])} мм`).join(', ');
+    touch(o); const now = Core.estimate(o), gap = priceGaps(now).length;
+    techSaid = { id: p.id, t: `${w.next ? `Добавлен отдельный пенал ${num(pp.width)} × ${num(pp.depth)} мм.` : 'Добавлено.' + (size ? ` Модуль подогнан: ${size}.` : '')} Заказ: ${rub(was)} → ${rub(now.total)}${gap ? ', не все цены вписаны' : ''}.` }; render();
+  },
+  stkPick: j => { stkOn = stkOn === +j ? -1 : +j; renderPanel(); }, stkCol: c => { stkCol = +c; stkOn = -1; renderPanel(); },
+  stkAdd: (i, k) => stkDo(i, (p, o) => { stkOn = Core.stackAdd(p.params, o, k, stkCol); }),
+  stkMove: (i, c, j, d) => stkDo(i, (p, o) => Core.stackEdit(p.params, o, cols => { const q = cols[c].items, a = +j, b = a + +d; [q[a], q[b]] = [q[b], q[a]]; stkOn = stkOn === a ? b : stkOn === b ? a : stkOn; })),
+  stkDel: (i, c, j) => stkDo(i, (p, o) => { Core.stackEdit(p.params, o, cols => cols[c].items.splice(+j, 1)); stkOn = -1; }),
+  stkOwn: (i, c, j, v) => stkDo(i, (p, o) => Core.stackEdit(p.params, o, cols => { cols[c].items[j].own = v === '1'; })),
+  stkSell: (i, c, j, v) => stkDo(i, p => { const it = p.params.stack.cols[c].items[j]; if (v === '1') { it.sell = true; it.price ??= 0; } else delete it.sell; }),
+  stkAddCol: i => stkDo(i, (p, o) => { const t = Core.thicknessOf(o, p.params.bodyMaterialID, 16), had = !Core.stackNeed(p.params, o).W; Core.stackEdit(p.params, o, cols => cols.push({ w: 400, items: [Core.stackItem('shelves', { n: 4 })] })); if (had) p.params.width = +p.params.width + 400 + t; stkCol = p.params.stack.cols.length - 1; stkOn = 0; }),
+  stkDelCol: (i, c) => stkDo(i, (p, o) => { Core.stackEdit(p.params, o, cols => cols.splice(+c, 1)); stkCol = 0; stkOn = -1; }),
+  stkLeaf: (i, v) => stkDo(i, p => { p.params.stack.leaf = +v; delete p.params.hinges; delete p.params.over; }),
+  stkFit: i => stkDo(i, (p, o) => { const n = Core.stackNeed(p.params, o); p.params.width = n.W; p.params.depth = n.D; }),
+  stkPoints: i => {
+    const o = cur(), p = o.products[i]; (o.layout.points ||= []); o.layout.points = o.layout.points.filter(q => q.forProd !== p.id); const add = Core.stackPoints(p, o);
+    add.forEach(({ kind, ...x }) => addPoint(o, kind, { ...x, forProd: p.id })); touch(o); render(); toast(add.length ? `В «Замер» добавлено точек: ${add.length}` : 'Сначала поставьте стиральную или сушку');
+  }
+});
 // Окно техники: только то, что для неё имеет смысл. Приборы без корпуса деталей не дают.
 function applForm(o, p, i) {
   const q = `products.${i}.params.`, k = Core.applOf(p), pp = p.params, free = Core.isFree(p), N = Core.NICHE, built = Core.buildTemplate(pp, o, p.id);
@@ -2577,7 +2694,8 @@ function vProduct(o, p, i) {
     </div>`}
     ${o.layout.corner ? `<span class="fl">Стена</span><div class="chips">${[1, 2].map(n => `<button data-a="prodWall:${i}:${n}" aria-pressed="${(+p.wall === 2 ? 2 : 1) === n}">Стена ${n}</button>`).join('')}</div>` : ''}`;
   let body;
-  if (Core.applOf(p)) body = applForm(o, p, i);
+  if (Core.applOf(p) === 'stack') body = stackForm(o, p, i);
+  else if (Core.applOf(p)) body = applForm(o, p, i);
   else if (p.source === 'template') {
     const q = `products.${i}.params.`;
     const pp = p.params; if (pp.hob) pp.hobW ??= Core.NICHE.hobW;
@@ -2779,13 +2897,13 @@ function roomTable(o, e) {
 
 // Как считается цена и что остаётся мастеру. Две цифры: сколько остаётся после закупки и сколько после всех расходов.
 function priceCard(o, e) {
-  const p = e.price, mode = p.want, q = p.meters || Core.runMeters(o), left = e.total - e.buyCost, clean = e.markupAmount;
+  const p = e.price, mode = p.want, q = p.meters || Core.runMeters(o), left = e.total - e.appliancesCost - e.buyCost, clean = e.markupAmount;
   const hint = { markup: 'К себестоимости прибавляется процент.', meter: `Длина мебели ${num2(q)} м умножается на вашу цену. Входит всё, кроме монтажа.`, factor: 'Закупка (плиты, кромка, фурнитура, столешница) умножается на число. Входит всё, кроме монтажа.' }[mode];
   const field = mode === 'markup' ? cw(120, inp('markupPercent', 'Наценка, %', o, 'number')) : mode === 'meter' ? cw(140, inp('price.meter', 'Цена метра, ' + sym(), o, 'number')) : cw(140, inp('price.factor', 'Умножить на', o, 'number'));
   return `<div class="card prc"><div><h3 style="margin-top:0">Как считать цену</h3><div class="chips">${Object.entries(Core.PRICE_MODES).map(([k, t]) => `<button aria-pressed="${mode === k}" data-a="priceMode:${k}">${t}</button>`).join('')}</div>
     <div class="crow">${field}</div><p class="${p.gap ? 'warn' : 'mute'}" style="margin:8px 0 0">${p.gap ? `Впишите число. Пока цена считается по наценке ${num(+o.markupPercent || 0)} %.` : hint}</p></div>
     <div><h3 style="margin-top:0">Что остаётся вам</h3><dl><dt>После закупки</dt><dd>${rub(left)}</dd><dt>После всех расходов</dt><dd class="${clean < 0 ? 'warn' : ''}">${rub(clean)}</dd></dl>
-    <p class="${clean < 0 ? 'warn' : 'mute'}" style="margin:8px 0 0">${clean < 0 ? 'Цена ниже себестоимости.' : `Из каждых 100 ${sym()} клиента вам остаётся ${num(e.total > 0 ? clean / e.total * 100 : 0)}.`} Расходы: закупка, услуги и монтаж.</p></div></div>`;
+    <p class="${clean < 0 ? 'warn' : 'mute'}" style="margin:8px 0 0">${clean < 0 ? 'Цена ниже себестоимости.' : `Из каждых 100 ${sym()} клиента вам остаётся ${num(e.total - e.appliancesCost > 0 ? clean / (e.total - e.appliancesCost) * 100 : 0)}.`} Расходы: закупка, услуги и монтаж.${e.appliances.length ? ' Техника сюда не входит.' : ''}</p></div></div>`;
 }
 function vEst(o) {
   const e = est;
@@ -2811,6 +2929,7 @@ function vEst(o) {
   ${e.discountAmount ? `<tr><td>Скидка мебельщика ${num(e.discountPercent)} %</td><td class="mute">на плиты, кромку и фурнитуру</td><td class="n">−${rub(e.discountAmount)}</td></tr>` : ''}
   <tr><td><b>Себестоимость</b></td><td></td><td class="n"><b>${rub(e.costPrice)}</b></td></tr>
   <tr><td>${e.price.mode === 'markup' ? `Наценка ${num(+o.markupPercent || 0)} %` : 'Сверх себестоимости'}</td><td>${e.price.mode === 'meter' ? `${num2(e.price.meters)} м × ${rub(o.price.meter)}${e.laborCost ? ' и монтаж' : ''}, минус себестоимость` : e.price.mode === 'factor' ? `закупка × ${num2(+o.price.factor)}${e.laborCost ? ' и монтаж' : ''}, минус себестоимость` : ''}</td><td class="n">${rub(e.markupAmount)}</td></tr>
+  ${e.appliances.map(a => `<tr><td>${E(a.name)}</td><td>${num(a.quantity)} × ${rub(a.price)}, без наценки</td><td class="n">${a.price ? rub(a.cost) : '<span class="nopr">! нет цены</span>'}</td></tr>`).join('')}
   <tr><td><b>Итого для клиента</b></td><td></td><td class="n"><b>${rub(e.total)}</b></td></tr></tbody></table>
   ${o.bazis ? bazisCompare(o) : ''}
   <h2>Настройки раскроя</h2><div class="crow">${cw(76, inp('cutting.kerf', 'Пропил, мм', o, 'number'))}${cw(96, inp('cutting.trim', 'Обрезка, мм', o, 'number'))}${cw(96, inp('cutting.edgeAllowance', 'Запас кромки', o, 'number'))}</div>`;
@@ -2873,7 +2992,7 @@ function frontSVG(o, p, forPdf) {
   return `<svg viewBox="${-pad} ${-pad * .6} ${W + pad * 1.6} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Эскиз ${E(p.name)}" style="color:var(--ink)">
     ${body.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(b.color)}" ${manual ? 'fill-opacity="0.55" ' : ''}stroke="${ink}" stroke-width="${sw}"/>`).join('')}
     ${shelves.map(b => `<line x1="${b.x}" x2="${b.x + b.dx}" y1="${Y(b.y + b.dy / 2)}" y2="${Y(b.y + b.dy / 2)}" stroke="${ink}" stroke-width="${sw}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
-    ${built ? built.extras.filter(x => x.role === 'appl' && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
+    ${built ? built.extras.filter(x => x.role === 'appl' && !x.deco && x.z >= built.D - 1).map(x => `<rect x="${x.x}" y="${Y(x.y + x.dy)}" width="${x.dx}" height="${x.dy}" fill="${x.color}" fill-opacity=".3" stroke="${ink}" stroke-width="${sw * .7}"/>`).join('') : ''}
     ${rods.map(r => `<line x1="${r.x}" x2="${r.x + r.dx}" y1="${Y(r.y + 12)}" y2="${Y(r.y + 12)}" stroke="${ink}" stroke-width="${sw * 3}" stroke-dasharray="${sw * 6} ${sw * 3}" stroke-linecap="round"/>`).join('')}
     ${fac.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="${E(fc)}" fill-opacity="${sliding ? 0.12 : 0.35}" stroke="${ink}" stroke-width="${sw * 1.4}"/>${sliding || /панель/i.test(b.name || '') ? '' : handle(b)}${b.lift ? liftSign(b, sw * .8, ink, Y) : ''}${b.inner ? `<rect x="${b.x + 34}" y="${Y(b.y + b.inner.y + b.inner.h)}" width="${b.dx - 68}" height="${b.inner.h}" fill="none" stroke="${ink}" stroke-width="${sw * .8}" stroke-dasharray="${sw * 6} ${sw * 4}"/>` : ''}`).join('')}
     ${pan.map(b => `<rect x="${b.x}" y="${Y(b.y + b.dy)}" width="${b.dx}" height="${b.dy}" fill="none" stroke="${ink}" stroke-width="${sw * .8}" stroke-dasharray="${sw * 6} ${sw * 4}"/>`).join('')}
@@ -3202,7 +3321,7 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
       g.fillStyle = `rgb(${Math.min(255, r * lum) | 0},${Math.min(255, gg * lum) | 0},${Math.min(255, bb * lum) | 0})`; g.fill();
       if (b.role === 'floor') { g.strokeStyle = 'rgba(120,80,40,.16)'; g.lineWidth = 0.6; g.stroke(); }
       else if (b.role === 'apron') { g.strokeStyle = 'rgba(120,90,60,.18)'; g.lineWidth = 0.6; g.stroke(); }
-      else if (b.role !== 'wall') { const mod = !hasSel && selP && b.productId === selP; g.strokeStyle = selB ? '#ffd2a8' : mod ? '#e0782a' : 'rgba(60,40,20,.34)'; g.lineWidth = selB ? 1.4 : mod ? 1.6 : 0.7; g.stroke(); }
+      else if (b.role !== 'wall') { const mod = !hasSel && selP && b.productId === selP && !b.deco; g.strokeStyle = selB ? '#ffd2a8' : mod ? '#e0782a' : 'rgba(60,40,20,.34)'; g.lineWidth = selB ? 1.4 : mod ? 1.6 : 0.7; g.stroke(); }
       // Фасад: тонкая филёнка и блик сверху, чтобы двери читались как фасады.
       if (FACADE.has(b.role) && n[thin] && !selB) {
         const ax = [0, 1, 2].filter(a => a !== thin), m = Math.min(42, 0.11 * Math.min(D[ax[0]], D[ax[1]]));
@@ -3894,7 +4013,7 @@ function labelBlocks(o, e) {
 function priceSplit(o, total) {
   const ps = Core.roomsOf(o).flatMap(r => r.products.filter(p => !Core.isFree(p) || (p.hardware || []).length).map(p => [r, p]));
   if (ps.length < 2) return [];
-  const w = ps.map(([r, p]) => { try { return Math.max(1, Core.estimate({ ...r, price: null, products: [p], laborCost: 0, layout: { ...r.layout, noTop: true } }).total); } catch { return 1; } });
+  const w = ps.map(([r, p]) => { try { return Math.max(1, Core.estimate({ ...r, price: null, products: [p], laborCost: 0, layout: { ...r.layout, noTop: true } }).price.sum); } catch { return 1; } });
   const S = w.reduce((a, x) => a + x, 0); let left = total;
   return ps.map(([r, p], i) => { const v = i === ps.length - 1 ? left : Math.round(total * w[i] / S); left -= v; return [p, v, r.room && Core.manyRooms(o) ? r.room.name : '']; });
 }
@@ -3920,12 +4039,14 @@ function pantryText(o, p, t) {
 }
 function getList(n, ps, kitchen, more = () => '') { const set = new Map(); ps.filter(p => !Core.isFree(p)).forEach(p => { const k = n(p.name.trim() === 'Мойка' ? 'Тумба под мойку' : p.name) + more(p); set.set(k, (set.get(k) || 0) + (+p.quantity || 1)); });
     return [...set].map(([x, q]) => q > 1 ? `${x}, ${q} шт.` : x).concat(kitchen.filter(k => k.cost > 0 && k.key !== 'plinth').map(k => n(k.name))); }
+/** Техника, которую продаём мы и у которой есть цена: [название, штук]. */
+const soldTech = ps => { const m = new Map(); Core.applSales({ products: ps }).filter(a => a.price).forEach(a => m.set(a.name, (m.get(a.name) || 0) + a.quantity)); return [...m]; };
 /** Содержание КП «под ключ» без картинок: одно и то же для PDF и для страницы по ссылке. Размеров и цен по модулям нет. */
 function keyData(o, e) {
   const { t, n } = kpLang(o), c = o.company, of = Core.offerOf(o), matName = id => n((o.materials.find(m => m.id === id) || {}).name || '');
   const names = q => { const u = k => [...new Set(Core.allProducts(q).filter(p => p.source === 'template' && !Core.isFree(p) && !(k === 'bodyMaterialID' && p.params.appl === 'dish')).map(p => matName(p.params[k])).filter(Boolean))].join(', '); return [u('facadeMaterialID'), u('bodyMaterialID')]; };
   const pay = total => of.prepay ? Math.round(total * of.prepay / 100) : 0;
-  const getOf = (ps, kitchen) => getList(n, ps, kitchen, p => { const s = pantryText(o, p, t); return s && ` (${s})`; }), three = of.three ? threeOf(o) : [];
+  const getOf = (ps, kitchen) => getList(n, ps, kitchen, p => { const s = pantryText(o, p, t); return s && ` (${s})`; }).concat(soldTech(ps).map(([k, q]) => n(k) + (q > 1 ? `, ${q} шт.` : ''))), three = of.three ? threeOf(o) : [];
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set((three.length ? three.flatMap(v => Core.applianceList(v.order)) : Core.applianceList(o)).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], of.tiers.length || three.length ? [] : missingInPrice(e).map(n));
   const p = pay(e.total), one = !of.tiers.length && !three.length, term = +o.schedule.termDays || 0, [f, b] = names(o);
   return {
@@ -3934,7 +4055,7 @@ function keyData(o, e) {
     tiers: of.tiers.map(tr => { const q = Core.tierOrder(o, tr), x = Core.estimate(q), [f, b] = names(q), g = missingInPrice(x), pre = pay(x.total);
       return { name: n(tr.name), price: g.length ? '' : rub(x.total, o), pre: !g.length && pre ? rub(pre, o) : '', f, b, note: tr.note || '' }; }),
     rooms: roomSplit(o, e.total).map(([r, v]) => ({ name: n(r.room.name), price: one && o.offer.roomPrices ? rub(v, o) : '', get: getOf(r.products, Core.kitchenLines(r)) })),
-    inc: of.inc.map(x => t(x.t, x.uk)), get: getOf(Core.allProducts(o), e.kitchen), notIn: [...new Set(notIn)],
+    inc: of.inc.map(x => t(x.t, x.uk)), get: getOf(Core.allProducts(o), e.kitchen), notIn: notIn.filter((x, i) => notIn.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i),
     rows: [term && [t('Срок', 'Термін'), `${term} ${t('рабочих дней', 'робочих днів')} ${of.prepay ? t('после предоплаты', 'після передоплати') : t('после замера', 'після заміру')}`],
       p && [t('Предоплата', 'Передоплата'), one ? `${num(of.prepay)} %, ${rub(p, o)}` : `${num(of.prepay)} % ${three.length ? t('от выбранного варианта', 'від обраного варіанта') : t('от выбранной комплектации', 'від обраної комплектації')}`], p && of.prepay < 100 && [t('Остаток', 'Залишок'), one ? rub(e.total - p, o) : `${num(100 - of.prepay)} %`],
       of.warranty && [t('Гарантия', 'Гарантія'), `${num(of.warranty)} ${t('мес.', 'міс.')}`], [t('Цена действует', 'Ціна діє'), `${c.note || 14} ${t('дней от даты предложения', 'днів від дати пропозиції')}`]].filter(Boolean)
@@ -4089,7 +4210,7 @@ function clientBlocks(o, e) {
     const nIn = p => p.source === 'template' ? Core.buildTemplate(p.params, o, p.id).innerDrawers?.length || 0 : 0;
     o.products.filter(p => !Core.isFree(p)).forEach(p => {
       const pr = p.source === 'template' ? p.params : p.fromParams;
-      const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + (nIn(p) ? t(', внутренних: ', ', внутрішніх: ') + nIn(p) : '') + '.' : ''}${pantryText(o, p, t) && ` ${t('Кладовая за фасадами', 'Комора за фасадами')}: ${pantryText(o, p, t)}.`}`
+      const desc = pr ? `${num(pr.width)} × ${num(pr.height)} × ${num(pr.depth)} мм (Ш × В × Г).${pr.appl === 'dish' ? '' : ` Корпус: ${E(mat(pr.bodyMaterialID))}.`} ${t('Фасады', 'Фасади')}: ${E(mat(pr.facadeMaterialID))}.${pr.shelves ? t(' Полок: ', ' Полиць: ') + pr.shelves + '.' : ''}${pr.doors ? ' Дверей: ' + pr.doors + '.' : ''}${pr.drawers ? t(' Ящиков: ', ' Шухляд: ') + pr.drawers + (nIn(p) ? t(', внутренних: ', ', внутрішніх: ') + nIn(p) : '') + '.' : ''}${pantryText(o, p, t) && ` ${t('Кладовая за фасадами', 'Комора за фасадами')}: ${pantryText(o, p, t)}.`}${p.source === 'template' && Core.isStack(pr) ? ' ' + stkText(p, t, n) : ''}`
         : manualDesc(o, p, t, n);
       const front = svg(frontSVG(o, p, true) || '');
       out.push(`<h2>${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</h2><p>${desc}</p>${front ? `<div style="width:340px">${front}</div>` : ''}`);
@@ -4098,10 +4219,11 @@ function clientBlocks(o, e) {
   // Столешница, фартук, мойка — отдельными строками; что у клиента или без цены, пишем прямо.
   const mk = e.price.goods, kit = e.kitchen.filter(k => k.cost > 0).map(k => [k, Math.round(k.cost * mk)]);
   const notIn = e.kitchen.filter(k => k.off).map(k => n(k.name).toLowerCase()).concat([...new Set(Core.applianceList(o).filter(q => !q.priced).map(q => n(q.name).toLowerCase()))], missingInPrice(e).map(n));
-  const items = e.total - Math.round(e.price.labor) - kit.reduce((a, x) => a + x[1], 0), split = priceSplit(o, items);
+  const items = e.total - Math.round(e.price.labor) - kit.reduce((a, x) => a + x[1], 0) - e.appliancesCost, split = priceSplit(o, items);
   out.push(`<h2>${t('Стоимость', 'Вартість')}</h2><table><tbody>
     ${split.length > 1 ? split.map(([p, v, rn]) => `<tr><td>${rn ? E(n(rn)) + ': ' : ''}${E(n(p.name))}${p.quantity > 1 ? ' — ' + p.quantity + ' шт.' : ''}</td><td class="n">${rub(v)}</td></tr>`).join('') : `<tr><td>${t('Изделия, материалы и фурнитура', 'Вироби, матеріали та фурнітура')}</td><td class="n">${rub(items)}</td></tr>`}
     ${kit.map(([k, v]) => `<tr><td>${E(n(k.name))}, ${num2(k.quantity)} ${k.unit}</td><td class="n">${rub(v)}</td></tr>`).join('')}
+    ${e.appliances.filter(a => a.price).map(a => `<tr><td>${E(n(a.name))}${a.quantity > 1 ? ', ' + a.quantity + ' шт.' : ''}</td><td class="n">${rub(a.cost)}</td></tr>`).join('')}
     ${e.laborCost ? `<tr><td>${t('Работа, доставка, монтаж', 'Робота, доставка, монтаж')}</td><td class="n">${rub(e.price.labor)}</td></tr>` : ''}
     <tr><td><b>${t('Итого', 'Разом')}</b></td><td class="n"><b style="font-size:18px">${rub(e.total)}</b></td></tr></tbody></table>
     ${notIn.length ? `<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(notIn.join(', '))}.</p>` : ''}
