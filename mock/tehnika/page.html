@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Техника внутри модуля</title>
+<meta name="claude:search" content="Кликабельный макет: шкаф-пенал со стиральной и сушильной машиной внутри. Содержимое модуля собирается снизу вверх из техники, полок и ящиков, ширина и глубина подбираются под машины, цена и детали считаются сразу. Тёплая светлая палитра, 3D-рисунок слева, окно модуля справа. Прототип для калькулятора мебели.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header class="top"><h1>Техника внутри модуля</h1><span class="tag">макет, на сайт не залит</span><button id="undo" data-a="undo">Отменить</button><button data-a="notes">Мысли</button></header>
+<main>
+  <section class="stage" aria-label="Рисунок модуля">
+    <canvas id="c" aria-label="Модуль в 3D, поворачивается пальцем"></canvas><svg id="lines" aria-hidden="true"></svg>
+    <div class="views"><button data-a="front" id="bfront">Спереди</button><button data-a="iso" id="biso">3D</button></div>
+    <div class="sum"><b id="total"></b><small id="sub"></small></div>
+  </section>
+  <section class="win" id="win" aria-label="Окно модуля"></section>
+</main>
+<div id="veil" hidden></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
