@@ -306,7 +306,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .planbox:has(~.algt){padding-bottom:62px}
 .inl .k{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--acc);cursor:pointer}
 /* Планировщик */
-.cabnav button em{font-style:normal;font-size:12px;line-height:20px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c8402c;color:#fff;text-align:center;font-weight:700}
+.setnav button em{margin-left:6px;display:inline-block}.cabnav button em,.setnav button em{font-style:normal;font-size:12px;line-height:20px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c8402c;color:#fff;text-align:center;font-weight:700}
 .plhd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:4px 0 12px}.plhd h2{margin:0}
 .plcall{padding:14px 16px}.plct{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px}.plct>div{flex:1}.plct b{display:block;font-size:18px;line-height:1.25}.plct small{display:block;font-size:13.5px;color:var(--mute);margin-top:2px}.plct .big2{font-family:"Space Grotesk",Inter,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
 .plw{flex:none;max-width:45%;font-size:13px;line-height:1.3;padding:5px 11px;border-radius:14px;background:var(--zone2);color:var(--mute);font-weight:600}.plw.hot{background:#fbe9e4;color:#8f2f20}
@@ -330,7 +330,7 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .facb{padding:0 0 14px}.fac1{display:flex;align-items:center;gap:8px;font-size:14px;border-top:1px dashed var(--line)}.fac1 span{flex:1;overflow-wrap:anywhere}.fac1 .rb{width:40px;height:40px;min-height:40px;border:0}.fac1 .rb svg{width:17px;height:17px}.facb .crow{margin:8px 0 0;flex-wrap:nowrap}.facb .crow input{min-height:42px;font-size:16px}.facb .crow button{min-height:42px;padding:4px 14px;flex:none}
 .plhab{padding-bottom:8px}.plhab p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;margin:0;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.plhab p b{font-weight:600}.plhab small{grid-column:1/-1;color:var(--mute);font-size:12.5px}
 .t-call{background:#a8486a}
-@media(max-width:600px){.cabnav button{gap:4px}.cabnav:has(em){gap:4px}.cabnav:has(em) button{padding:6px 5px;font-size:13px}.cabnav:has(em) .pri svg{width:14px;height:14px}.setnav button{white-space:nowrap;padding-inline:4px}.cabnav button em{line-height:18px;height:18px;min-width:18px;font-size:11px}}
+@media(max-width:600px){.cabnav button{gap:4px}.cabnav:has(em){gap:4px}.cabnav:has(em) button{padding:6px 5px;font-size:13px}.cabnav:has(em) .pri svg{width:14px;height:14px}.setnav button{white-space:nowrap;padding-inline:4px}.cabnav button em,.setnav button em{line-height:18px;height:18px;min-width:18px;font-size:11px}}
 @media(max-width:759px){.plb,.plm{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.plb .no{display:none}.plm .pld,.plm .plr{grid-column:1;grid-row:auto}.plr[aria-pressed=true]{margin-bottom:8px}.pld{margin-bottom:6px}.plcall .plbar .plsp{display:none}.payr{grid-template-columns:38px minmax(0,1fr) 106px}.payr .byr{width:38px}.facb .crow label.grow{flex:1 1 60px}}
 /* Календарь заказов */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1628,7 +1628,7 @@ function cabTop(t) {
   const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? (isPlan(listView) ? 'plan' : listView) : set ? 'setup' : screen, hot = hotCount();
   $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="ver${isSite() ? '' : ' try'}" data-a="verOpen" title="Что нового">${isSite() ? 'Версия ' : 'Пробная '}${VERSIONS[0].v}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>`;
   return `<nav class="cabnav" aria-label="Кабинет"><button class="pri" data-a="newPick">${ic('plus')}Заказ</button>${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}${v === 'plan' && hot ? `<em aria-label="позвонить: ${hot}">${hot}</em>` : ''}</button>`).join('')}</nav>` +
-    (screen === 'list' && isPlan(listView) ? `<div class="seg setnav" role="tablist" aria-label="Планировщик">${PLNAV.map(([v, n]) => `<button role="tab" data-a="planTab:${v}" aria-pressed="${listView === v}">${n}</button>`).join('')}</div>` : '') +
+    (screen === 'list' && isPlan(listView) ? `<div class="seg setnav" role="tablist" aria-label="Планировщик">${PLNAV.map(([v, n]) => `<button role="tab" data-a="planTab:${v}" aria-pressed="${listView === v}">${n}${v === 'calls' && hot ? `<em aria-label="позвонить: ${hot}">${hot}</em>` : ''}</button>`).join('')}</div>` : '') +
     (set ? `<div class="seg setnav" role="tablist" aria-label="Настройки">${SETNAV.map(([v, n]) => `<button role="tab" data-a="cab:${v}" aria-pressed="${screen === v}">${n}</button>`).join('')}</div>` : '');
 }
 // Плитка заказа: картинка мебели и что внутри. Если комнат несколько, на картинке та, где мебели больше.
@@ -1662,8 +1662,8 @@ function renderList() {
 }
 
 // ---------- планировщик: звонки, оплаты, план и факт, календарь (расчёты в planner.js) ----------
-const PLNAV = [['calls', 'Звонки'], ['pay', 'Оплаты'], ['fact', 'План и факт'], ['cal', 'Календарь']], isPlan = k => PLNAV.some(x => x[0] === k);
-let planTab = 'calls', planSel = null, factOpen = null, callBack = null;
+const PLNAV = [['cal', 'Календарь'], ['pay', 'Оплаты'], ['fact', 'План'], ['calls', 'Звонки']], isPlan = k => PLNAV.some(x => x[0] === k);
+let planTab = 'cal', planSel = null, factOpen = null, callBack = null;
 const cuName = o => o.customer.name.trim() || `Заказ ${o.number || 'б/н'}`, cuSub = o => (o.customer.name.trim() ? `Заказ ${o.number || 'б/н'}, ` : '') + orderKind(o).toLowerCase();
 const planMsgLang = o => (o.crm || {}).lang || settings.msgLang || 'uk';
 // Смета каждого заказа нужна всем вкладкам; пока заказ не менялся, второй раз не считаем.
