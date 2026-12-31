@@ -305,6 +305,33 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 @media(max-width:600px){.algn{gap:6px;grid-template-columns:auto 1fr 1.5fr}.algn button{padding:4px 6px;gap:4px}}
 .planbox:has(~.algt){padding-bottom:62px}
 .inl .k{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--acc);cursor:pointer}
+/* Планировщик */
+.cabnav button em{font-style:normal;font-size:12px;line-height:20px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c8402c;color:#fff;text-align:center;font-weight:700}
+.plhd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:4px 0 12px}.plhd h2{margin:0}
+.plcall{padding:14px 16px}.plct{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px}.plct>div{flex:1}.plct b{display:block;font-size:18px;line-height:1.25}.plct small{display:block;font-size:13.5px;color:var(--mute);margin-top:2px}.plct .big2{font-family:"Space Grotesk",Inter,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
+.plw{flex:none;max-width:45%;font-size:13px;line-height:1.3;padding:5px 11px;border-radius:14px;background:var(--zone2);color:var(--mute);font-weight:600}.plw.hot{background:#fbe9e4;color:#8f2f20}
+.plcall textarea{font:inherit;font-size:16px;line-height:1.4;color:var(--ink);width:100%;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--zone2);resize:vertical;display:block;min-height:0;height:auto;field-sizing:content}
+.plbar{margin:10px 0 0}.plbar button:not(.seg button),.plbar .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:6px 14px;font-size:15px}.plbar svg,.plo svg{width:18px;height:18px;flex:none}.plbar .seg button{min-height:39px;padding:4px 12px;font-size:14px}.plbar .btn{border:1.5px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500}.plbar .plsp{flex:1}.plbar label.ck{padding:0 4px}
+.plo{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:14px;padding:4px 8px;min-height:40px}
+.plf{margin:12px 0 0}.plf input{min-height:42px;font-size:16px}.plnote{margin:10px 0 0;font-size:13px}
+.plund{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:4px 6px 4px 14px;border-radius:14px;background:#eef5e9;font-size:14px}.plund button{min-height:38px;padding:4px 12px}
+.plb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start}.plb section{display:grid;gap:8px;padding:10px;border-radius:18px;background:var(--zone2)}.plb h3{display:flex;justify-content:space-between;margin:0;font-size:15px;line-height:1.3}.plb h3 span{color:var(--mute);font-weight:500}
+.plc{display:grid;gap:1px;width:100%;text-align:left;padding:9px 11px;border-radius:14px;background:var(--zone);line-height:1.3;font-weight:400;min-height:0}.plc b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.plc small{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.plc.hot .w{color:#b4412f;font-weight:600}.plc[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pllost{margin-top:14px;font-size:15px}.pllost summary{cursor:pointer;color:var(--mute);padding:8px 0}.pllost div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.pllost small{display:block;color:var(--mute);font-size:13px}.pllost button{min-height:38px;padding:4px 14px}
+.plm{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-rows:repeat(var(--n),min-content) 1fr;column-gap:14px;align-items:start}.plm .pld{grid-column:2;grid-row:1/calc(var(--n) + 2)}.plm .plr{grid-column:1}
+.plr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;margin-bottom:8px;padding:10px 14px;border-radius:16px;background:var(--zone);text-align:left;font-weight:400;line-height:1.3}.plr b,.facl b{display:block;font-weight:600;font-size:15px}.plr small,.facl small{display:block;font-size:12.5px;color:var(--mute)}.plr small.warn,.facl small.warn{color:var(--warn)}.plr .q,.facl .q{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.plr[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.plg{grid-column:1/-1;height:6px;border-radius:6px;background:var(--zone2);overflow:hidden;margin-top:5px}.plg i{display:block;height:100%;background:var(--ok)}
+.payl{margin-top:12px;border-top:1px solid var(--line)}.payr{display:grid;grid-template-columns:44px minmax(0,1fr) 124px;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.payr .byr{display:grid;grid-template-columns:22px;place-content:center;width:44px;min-height:44px;padding:0;border:0}.payr .pn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}.payr .pn b{font-weight:600}.payr .pn small{font-size:13px;color:var(--mute)}.payr input{min-height:42px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.payr input[type=date]{width:142px;min-height:38px;padding:4px 8px;font-size:14px;font-weight:400;text-align:left}.payr .stp.sm{display:flex;align-items:center}.payr .stp.sm b{min-width:46px;text-align:center;font-size:14px}.payr .stp.sm button{padding:0;min-height:38px;height:38px;width:38px;min-width:38px}
+.plbars{display:grid;gap:12px}.plbars p{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px;font-size:15px}.plbars b{white-space:nowrap}.plbars u{display:block;height:14px;border-radius:7px;background:var(--zone2);overflow:hidden}.plbars u i{display:block;height:100%;border-radius:7px;background:var(--wood)}.plbars .g{background:var(--ok)}.plbars .plan{background:repeating-linear-gradient(135deg,#4f7a3a 0 5px,#8fae7f 5px 10px)}
+.plsay{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:#eef5e9;color:#35552a;font-size:15px;line-height:1.4}.plsay.w{background:#fbe9e4;color:#8f2f20}button.plsay{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;margin:8px 0;font-size:14px;font-weight:400}button.plsay span{flex:1}button.plsay i{font-style:normal;font-weight:600;font-size:13px;white-space:nowrap}
+.plkv{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:12px 0 0;font-size:15px}.plkv dt{color:var(--mute)}.plkv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.plkv small{font-weight:400;color:var(--mute)}
+.facs{padding:4px 16px}.facl+.facl{border-top:1px solid var(--line)}.facl>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;border:0;border-radius:0;padding:10px 0;text-align:left;font-weight:400;line-height:1.3}.facl b svg{width:16px;height:16px;color:var(--ok);vertical-align:-3px;margin-left:5px}
+.fb{grid-column:1/-1;display:grid;gap:3px;margin-top:5px}.fb i{display:block;height:6px;border-radius:4px;background:#d9c6ab}.fb .g{background:var(--ok)}.fb .over{background:#c8402c}
+.facb{padding:0 0 14px}.fac1{display:flex;align-items:center;gap:8px;font-size:14px;border-top:1px dashed var(--line)}.fac1 span{flex:1;overflow-wrap:anywhere}.fac1 .rb{width:40px;height:40px;min-height:40px;border:0}.fac1 .rb svg{width:17px;height:17px}.facb .crow{margin:8px 0 0;flex-wrap:nowrap}.facb .crow input{min-height:42px;font-size:16px}.facb .crow button{min-height:42px;padding:4px 14px;flex:none}
+.plhab{padding-bottom:8px}.plhab p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;margin:0;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.plhab p b{font-weight:600}.plhab small{grid-column:1/-1;color:var(--mute);font-size:12.5px}
+.t-call{background:#a8486a}
+@media(max-width:600px){.cabnav button{gap:4px}.cabnav:has(em){gap:4px}.cabnav:has(em) button{padding:6px 5px;font-size:13px}.cabnav:has(em) .pri svg{width:14px;height:14px}.setnav button{white-space:nowrap;padding-inline:4px}.cabnav button em{line-height:18px;height:18px;min-width:18px;font-size:11px}}
+@media(max-width:759px){.plb,.plm{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.plb .no{display:none}.plm .pld,.plm .plr{grid-column:1;grid-row:auto}.plr[aria-pressed=true]{margin-bottom:8px}.pld{margin-bottom:6px}.plcall .plbar .plsp{display:none}.payr{grid-template-columns:38px minmax(0,1fr) 106px}.payr .byr{width:38px}.facb .crow label.grow{flex:1 1 60px}}
 /* Календарь заказов */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .wd{font-size:12px;color:var(--mute);text-align:center;padding:2px 0}
@@ -535,6 +562,7 @@ const IC = {
   edge: '<rect x="4" y="7" width="16" height="11" rx="1"/><path d="M3 6.5h18" stroke-width="3.2"/>',
   drill: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="7.5" cy="9.5" r="1.6"/><circle cx="16.5" cy="9.5" r="1.6"/><circle cx="7.5" cy="15" r="1.6"/><circle cx="16.5" cy="15" r="1.6"/>',
   sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2"/>',
+  phone: '<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
 IC.project = IC.scene; IC.add = IC.sofa; IC.mod = IC.scene; IC.room = IC.wall; IC.orders = IC.list; IC.catalog = IC.book; IC.settings = IC.gear;
@@ -657,6 +685,8 @@ function loadLocal() { try { return JSON.parse(localStorage.getItem(LS) || '[]')
 function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(orders)); } catch {} }
 const pending = new Map(); let saveTimer = null;
 function touch(o) {
+  // Правка из планировщика в шаги отмены не входит: «Отменить» в заказе не должно стереть оплату.
+  if (o.id !== curId && hist.id === o.id) hist.id = null;
   o.updatedAt = Date.now(); histRecord(o); saveLocal(); fbPush(o);
   if (db) { pending.set(o.id, o); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
 }
@@ -933,7 +963,7 @@ const actions = {
   open: id => { curId = id; tab = 'project'; picked = null; selProd = null; planWall = 1; const o = cur(); panel = o && o.products.length ? null : 'room'; render(); scrollTo(0, 0); },
   edit: id => { curId = id; tab = 'client'; panel = null; picked = null; selProd = null; render(); },
   delOrderId: id => { const o = orders.find(x => x.id === id); ask(`Удалить заказ ${o ? o.number : ''}${o && o.customer.name ? ' · ' + o.customer.name : ''}? Это нельзя отменить.`, 'Удалить', async () => { await removeOrder(id); render(); toast('Заказ удалён'); }); },
-  cab: k => { curId = null; if (k === 'setup') screen = setScreen; else if (['rules', 'catalog', 'sync', 'settings'].includes(k)) screen = setScreen = k; else { screen = 'list'; listView = k; } render(); scrollTo(0, 0); },
+  cab: k => { curId = null; if (k === 'setup') screen = setScreen; else if (['rules', 'catalog', 'sync', 'settings'].includes(k)) screen = setScreen = k; else { screen = 'list'; listView = k === 'plan' ? planTab : k; callBack = null; if (listView === 'calls') planSel = null; } render(); scrollTo(0, 0); },
   sec: k => { secOpen.has(k) ? secOpen.delete(k) : secOpen.add(k); priceOpen = null; pricesDraw('sec-' + k); },
   pOpen: k => { priceOpen = priceOpen === k ? null : k; pricesDraw('po-' + k); },
   priceGaps: () => { const used = est; if (!used) return; secOpen.clear();
@@ -1006,7 +1036,7 @@ const actions = {
     if (k === 'file') return actions.backupLoad();
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
-      const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+      const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
       o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey; if (o.layout) o.layout.points = []; (o.rooms || []).forEach(q => { delete q.survey; if (q.layout) q.layout.points = []; });
       Core.allProducts(o).forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
@@ -1139,8 +1169,8 @@ const actions = {
   },
   tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
-  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
-  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; delete o.share; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
+  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
+  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
   addMat: () => { const o = target(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); priceOpen = 'mat-' + (o.materials.length - 1); touchT(o); render(); },
   delMat: i => { const o = target(); const id = o.materials[i].id; const usedBy = o !== catalog && Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); priceOpen = null; touchT(o); render(); },
   addEdge: () => { const o = target(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); priceOpen = 'edge-' + (o.edgeBands.length - 1); touchT(o); render(); },
@@ -1497,6 +1527,7 @@ function vBuy(o) {
     return secCard('b-' + g.key, left ? ICB[g.key] : 'ok', g.title, sub, g.items.filter(x => !x.price).length, () => g.items.map(row).join('') + (NOTE[g.key] ? `<p class="mute bynote">${NOTE[g.key]}</p>` : ''), left ? '' : ' got');
   };
   return `<div class="bysum"><div><b>${B.open ? `Осталось купить: ${B.open} из ${n}` : 'Всё куплено'}</b><span class="mute">${B.open < n && B.open ? `ещё на ${rub(B.rest)}, всего ${rub(B.total)}` : `всего ${rub(B.total)}`}${est.discountPercent ? `, со скидкой ${num(est.discountPercent)} %` : ''}</span></div></div>
+    ${B.open ? coverNote(o, Planner.cover(o, est, B), true) : ''}
     ${B.gaps ? `<button class="chkln" data-a="tab:est">${ic('warnI')}<span>Без цены: ${B.gaps}, сумма неполная</span><i>Вписать →</i></button>` : ''}
     ${B.missing.length ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>Не вошли в листы: ${E([...new Set(B.missing)].join(', '))}</span><i>Проверка →</i></button>` : ''}
     <div class="bar bybar">${share ? `<button class="pri" data-a="buyShare">${ic('send')} Отправить</button>` : ''}<button class="${share ? '' : 'pri'}" data-a="buyCopy">${ic('copy')} Скопировать</button><button data-a="buyPdf">${ic('save')} PDF</button></div>
@@ -1591,12 +1622,13 @@ function versionCard() {
     <h3 class="vold">Прошлые версии</h3>
     ${old.map(x => `<details><summary><b>${x.v}</b><span>${E(x.title)}</span><small>${x.date}</small></summary><div class="vb">${x.parts.map(p => (x.parts.length > 1 ? `<b>${E(p.title)}</b>` : '') + verItems(p)).join('')}</div></details>`).join('')}</div>`;
 }
-const CAB = [['list', 'orders', 'Заказы'], ['cal', 'cal', 'Календарь'], ['setup', 'settings', 'Настройки']];
+const CAB = [['list', 'orders', 'Заказы'], ['plan', 'cal', 'Планировщик'], ['setup', 'settings', 'Настройки']];
 const SETNAV = [['rules', 'Правила'], ['catalog', 'Справочник'], ['sync', 'Данные'], ['settings', 'Telegram']];
 function cabTop(t) {
-  const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? listView : set ? 'setup' : screen;
+  const set = SETNAV.some(x => x[0] === screen), k = screen === 'list' ? (isPlan(listView) ? 'plan' : listView) : set ? 'setup' : screen, hot = hotCount();
   $('#top').innerHTML = `<div class="row1"><h1>${E(t)}</h1><button class="ver${isSite() ? '' : ' try'}" data-a="verOpen" title="Что нового">${isSite() ? 'Версия ' : 'Пробная '}${VERSIONS[0].v}</button><button class="rb" data-a="scan" aria-label="Найти деталь по QR">${ic('qr')}</button></div>`;
-  return `<nav class="cabnav" aria-label="Кабинет"><button class="pri" data-a="newPick">${ic('plus')}Заказ</button>${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}</button>`).join('')}</nav>` +
+  return `<nav class="cabnav" aria-label="Кабинет"><button class="pri" data-a="newPick">${ic('plus')}Заказ</button>${CAB.map(([v, i, n]) => `<button data-a="cab:${v}" aria-pressed="${k === v}">${ic(i)}${n}${v === 'plan' && hot ? `<em aria-label="позвонить: ${hot}">${hot}</em>` : ''}</button>`).join('')}</nav>` +
+    (screen === 'list' && isPlan(listView) ? `<div class="seg setnav" role="tablist" aria-label="Планировщик">${PLNAV.map(([v, n]) => `<button role="tab" data-a="planTab:${v}" aria-pressed="${listView === v}">${n}</button>`).join('')}</div>` : '') +
     (set ? `<div class="seg setnav" role="tablist" aria-label="Настройки">${SETNAV.map(([v, n]) => `<button role="tab" data-a="cab:${v}" aria-pressed="${screen === v}">${n}</button>`).join('')}</div>` : '');
 }
 // Плитка заказа: картинка мебели и что внутри. Если комнат несколько, на картинке та, где мебели больше.
@@ -1619,7 +1651,7 @@ function renderList() {
   const all = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const list = q && listView === 'list' ? all.filter(o => [o.number, o.customer.name, o.customer.phone, o.customer.address].join(' ').toLowerCase().includes(q)) : all;
   const seg = nav + (listView === 'list' && all.length > 3 ? `<input id="oq" type="search" placeholder="Поиск: номер, клиент, телефон, адрес" value="${E(orderQuery)}" style="margin-bottom:10px" aria-label="Поиск заказа">` : '');
-  m.innerHTML = all.length ? seg + (listView === 'cal' ? vCalendar() : `<div class="tiles">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
+  m.innerHTML = all.length ? seg + (isPlan(listView) ? ({ calls: vCalls, pay: vPay, fact: vFact, cal: vCalendar })[listView]() : `<div class="tiles">${list.length ? '' : '<p class="mute">Ничего не найдено</p>'}${list.map(o => {
     const e = Core.estimate(o); ensureOrder(o);
     const st = Core.orderStage(o), dl = Core.deadline(o), left = dl ? Core.workdaysBetween(DAY(), dl) : null, id = E(o.id), n = E(o.number), addr = (o.customer.address || '').trim();
     const due = dl && st.key !== 'closed' ? `<span>до ${fdate(dl)}</span><span class="${left < 0 ? 'warn' : ''}">${left >= 0 ? 'ещё ' + left : 'просрочено ' + -left} раб. дн.</span>` : '';
@@ -1629,10 +1661,144 @@ function renderList() {
     : nav + `<div class="card"><h2 style="margin-top:0">Первый заказ</h2><p>Сначала заполните <button class="ghost" data-a="catalog" style="padding:0 4px;min-height:0">справочник цен</button>: материалы, кромку, фурнитуру и услуги. Затем создайте заказ, задайте стену и соберите изделия из библиотеки модулей: шкафы, тумбы, мойки, верхние модули, пеналы. Приложение посчитает раскрой, кромку, фурнитуру, смету и цену, покажет 3D, подготовит КП и этикетки с QR для цеха.</p><div class="bar"><button class="pri" data-a="newPick">+ Новый заказ</button></div></div>` + syncCard() + backupCard();
 }
 
+// ---------- планировщик: звонки, оплаты, план и факт, календарь (расчёты в planner.js) ----------
+const PLNAV = [['calls', 'Звонки'], ['pay', 'Оплаты'], ['fact', 'План и факт'], ['cal', 'Календарь']], isPlan = k => PLNAV.some(x => x[0] === k);
+let planTab = 'calls', planSel = null, factOpen = null, callBack = null;
+const cuName = o => o.customer.name.trim() || `Заказ ${o.number || 'б/н'}`, cuSub = o => (o.customer.name.trim() ? `Заказ ${o.number || 'б/н'}, ` : '') + orderKind(o).toLowerCase();
+const planMsgLang = o => (o.crm || {}).lang || settings.msgLang || 'uk';
+// Смета каждого заказа нужна всем вкладкам; пока заказ не менялся, второй раз не считаем.
+const estMemo = new Map();
+function estOf(o) { ensureOrder(o); const k = JSON.stringify({ ...o, crm: 0, pay: 0, costs: 0, schedule: 0, share: 0, updatedAt: 0 }), h = estMemo.get(o.id); if (h && h.k === k) return h.e; const e = Core.estimate(o); estMemo.set(o.id, { k, e }); return e; }
+const debtOf = o => o.pay ? Planner.payments(o, estOf(o).total).debt : 0;
+const callRows = () => orders.map(o => { ensureOrder(o); const debt = debtOf(o), c = Planner.call(o, { debt }); return c && { o, debt, ...c }; }).filter(Boolean).sort(Planner.byHeat);
+const hotCount = () => callRows().filter(c => c.hot).length;
+const planOrd = id => orders.find(o => o.id === String(id));
+function planPick(list) { if (!list.some(o => o.id === planSel)) planSel = list.length ? list[0].id : null; return planOrd(planSel); }
+const planOpenBtn = o => `<button class="ghost plo" data-a="open:${E(o.id)}">${ic('scene')}Открыть заказ</button>`;
+
+function vCalls() {
+  const all = callRows(), hot = all.filter(c => c.hot), lost = orders.filter(o => (o.crm || {}).lost);
+  if (!all.some(c => c.o.id === planSel)) planSel = all.length ? all[0].o.id : null;
+  const c = all.find(x => x.o.id === planSel);
+  const card = x => `<button class="plc${x.hot ? ' hot' : ''}" id="pc-${E(x.o.id)}" data-a="callSel:${E(x.o.id)}" aria-pressed="${x.o.id === planSel}"><b>${E(cuName(x.o))}</b><small>${E(cuSub(x.o))}</small><small class="w">${E(x.why)}</small>${x.step === 4 && x.debt > 0 ? `<small>должен ${rub(x.debt, x.o)}</small>` : ''}</button>`;
+  return `<div class="plhd"><h2>${hot.length ? `Сегодня позвонить: ${hot.length}` : 'На сегодня все обзвонены'}</h2></div>
+    ${callBack ? `<div class="plund"><span>${E(callBack.text)}</span><button class="ghost" data-a="callUndo">Вернуть</button></div>` : ''}
+    ${c ? callCard(c) : ''}
+    <div class="plb">${Planner.STEPS.map((n, i) => { const l = all.filter(x => x.step === i); return `<section class="${l.length ? '' : 'no'}"><h3>${n}<span>${l.length}</span></h3>${l.map(card).join('')}</section>`; }).join('')}</div>
+    ${lost.length ? `<details class="pllost"><summary>Отказались: ${lost.length}</summary>${lost.map(o => `<div><span><b>${E(cuName(o))}</b><small>${E(cuSub(o))}</small></span><button data-a="callBackIn:${E(o.id)}">Вернуть</button></div>`).join('')}</details>` : ''}`;
+}
+function callCard(c) {
+  const o = c.o, id = E(o.id), crm = o.crm || {}, lang = planMsgLang(o), tel = o.customer.phone.replace(/[^\d+]/g, ''), msg = Planner.message(o, lang, { debt: c.debt, money: v => rub(v, o) });
+  return `<div class="card plcall" id="plcard"><div class="plct"><div><b>${E(cuName(o))}</b><small>${E(cuSub(o))}, ${rub(estOf(o).total, o)}</small></div><span class="plw${c.hot ? ' hot' : ''}">${E(c.why)}</span></div>
+    <textarea id="plmsg" rows="3" aria-label="Сообщение клиенту">${E(msg)}</textarea>
+    <div class="bar plbar">${tel ? `<a class="btn" href="tel:${E(tel)}">${ic('phone')}Позвонить</a>` : ''}${navigator.share ? `<button data-a="callShare">${ic('send')}Отправить</button>` : ''}<button data-a="callCopy">${ic('copy')}Скопировать</button><div class="seg" role="group" aria-label="Язык сообщения">${[['uk', 'UA'], ['ru', 'RU']].map(([k, t]) => `<button data-a="callLang:${k}" aria-pressed="${lang === k}">${t}</button>`).join('')}</div></div>
+    ${tel ? '' : '<p class="mute plnote">Телефон не вписан. Он в заказе, в окне «Клиент».</p>'}
+    <div class="crow plf"><label class="grow">О чём договорились<input id="pl-note" data-pl="note:${id}" value="${E(crm.note || '')}" autocomplete="off"></label><label style="flex:0 0 150px">Перезвонить<input id="pl-next" type="date" data-pl="next:${id}" value="${E(crm.next || '')}"></label></div>
+    <div class="bar plbar"><button class="pri" data-a="callDone:${id}">${ic('ok')}Поговорили</button>${c.step < 3 ? `<button data-a="callMove:${id}:1">${E(Planner.STEPS[c.step + 1])}${ic('right')}</button>` : c.step === 3 ? `<button data-a="planGo:pay:${id}">Внёс предоплату${ic('right')}</button>` : `<button data-a="planGo:pay:${id}">Оплаты${ic('right')}</button>`}${c.step > 0 && c.step < 4 ? `<button class="ghost" data-a="callMove:${id}:-1">${ic('left')}${E(Planner.STEPS[c.step - 1])}</button>` : ''}<span class="plsp"></span>${c.step < 4 ? `<button class="ghost del" data-a="callLost:${id}">Отказался</button>` : ''}${planOpenBtn(o)}</div></div>`;
+}
+
+// Список заказов слева и подробности справа; на телефоне подробности раскрываются под строкой.
+function planSplit(list, row, detail) {
+  const o = planPick(list), at = list.indexOf(o);
+  return `<div class="plm" style="--n:${list.length}">${list.map((x, i) => `<button class="plr" id="pr-${E(x.id)}" data-a="planSel:${E(x.id)}" aria-pressed="${i === at}">${row(x)}</button>${i === at ? `<div class="pld">${detail(x)}</div>` : ''}`).join('')}</div>`;
+}
+const plMoney = l => l.filter(o => o.currency !== 'USD');
+function vPay() {
+  const P = new Map(), list = orders.filter(o => !(o.crm || {}).lost && estOf(o).total > 0); if (!list.length) return '<p class="mute">Здесь появятся заказы, у которых посчитана цена.</p>';
+  list.forEach(o => P.set(o.id, Planner.payments(o, estOf(o).total)));
+  const rank = o => { const p = P.get(o.id); return p.got > 0 || p.blind ? (p.debt > 0 || p.blind ? 0 : 2) : o.schedule.done.close ? 2 : 1; };
+  list.sort((a, b) => rank(a) - rank(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  const work = plMoney(list).filter(o => P.get(o.id).got > 0), debt = work.reduce((a, o) => a + Math.max(0, P.get(o.id).debt), 0), got = work.reduce((a, o) => a + P.get(o.id).got, 0);
+  return `<div class="plhd"><h2>${debt ? `Клиенты должны ${rub(debt, null)}` : 'Долгов по начатым заказам нет'}</h2><span class="mute">${got ? `получено ${rub(got, null)}, заказов с оплатой: ${work.length}` : 'Оплаты пока не записаны'}</span></div>
+    ${planSplit(list, o => { const p = P.get(o.id); return `<span><b>${E(cuName(o))}</b><small>${E(cuSub(o))}</small></span><span class="q"><b>${rub(p.total, o)}</b><small class="${p.debt < 0 || p.blind ? 'warn' : ''}">${p.blind ? 'сумма не вписана' : !p.got ? 'не платил' : p.debt > 0 ? `должен ${rub(p.debt, o)}` : p.debt < 0 ? `переплата ${rub(-p.debt, o)}` : 'оплачен'}</small></span><i class="plg"><i style="width:${p.total > 0 ? Math.min(100, p.got / p.total * 100) : 0}%"></i></i>`; }, o => payCard(o, P.get(o.id)))}`;
+}
+function coverNote(o, c, link) {
+  const r = v => rub(Math.abs(v), o), gap = c.gaps ? ' Но не у всех позиций есть цена, закупка выйдет дороже.' : '';
+  const t = !c.need ? '' : c.ok ? (c.first ? `На закупку хватает, останется ${r(c.left)}.` : `Предоплаты ${r(c.have)} хватит на закупку, останется ${r(c.left)}.`)
+    : c.first ? `На закупку не хватает ${r(c.left)}. Попросите доплату или придётся вложить свои.` : c.pct > 100 ? `Закупка дороже всего заказа на ${r(c.need - estOf(o).total)}. Проверьте цену.` : `Предоплаты ${r(c.have)} не хватит на закупку, нужно ещё ${r(c.left)}. Просите от ${c.pct} %.`;
+  if (!t) return ''; const cls = `plsay${c.ok && !c.gaps ? '' : ' w'}`;
+  return link ? `<button class="${cls}" data-a="planGo:pay:${E(o.id)}"><span>${t}${gap}</span><i>Оплаты →</i></button>` : `<p class="${cls}">${t}${gap}</p>`;
+}
+function payCard(o, p) {
+  const e = estOf(o), B = Core.purchaseList(o, e), c = Planner.cover(o, e, B, p), id = E(o.id), top = Math.max(p.total, c.need, 1), nm = o.customer.name.trim();
+  const row = r => {
+    const k = `${id}:${E(r.id)}`, bad = r.ok && !r.got, v = Math.round(r.ok ? r.got : r.due);
+    const sub = r.ok ? `<input type="date" id="pd-${E(r.id)}" data-pl="paydate:${k}" value="${E(r.date)}" aria-label="${E(r.name)}: когда получено">` : r.pct && !r.last ? `<span class="stp sm"><button data-a="payPct:${k}:-5" aria-label="${E(r.name)}: меньше процентов">−</button><b>${num(r.pct)} %</b><button data-a="payPct:${k}:5" aria-label="${E(r.name)}: больше процентов">+</button></span>` : '<small>всё, что осталось</small>';
+    return `<div class="payr${r.ok ? ' ok' : ''}"><button class="byr${r.ok ? ' done' : ''}" id="pb-${E(r.id)}" role="checkbox" aria-checked="${r.ok}" aria-label="${E(r.name)}: получено" data-a="payTick:${k}"><i class="bx" aria-hidden="true"></i></button><span class="pn"><b>${E(r.name)}</b>${sub}</span><input id="ps-${E(r.id)}" data-pl="paysum:${k}" inputmode="decimal" ${bad ? 'class="pr" placeholder="!"' : ''} value="${bad ? '' : num(v)}" aria-label="${E(r.name)}, сумма" autocomplete="off"></div>`;
+  };
+  return `<div class="card"><div class="plct"><div><b class="big2">${rub(p.got, o)}</b><small>получено из ${rub(p.total, o)}${p.debt > 0 ? `, ${nm ? E(nm) : 'клиент'}: ещё ${rub(p.debt, o)}` : p.debt < 0 ? `, лишних ${rub(-p.debt, o)}` : ''}</small></div>${planOpenBtn(o)}</div>
+    <div class="payl">${p.rows.map(row).join('')}</div><p class="mute plnote">Отметьте платёж, когда получили деньги. Пришло меньше? Сначала впишите сумму, разница перейдёт дальше.</p></div>
+    ${c.need ? `<div class="card"><h3>Хватит ли на закупку</h3><div class="plbars"><div><p><span>Закупка${e.appliancesCost ? ' вместе с техникой' : ''}</span><b>${rub(c.need, o)}</b></p><u><i style="width:${c.need / top * 100}%"></i></u></div><div><p><span>${c.first ? 'Деньги клиента' : 'Предоплата по плану'}</span><b>${rub(c.have, o)}</b></p><u><i class="g${c.first ? '' : ' plan'}" style="width:${Math.min(100, c.have / top * 100)}%"></i></u></div></div>${c.bought ? '<p class="plsay">По списку закупки всё уже куплено.</p>' : ''}${coverNote(o, c)}</div>` : ''}`;
+}
+
+function vFact() {
+  const list = orders.filter(o => !(o.crm || {}).lost && estOf(o).total > 0); if (!list.length) return '<p class="mute">Здесь появятся заказы, у которых посчитана цена.</p>';
+  const F = new Map(list.map(o => [o.id, Planner.fact(o, estOf(o))])), rank = o => F.get(o.id).any ? 0 : o.schedule.done.prepay ? 1 : 2;
+  list.sort((a, b) => rank(a) - rank(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  const hab = Planner.habits(list.map(o => F.get(o.id)));
+  return `<div class="plhd"><h2>Где ушли деньги</h2><span class="mute">Вписывайте траты по чекам, и будет видно, сколько вы заработали на самом деле.</span></div>
+    ${hab.length ? `<div class="card plhab"><h3>На чём ошибаетесь чаще всего</h3>${hab.map(h => `<p><b>${h.name}</b><span class="${h.pct > 0 ? 'warn' : ''}">${h.pct > 0 ? 'дороже' : 'дешевле'} плана на ${Math.abs(h.pct)} %</span><small>${h.side} из ${h.of} заказов</small></p>`).join('')}</div>` : ''}
+    ${planSplit(list, o => { const f = F.get(o.id), d = f.earned - f.planned; return `<span><b>${E(cuName(o))}</b><small>${E(cuSub(o))}</small></span><span class="q"><b>${rub(f.earned, o)}</b><small class="${d < 0 ? 'warn' : ''}">${!f.any ? 'по плану' : d < 0 ? `меньше на ${rub(-d, o)}` : d > 0 ? `больше на ${rub(d, o)}` : 'как в плане'}</small></span>`; }, o => factCard(o, F.get(o.id)))}`;
+}
+function factCard(o, f) {
+  const id = E(o.id), mx = Math.max(1, ...f.lines.map(l => Math.max(l.plan, l.spent))), r = v => rub(v, o), pc = v => f.lines.reduce((a, l) => a + v(l), 0), up = (m, c) => c > 0 ? num(m / c * 100) + ' %' : '—', cost = pc(l => l.final), plan = pc(l => l.plan);
+  const line = l => {
+    const on = factOpen === l.key;
+    return `<div class="facl${on ? ' on' : ''}"><button id="fl-${l.key}" data-a="factOpen:${l.key}" aria-expanded="${on}"><span><b>${l.name}${l.shut ? ic('ok') : ''}</b><small>${l.plan ? `план ${r(l.plan)}` : 'в цене нет'}</small></span><span class="q"><b class="${l.diff > 0 ? 'warn' : ''}">${l.items.length || l.shut ? r(l.spent) : '—'}</b><small class="${l.diff > 0 ? 'warn' : ''}">${l.diff > 0 ? '+' + r(l.diff) : l.diff < 0 ? '−' + r(-l.diff) : l.shut ? 'ровно' : l.items.length ? `осталось ${r(l.plan - l.spent)}` : 'впишите'}</small></span><i class="fb"><i style="width:${l.plan / mx * 100}%"></i><i class="${l.spent > l.plan ? 'over' : 'g'}" style="width:${l.spent / mx * 100}%"></i></i></button>
+      ${on ? `<div class="facb">${l.items.map(x => `<div class="fac1"><span>${fdate(x.date)}${x.note ? ', ' + E(x.note) : ''}</span><b>${r(x.sum)}</b><button class="rb del" data-a="factDel:${id}:${E(x.id)}" aria-label="Удалить трату ${r(x.sum)}">${ic('x')}</button></div>`).join('')}
+        <div class="crow"><label style="flex:0 0 104px">Сумма, ${sym(o)}<input id="fs" inputmode="decimal" autocomplete="off"></label><label class="grow">За что<input id="fn" autocomplete="off" placeholder="не обязательно"></label><button class="pri" data-a="factAdd:${id}:${l.key}">Добавить</button></div>
+        ${l.shut && !l.mark ? '' : `<div class="bar plbar">${l.plan > l.spent && !l.shut ? `<button data-a="factEven:${id}:${l.key}">Вышло ровно по плану</button>` : ''}<label class="ck"><input type="checkbox" id="fx-${l.key}" data-pl="shut:${id}:${l.key}" ${l.mark ? 'checked' : ''}><span>Больше трат не будет</span></label></div>`}</div>` : ''}</div>`;
+  };
+  return `<div class="card"><div class="plct"><div><b class="big2 ${f.earned < 0 ? 'warn' : ''}">${r(f.earned)}</b><small>${f.any && !f.open ? 'заработали' : f.any ? 'выходит заработок' : 'заработок по плану'}${f.any ? `, планировали ${r(f.planned)}` : ''}</small></div>${planOpenBtn(o)}</div>
+    <dl class="plkv"><dt>Цена заказа</dt><dd>${r(estOf(o).total)}</dd><dt>Уже потрачено</dt><dd>${r(f.spent)}</dd><dt>Сверху на расходы</dt><dd>${up(f.earned, cost)}${f.any ? `<small> план ${up(f.planned, plan)}</small>` : ''}</dd></dl>
+    ${f.worst ? `<p class="plsay w">Сильнее всего разошлось: ${f.worst.name.toLowerCase()}, на ${r(f.worst.diff)} больше плана.${['mat', 'edge', 'hw', 'kit', 'serv'].includes(f.worst.key) ? ' Проверьте эти цены в справочнике.' : ''}</p>` : f.any && !f.open ? '<p class="plsay">Уложились в план.</p>' : ''}
+    ${f.any && f.open ? `<p class="mute plnote">Закрыто статей: ${f.of - f.open} из ${f.of}. Остальные пока считаются не меньше плана.</p>` : ''}</div>
+    <div class="card facs">${f.lines.map(line).join('')}</div>`;
+}
+const plNum = v => parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0;
+// Предоплата и замер, отмеченные здесь, уходят в Telegram так же, как из графика заказа.
+const planTg = (o, k) => { if (settings.tg.auto && tgReady() && o.schedule.done[k]) tgSend(stageText(o, k), true); };
+function planCall(id, text, fn) { const o = planOrd(id); if (!o) return; ensureOrder(o); callBack = { id, text: `${cuName(o)}: ${text}`, was: JSON.stringify({ crm: o.crm || null, done: o.schedule.done }) }; fn(o); touch(o); planSel = null; render(); const c = $('#plcard'); if (c) c.scrollIntoView({ block: 'nearest' }); }
+Object.assign(actions, {
+  planTab: k => { planTab = listView = k; if (k === 'calls') planSel = callBack = null; render(); scrollTo(0, 0); },
+  planGo: (k, id) => { curId = null; screen = 'list'; planTab = listView = k; planSel = String(id); factOpen = null; render(); scrollTo(0, 0); const r = document.getElementById('pr-' + id); if (r) r.scrollIntoView({ block: 'center' }); },
+  planSel: id => { planSel = String(id); factOpen = null; render(); const r = document.getElementById('pr-' + id); if (r) r.scrollIntoView({ block: 'nearest' }); },
+  callSel: id => { planSel = String(id); callBack = null; render(); const c = $('#plcard'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  callDone: id => planCall(id, 'разговор записан', o => Planner.talked(o)),
+  callMove: (id, d) => planCall(id, 'шаг изменён', o => { const m = o.schedule.done.measure; Planner.move(o, +d); planSel = o.id; if (!m) planTg(o, 'measure'); }),
+  callLost: id => planCall(id, 'клиент отказался', o => { o.crm = { ...(o.crm || {}), lost: true }; }),
+  callBackIn: id => planCall(id, 'снова в работе', o => { o.crm = { ...(o.crm || {}), lost: false }; Planner.talked(o); }),
+  callUndo: () => { const b = callBack, o = b && planOrd(b.id); callBack = null; if (o) { const w = JSON.parse(b.was); if (w.crm) o.crm = w.crm; else delete o.crm; o.schedule.done = w.done; planSel = o.id; touch(o); } render(); },
+  callLang: k => { const o = planOrd(planSel); settings.msgLang = k; saveSettings(); if (o) { o.crm = { ...(o.crm || {}), lang: k }; touch(o); } render(); },
+  callCopy: () => copy($('#plmsg').value),
+  callShare: async () => { const t = $('#plmsg').value; try { await navigator.share({ text: t }); } catch (e) { if (!e || e.name !== 'AbortError') copy(t); } },
+  payTick: (id, k) => { const o = planOrd(id); if (!o) return; const p = Planner.payments(o, estOf(o).total), r = p.rows.find(x => x.id === String(k)); if (!r) return;
+    if (r.ok) { const go = () => { Planner.unreceive(o, r.id); touch(o); render(); }; return ask(`Убрать платёж «${r.name}»${r.got ? `, ${rub(r.got, o)}` : ''}?`, 'Убрать', go); }
+    const f = document.getElementById('ps-' + r.id), v = f ? plNum(f.value) : r.due; if (!(v > 0)) return toast('Впишите сумму, которую получили');
+    Planner.receive(o, r.id, v); if (r.id === 'pre') planTg(o, 'prepay'); touch(o); render(); toast(`Записано: ${rub(v, o)}`); },
+  payPct: (id, k, d) => { const o = planOrd(id); if (!o) return; const r = Planner.payments(o, estOf(o).total).rows.find(x => x.id === k); Planner.setPct(o, k, r.pct + +d); touch(o); render(); },
+  factOpen: k => { factOpen = factOpen === k ? null : k; render(); },
+  factAdd: (id, k) => { const o = planOrd(id), f = $('#fs'), v = plNum(f.value); if (!o) return; if (!v) { f.focus(); return toast('Впишите сумму'); } Planner.spend(o, k, v, $('#fn').value); touch(o); render(); const q = $('#fs'); if (q) q.focus({ preventScroll: true }); },
+  factEven: (id, k) => { const o = planOrd(id); if (!o) return; const l = Planner.fact(o, estOf(o)).lines.find(x => x.key === k); if (l.plan > l.spent) Planner.spend(o, k, l.plan - l.spent, 'по плану'); Planner.shut(o, k, true); factOpen = null; touch(o); render(); },
+  factDel: (id, x) => { const o = planOrd(id); if (!o) return; Planner.unspend(o, String(x)); touch(o); render(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-pl]'); if (!el) return; const [f, id, k] = el.dataset.pl.split(':'), o = planOrd(id); if (!o) return;
+  if (f === 'note') { o.crm = { ...(o.crm || {}), note: el.value.trim() }; return touch(o); }
+  if (f === 'next') { o.crm = { ...(o.crm || {}), next: el.value }; planSel = id; }
+  else if (f === 'paysum') Planner.setSum(o, k, plNum(el.value));
+  else if (f === 'paydate') Planner.setDate(o, k, el.value);
+  else if (f === 'shut') Planner.shut(o, k, el.checked);
+  // Нажатие сразу после ввода не должно попасть в перерисованную строку, а дату дают дописать до конца.
+  touch(o); const go = () => setTimeout(render, f === 'shut' ? 0 : 180);
+  if (el.type === 'date' && document.activeElement === el) { if (!el.dataset.w) { el.dataset.w = 1; el.addEventListener('blur', go, { once: true }); } } else go();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'fs' || e.target.id === 'fn')) { e.preventDefault(); const b = document.querySelector('[data-a^="factAdd:"]'); if (b) b.click(); } });
+
 // ---------- календарь заказов ----------
-const EVS = { measure: 'Замер', prepay: 'Предоплата', install: 'Монтаж', close: 'Сдача', deadline: 'Срок' };
-const EVSH = { measure: 'З', prepay: 'П', install: 'М', close: 'С', deadline: 'Срок' };
-function allEvents() { return orders.flatMap(o => { ensureOrder(o); return Core.orderEvents(o).map(e => ({ ...e, o })); }); }
+const EVS = { call: 'Звонок', measure: 'Замер', prepay: 'Предоплата', install: 'Монтаж', close: 'Сдача', deadline: 'Срок' };
+const EVSH = { call: 'Зв', measure: 'З', prepay: 'П', install: 'М', close: 'С', deadline: 'Срок' };
+function allEvents() { return orders.flatMap(o => { ensureOrder(o); const c = o.crm || {}; return Core.orderEvents(o).concat(c.next && !c.lost ? [{ type: 'call', title: 'Звонок', date: c.next, done: false, orderId: o.id, number: o.number }] : []).map(e => ({ ...e, o })); }); }
 function vCalendar() {
   const ev = allEvents(), by = {};
   ev.forEach(e => (by[e.date] ||= []).push(e));
@@ -1670,7 +1836,7 @@ function vSchedule(o) {
     <div class="info">${dl ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>Срок готовности (${sc.prepay ? 'от предоплаты' : 'от замера'})</span><b>${fdate(dl)}</b></div>
       ${sc.done.close ? '<div>Заказ закрыт</div>' : `<div style="display:flex;justify-content:space-between"><span>${left >= 0 ? 'Осталось' : 'Просрочено'}</span><b class="${left < 0 ? 'warn' : ''}">${Math.abs(left)} раб. дн.</b></div>`}
       ${sc.install && sc.install > dl ? '<div class="warn">Монтаж позже срока готовности</div>' : ''}` : 'Поставьте дату предоплаты или замера, чтобы посчитать срок.'}</div>
-    <div class="bar">${dl && !sc.install ? '<button class="ghost" data-a="toDeadline">Поставить монтаж на срок готовности</button>' : ''}<span class="mute">${tgReady() ? (settings.tg.auto ? 'Отметки «готово» и дата монтажа сами уходят в группу Telegram.' : 'Кнопка-самолётик отправляет этап в группу Telegram.') : 'Telegram не подключён: шестерёнка на главном экране.'}</span></div>`;
+    <div class="bar">${dl && !sc.install ? '<button class="ghost" data-a="toDeadline">Поставить монтаж на срок готовности</button>' : ''}<button class="ghost" data-a="planGo:pay:${E(o.id)}">Все оплаты заказа</button><span class="mute">${tgReady() ? (settings.tg.auto ? 'Отметки «готово» и дата монтажа сами уходят в группу Telegram.' : 'Кнопка-самолётик отправляет этап в группу Telegram.') : 'Telegram не подключён: шестерёнка на главном экране.'}</span></div>`;
 }
 
 // Настройки → Синхронизация: вход Google и копия заказов в файл.
