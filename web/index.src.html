@@ -126,7 +126,7 @@ canvas.c3{width:100%;height:min(62vh,560px);display:block;touch-action:none;curs
 .pick{margin-top:12px;border:1.5px solid var(--hl);border-radius:22px;padding:14px 16px;background:var(--zone);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
 .pick h3{margin:0;font-size:19px}.pick .pv{grid-row:span 3}
 .pick .pv svg{width:150px;height:auto;display:block}
-.toast{pointer-events:none;position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:18px;font-size:15px;z-index:9;max-width:min(90vw,560px);width:max-content;text-align:center}
+.toast{pointer-events:none;position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fffaf3;padding:10px 16px;border-radius:18px;font-size:15px;z-index:30;max-width:min(90vw,560px);width:max-content;text-align:center}
 .hide{display:none!important}
 .nwh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nw{display:grid;gap:8px}.nw button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:16px;min-height:56px}.nw button svg{width:24px;height:24px;flex:none;color:var(--acc)}.nw button span{display:flex;flex-direction:column}.nw button small{color:var(--mute);font-size:12.5px;font-weight:400}
 .cabnav button.pri{background:var(--acc);color:#fffaf3;border-color:var(--acc)}.cabnav .pri svg{width:18px;height:18px}
@@ -295,6 +295,19 @@ input.bad{border-color:var(--warn);background:#fdf2ef}
 .mstage .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}.mstage .rb{background:rgba(255,252,246,.9)}.mstage .rb.on{background:var(--acc);color:#fffaf3}
 .minfo{padding:10px 14px;max-height:34%;overflow:auto}.minfo .pick{margin-top:0}
 @media(max-width:600px){.mbox{width:100%;height:92dvh}.mhead .mute{display:none}}
+/* Было и стало */
+.cbox{width:min(100%,1120px);height:auto;max-height:min(92dvh,760px)}.cbd{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);min-height:0;overflow:auto}
+.cpic{padding:14px;min-width:0}.cbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cbar button{min-height:40px;padding:6px 14px;font-size:14px}.cbar button[aria-pressed=true]{background:var(--acc);color:#fffaf3;border-color:var(--acc)}
+.wipe{position:relative;border-radius:16px;overflow:hidden;background:#f6efe4;aspect-ratio:760/520;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}.wipe img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.wipe b{position:absolute;top:10px;background:#fffdf9e6;border-radius:9px;padding:3px 10px;font-size:14px}.wipe b.l{left:10px}.wipe b.r{right:10px}
+.wipe i{position:absolute;top:0;bottom:0;width:3px;background:var(--acc);transform:translateX(-50%)}.wipe i::after{content:'‹ ›';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fffaf3;display:grid;place-items:center;font:700 17px/1 Inter,sans-serif;white-space:nowrap}
+.cinf{display:flex;flex-direction:column;min-width:0;padding:14px 16px 14px 4px;font-variant-numeric:tabular-nums}.ctot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:8px}.ctot strong{font:600 30px/1.15 "Space Grotesk",Inter,sans-serif}.ctot span{color:var(--mute);font-size:14px}
+.cli{display:grid;margin:0 0 12px}.cli label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.3;color:var(--ink);cursor:pointer}.cli label.rest{grid-template-columns:minmax(0,1fr) auto;cursor:default}
+.cli b{display:block;font-weight:600;overflow-wrap:anywhere}.cli small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}.cli em{font-style:normal;font-weight:600;white-space:nowrap}.cli .off b,.cli .off em{color:var(--mute);text-decoration:line-through}
+.cact{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.cact button{flex:1 1 auto;padding-inline:12px}.cact .pri{flex-basis:100%}
+.chkln.chg{background:var(--zone2);border-color:var(--line);color:var(--ink)}
+@media(max-width:760px){.cbd{grid-template-columns:minmax(0,1fr)}.cpic{padding:12px 12px 0}.cinf{padding:12px 14px 14px}.cact{position:sticky;bottom:0;background:var(--zone);padding:8px 0;margin-bottom:-14px}}
+#pdf .chg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}#pdf .chg2 b{display:block;font-size:14px;margin-bottom:5px}#pdf .chg2 img{width:341px;height:232px;display:block;border-radius:8px}#pdf .chgt td{font-size:13px;padding:7px 6px}#pdf .chgt small{color:#666;font-size:12px}
 /* Чертёж модуля */
 .planbox svg [data-inner]{cursor:grab}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end;padding:6px 8px;border-radius:12px}
@@ -547,6 +560,7 @@ const IC = {
   buy: '<path d="M3 4h2.2l2.3 11h10l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
   explode: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+  changes: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 2v20M6.5 12h2M16 12h2M17 11v2"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -698,8 +712,8 @@ function touch(o) {
 // ---------- отмена и возврат шага (Ctrl+Z / Ctrl+Shift+Z) ----------
 // Снимок заказа после каждого изменения; правки быстрее 0,7 с подряд (ввод числа, стрелки ±) идут одним шагом.
 const hist = { id: null, past: [], future: [], snap: null, t: 0, lock: false };
-// Ссылка клиенту в снимок не входит: отмена шага не должна терять то, что клиент уже получил.
-const snapOf = o => JSON.stringify({ ...o, share: undefined, updatedAt: 0 });
+// Ссылка клиенту и согласованный вариант в снимок не входят: отмена шага не должна терять то, что клиент уже получил.
+const snapOf = o => JSON.stringify({ ...o, share: undefined, agreed: undefined, updatedAt: 0 });
 // Последние 30 шагов отмены хранятся на устройстве и переживают перезагрузку страницы.
 const LSH = 'mebel.hist.v1';
 function histReset(o) {
@@ -729,6 +743,7 @@ function histButtons() { const u = document.getElementById('undo'), r = document
 function histApply(s) {
   const o = JSON.parse(s), i = orders.findIndex(x => x.id === o.id); if (i < 0) return;
   if (orders[i].share) o.share = orders[i].share;
+  if (orders[i].agreed) o.agreed = orders[i].agreed;
   orders[i] = o; hist.snap = s; hist.t = 0; hist.lock = true; touch(o); hist.lock = false;
   if (selProd && !o.products.some(p => p.id === selProd)) selProd = null;
   if (panel === 'top' && !Core.topsOf(o).some(t => t.id === selTop)) selTop = null;
@@ -928,6 +943,8 @@ document.addEventListener('change', e => {
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-b]'); const o = cur(); if (!el || !o || screen !== 'list') return;
   const m = el.dataset.b.match(/^schedule\.done\.(\w+)$/);
+  // Предоплата получена: этот вариант клиент и согласовал.
+  if (m && m[1] === 'prepay' && el.checked && !o.agreed && filled(o)) { chgAgree(o); toast('Предоплата есть, вариант закреплён как согласованный'); }
   if (!settings.tg.auto || !tgReady()) return;
   if (m && el.checked) tgSend(stageText(o, m[1]), true);
   else if ((el.dataset.b === 'schedule.install' || el.dataset.b === 'schedule.close') && el.value) tgSend('📅 Назначена дата\n' + stageText(o, el.dataset.b.split('.')[1]), true);
@@ -1052,7 +1069,7 @@ const actions = {
     if (k === 'file') return actions.backupLoad();
     if (k === 'copy') {
       const last = [...orders].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]; if (!last) return;
-      const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
+      const o = JSON.parse(JSON.stringify(last)); delete o.bought; delete o.share; Planner.fresh(o); delete o.agreed; o.id = Core.uid(); o.number = String(orders.reduce((m, x) => Math.max(m, parseInt(x.number) || 0), 0) + 1);
       o.customer = { name: '', phone: '', address: '' }; o.date = Core.today(); delete o.schedule; delete o.survey; [o, ...(o.rooms || [])].forEach(q => { delete q.survey; if (q.layout) { q.layout.points = []; delete q.layout.openings; delete q.layout.roomDepth; Core.heatSync(q); } });
       Core.allProducts(o).forEach(p => { const old = p.id; p.id = Core.uid(); (p.parts || []).forEach(d => { d.id = Core.uid(); }); if (p.params && p.params.over) p.params.over = Object.fromEntries(Object.entries(p.params.over).map(([q, v]) => [q.startsWith(old + '-') ? p.id + q.slice(old.length) : q, v])); });
       orders.push(o); touch(o); curId = o.id; screen = 'list'; tab = 'project'; panel = 'list'; selProd = null; picked = null; curView = 'iso'; render(); toast('Новый заказ по образцу заказа ' + last.number + '. Впишите клиента'); return;
@@ -1185,12 +1202,12 @@ const actions = {
   delSvc: i => { const t = target(); t.services.splice(i, 1); priceOpen = null; touchT(t); render(); },
   toUAH: same => {
     const o = cur(), el = $('#usdr'), k = same ? 1 : parseFloat(String(el.value).replace(',', '.')); if (!(k > 0)) { el.focus(); return toast('Впишите курс, гривен за доллар'); }
-    Core.toUAH(o, k); autoPrices(o); touch(o); render(); toast(same ? 'Заказ в гривнах, числа прежние' : 'Цены пересчитаны в гривны. Вернуть: ↶');
+    if (o.agreed) o.agreed = Changes.toUAH(o.agreed, k); Core.toUAH(o, k); autoPrices(o); touch(o); render(); toast(same ? 'Заказ в гривнах, числа прежние' : 'Цены пересчитаны в гривны. Вернуть: ↶');
   },
   tab: t => { tab = tab === t ? 'project' : t; lastSide = 'l'; if (tab !== 'project' && narrow()) { panel = null; renderPanel(); } renderLPop(); },
   delOrder: () => ask('Удалить заказ? Это нельзя отменить.', 'Удалить', async () => { await removeOrder(curId); curId = null; render(); }),
-  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
-  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; delete o.share; Planner.fresh(o); o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
+  dupOrderId: id => { const s0 = orders.find(x => x.id === id); if (!s0) return; const o = JSON.parse(JSON.stringify(s0)); delete o.bought; delete o.share; Planner.fresh(o); delete o.agreed; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); render(); toast('Заказ скопирован'); },
+  dupOrder: () => { const o = JSON.parse(JSON.stringify(cur())); delete o.bought; delete o.share; Planner.fresh(o); delete o.agreed; o.id = Core.uid(); o.number += '-копия'; orders.push(o); touch(o); curId = o.id; render(); toast('Заказ скопирован'); },
   addMat: () => { const o = target(); o.materials.push({ id: Core.uid(), name: 'Новый материал', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#d9d4c8' }); priceOpen = 'mat-' + (o.materials.length - 1); touchT(o); render(); },
   delMat: i => { const o = target(); const id = o.materials[i].id; const usedBy = o !== catalog && Core.allParts(o).some(p => p.materialID === id); if (usedBy) return toast('Материал используется в изделиях'); o.materials.splice(i, 1); priceOpen = null; touchT(o); render(); },
   addEdge: () => { const o = target(); o.edgeBands.push({ id: Core.uid(), name: 'Кромка', pricePerMeter: 0 }); priceOpen = 'edge-' + (o.edgeBands.length - 1); touchT(o); render(); },
@@ -1351,10 +1368,14 @@ const actions = {
   logoPick: () => $('#logof').click(),
   logoDel: () => { delete catalog.logo; saveCatalog(); render(); },
   hinge: (i, k) => { const o = cur(), p = o.products[i], t = p.source === 'template' ? p.params : p, n = doorCount(o, p), s = Core.hingeSides(Core.hingeSrc(p), n); s[k] = !s[k]; t.hinges = s.map(x => x ? 'l' : 'r'); touch(o); render(); },
+  chgOpen: () => openChanges(),
+  chgFix: () => { const o = cur(); if (!filled(o)) return toast('Сначала добавьте мебель'); chgAgree(o); render(); toast('Вариант закреплён: ' + rub(o.agreed.total)); },
+  chgDrop: () => ask('Снять согласование? Сравнивать с прежним вариантом будет нельзя. Сам заказ не изменится.', 'Снять', () => { const o = cur(); delete o.agreed; touch(o); render(); }),
   pdfProd: () => beforeCut(() => makePdf('prod')),
   csv: () => beforeCut(() => save(`Детали_${fname()}.csv`, '﻿' + Core.partsCSV(cur()))),
   checkGo: i => {
     const o = cur(), q = checkList(o, est)[+i]; if (!q) return; const g = q.go || {};
+    if (g.changes) return openChanges();
     if (g.tab) { tab = g.tab; render(); const c = q.level === 'price' && $('.gapcard'); if (c) c.scrollIntoView({ block: 'start' }); return; }
     goRoom(o, g.roomId);
     const p = g.productId && o.products.find(x => x.id === g.productId);
@@ -1505,7 +1526,7 @@ function kitchenCard(o, e) {
 }
 // ---------- проверка перед распилом ----------
 // Замечания заказа; принятые мастером хранятся текстом: изменится размер — замечание появится снова.
-function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).map(q => ({ ...q, ok: ['warn', 'use', 'fine'].includes(q.level) && ok.has(q.text) })); }
+function checkList(o, e) { const ok = new Set(o.checkOk || []); return Core.checkOrder(o, e).concat(chgIssue(o, e)).map(q => ({ ...q, ok: ['warn', 'use', 'fine'].includes(q.level) && ok.has(q.text) })); }
 // Чистовой замер не снят: в счёт замечаний не входит, но перед файлами на распил о нём спросим.
 const needFine = (o, e) => checkList(o, e).find(q => q.level === 'fine' && !q.ok);
 const openIssues = (o, e) => checkList(o, e).filter(q => !q.ok && (q.level === 'stop' || q.level === 'warn'));
@@ -1795,7 +1816,7 @@ Object.assign(actions, {
   payTick: (id, k) => { const o = planOrd(id); if (!o) return; const p = Planner.payments(o, estOf(o).total), r = p.rows.find(x => x.id === String(k)); if (!r) return;
     if (r.ok) { const go = () => { Planner.unreceive(o, r.id); touch(o); render(); }; return ask(`Убрать платёж «${r.name}»${r.got ? `, ${rub(r.got, o)}` : ''}?`, 'Убрать', go); }
     const f = document.getElementById('ps-' + r.id), v = f ? plNum(f.value) : r.due; if (!(v > 0)) return toast('Впишите сумму, которую получили');
-    Planner.receive(o, r.id, v); if (r.id === 'pre') planTg(o, 'prepay'); touch(o); render(); toast(`Записано: ${rub(v, o)}`); },
+    Planner.receive(o, r.id, v); const fix = r.id === 'pre' && !o.agreed && filled(o); if (fix) chgAgree(o); if (r.id === 'pre') planTg(o, 'prepay'); touch(o); render(); toast(`Записано: ${rub(v, o)}${fix ? '. Вариант закреплён как согласованный' : ''}`); },
   payPct: (id, k, d) => { const o = planOrd(id); if (!o) return; const r = Planner.payments(o, estOf(o).total).rows.find(x => x.id === k); Planner.setPct(o, k, r.pct + +d); touch(o); render(); },
   factOpen: k => { factOpen = factOpen === k ? null : k; render(); },
   factAdd: (id, k) => { const o = planOrd(id), f = $('#fs'), v = plNum(f.value); if (!o) return; if (!v) { f.focus(); return toast('Впишите сумму'); } Planner.spend(o, k, v, $('#fn').value); touch(o); render(); const q = $('#fs'); if (q) q.focus({ preventScroll: true }); },
@@ -2354,12 +2375,14 @@ function renderInfo() { const el = $('#info'), o = cur(); if (el && o) el.innerH
 // Картинки каталога: настоящая 3D-модель набора без комнаты, один раз на сеанс.
 const thumbCache = new Map(); let thumbCv = null;
 // Снимок 3D в картинку: каталог (без комнаты) и КП клиенту (с полом и стенами).
+// Что попадает на картинку: мебель и, если нужно, комната; v.bare — без фасадов.
+const shotBoxes = (sc, room, v) => sc.items.concat(sc.decor).filter(b => room || (b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && b.role !== 'slope' && !b.openId && !(b.role === 'shadow' && b.dy > 2))).filter(b => !v.bare || !(FACADE.has(b.role) || b.role === 'handle' || b.role === 'strip'));
 function shot(ord, w, h, room, v = { yaw: -0.5, pitch: 0.3, zoom: 1.28 }, type = 'image/png', dimOpt = null) {
   if (!thumbCv) { thumbCv = document.createElement('canvas'); thumbCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(thumbCv); }
   thumbCv.style.cssText = `position:fixed;left:-4000px;top:0;width:${w}px;height:${h}px`;
   try {
     const shut = !!dimOpt && ord.products.length === 1 && !!(ord.products[0].params || {}).pantry, sc = Core.scene(ord, room ? { glow: v.eve } : { noRoom: true, open: shut });
-    const boxes = sc.items.concat(sc.decor).filter(b => room || (b.role !== 'wall' && b.role !== 'floor' && b.role !== 'apron' && b.role !== 'slope' && !b.openId && !(b.role === 'shadow' && b.dy > 2))).filter(b => !v.bare || !(FACADE.has(b.role) || b.role === 'handle' || b.role === 'strip'));
+    const boxes = shotBoxes(sc, room, v);
     const was = showEdges; showEdges = false;
     if (dimOpt) {
       // Карточка каталога: схематичные размеры (высота, ширина, глубина) и масштаб, при котором модель с размерами целиком влезает в картинку.
@@ -3405,6 +3428,7 @@ function vEst(o) {
   ${priceCard(o, e)}
   ${priceGaps(e).length ? gapCard(o, e) : ''}
   ${(() => { const n = openIssues(o, e).length; return n ? `<button class="chkln" data-a="tab:check">${ic('warnI')}<span>${nIssues(n)} до распила</span><i>Открыть проверку →</i></button>` : ''; })()}
+  ${chgLine(o, e)}
   ${roomTable(o, e)}
   ${kitchenCard(o, e)}
   <h2>Смета</h2>
@@ -3763,7 +3787,8 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
   if (!w) return [];
   c.width = w * dpr; c.height = h * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const core = boxes.filter(b => b.partId);
+  // v.frame — общая рамка для двух картинок: одинаковые шкафы на них стоят точно друг на друге.
+  const core = (v.frame || boxes).filter(b => b.partId);
   if (!core.length) return [];
   const minX = Math.min(...core.map(b => b.x)), maxX = Math.max(...core.map(b => b.x + b.dx));
   const minY = Math.min(...core.map(b => b.y)), maxY = Math.max(...core.map(b => b.y + b.dy));
@@ -3780,7 +3805,7 @@ function draw3d(c, boxes, v, pick, dims = [], selP = null, focus = null, links =
   };
   // Картинка для КП: мебель с полом и стенами целиком в кадре и по центру, с полем v.fit.
   if (v.fit) {
-    const pts = boxes.flatMap(b => [0, 1, 2, 3, 4, 5, 6, 7].map(i => tf(b.x + (i & 1 ? b.dx : 0), b.y + (i & 2 ? b.dy : 0), b.z + (i & 4 ? b.dz : 0))));
+    const pts = (v.frame || boxes).flatMap(b => [0, 1, 2, 3, 4, 5, 6, 7].map(i => tf(b.x + (i & 1 ? b.dx : 0), b.y + (i & 2 ? b.dy : 0), b.z + (i & 4 ? b.dz : 0))));
     const lim = i => pts.reduce((a, P) => [Math.min(a[0], P[i]), Math.max(a[1], P[i])], [Infinity, -Infinity]), [x0, x1] = lim(0), [y0, y1] = lim(1);
     const k = Math.min((w - 2 * v.fit) / (x1 - x0), (h - 2 * v.fit) / (y1 - y0));
     ox = w / 2 + (ox - (x0 + x1) / 2) * k; oy = h / 2 + (oy - (y0 + y1) / 2) * k; s *= k;
@@ -4442,7 +4467,7 @@ function tierCards(o, of) {
   <p class="mute">Добавка идёт в себестоимость, на неё ставится ваша наценка. «Клиент выбрал» меняет материалы и цену заказа.</p>`;
 }
 function vDocs(o) {
-  return `${pathStrip(o)}<div class="secs">${offerForm(o)}${secCard('d-prod', 'ruler', 'Для производства', 'PDF для цеха и CSV для Базиса', 0, () => `<p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
+  return `${pathStrip(o)}<div class="secs">${offerForm(o)}${chgCard(o)}${secCard('d-prod', 'ruler', 'Для производства', 'PDF для цеха и CSV для Базиса', 0, () => `<p class="mute">Общий вид, детали по материалам с кромкой, фурнитура, раскрой листов, сборочный лист на каждый модуль (номера деталей на 3D, спецификация, фурнитура), вырезы под выводы и чертёж стены с фото замера для монтажа.</p>
   <div class="bar"><button class="pri" data-a="pdfProd">PDF для производства</button><button data-a="csv">CSV для Базиса</button><button data-a="csvCopy">Копировать CSV</button></div>
   <p class="mute">CSV открывается в Excel и в программах раскроя. Точный формат импорта в Базис подстроим по образцу файла с вашего производства.</p>`)}
   ${vViyar(o)}
@@ -4471,20 +4496,20 @@ async function busyOn(title, step, frac) {
 }
 function busyOff() { if (busy) { busy.remove(); busy = null; } }
 async function makePdf0(kind, o, e) {
-  const T = ({ client: 'Готовлю КП для клиента', labels: 'Готовлю этикетки', prod: 'Готовлю PDF для производства', buy: 'Готовлю список закупки' })[kind];
+  const T = ({ client: 'Готовлю КП для клиента', labels: 'Готовлю этикетки', prod: 'Готовлю PDF для производства', buy: 'Готовлю список закупки', chg: 'Готовлю PDF с изменениями' })[kind];
   await busyOn(T, 'Загружаю модуль PDF…', 0.03);
   try {
     for (const k of ['html2canvas', 'jspdf'].concat(kind === 'labels' ? ['qrcode'] : [])) await loadScript(LIBS[k]);
   } catch { busyOff(); return toast('Не удалось загрузить модуль PDF, нужен интернет'); }
   await busyOn(T, kind === 'client' ? 'Рисую 3D и чертежи стен…' : 'Собираю страницы…', 0.08);
   if (kind === 'prod') await Promise.all(Core.roomsOf(o).flatMap(photosOf).map(p => photoGet(p.id)));
-  const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : kind === 'buy' ? buyBlocks(o, e) : prodBlocks(o, e);
+  const blocks = kind === 'client' ? clientBlocks(o, e) : kind === 'labels' ? labelBlocks(o, e) : kind === 'buy' ? buyBlocks(o, e) : kind === 'chg' ? chgBlocks(o) : prodBlocks(o, e);
   const box = $('#pdf'); box.innerHTML = '';
-  const kt = kpLang(o).t, title = kind === 'client' ? `${kt('Коммерческое предложение', 'Комерційна пропозиція')} № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : kind === 'buy' ? `Заказ № ${E(o.number)}, закупка` : `Заказ № ${E(o.number)} — производство`;
+  const kt = kpLang(o).t, title = kind === 'client' ? `${kt('Коммерческое предложение', 'Комерційна пропозиція')} № ${E(o.number)}` : kind === 'labels' ? `Заказ № ${E(o.number)} — этикетки` : kind === 'buy' ? `Заказ № ${E(o.number)}, закупка` : kind === 'chg' ? `${kt('Изменения к заказу', 'Зміни до замовлення')} № ${E(o.number)}` : `Заказ № ${E(o.number)} — производство`;
   const pages = [];
   const newPage = () => {
     const pg = document.createElement('div'); pg.className = 'pg';
-    pg.innerHTML = `<div class="strip"></div><div class="body"></div><div class="foot"><span>${E((o.company || {}).name || '')} ${E((o.company || {}).phone || '')}</span><span>${title} · ${kind === 'client' ? kt('стр.', 'стор.') : 'стр.'} ${pages.length + 1}</span></div>`;
+    pg.innerHTML = `<div class="strip"></div><div class="body"></div><div class="foot"><span>${E((o.company || {}).name || '')} ${E((o.company || {}).phone || '')}</span><span>${title} · ${kind === 'client' || kind === 'chg' ? kt('стр.', 'стор.') : 'стр.'} ${pages.length + 1}</span></div>`;
     box.appendChild(pg); pages.push(pg); return pg.querySelector('.body');
   };
   let body = newPage();
@@ -4505,7 +4530,7 @@ async function makePdf0(kind, o, e) {
   }
   box.innerHTML = '';
   await busyOn(T, 'Сохраняю файл…', 0.98);
-  await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство', buy: 'Закупка' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
+  await save(`${({ client: 'КП', labels: 'Этикетки', prod: 'Производство', buy: 'Закупка', chg: 'Изменения' })[kind]}_${fname()}.pdf`, pdf.output('blob'));
 }
 
 // Этикетки 2 × 7 на лист A4, каждая с QR-кодом детали.
@@ -4608,6 +4633,97 @@ function keyBlocks(o, e) {
   if (d.get.length && !many && !d.three.length) out.push(`<h2>${t('Что вы получаете', 'Що ви отримуєте')}</h2>${li(d.get, 'dot')}`);
   if (d.notIn.length) out.push(`<p><b>${t('В цену не входит', 'У ціну не входить')}:</b> ${E(d.notIn.join(', '))}.</p>`);
   out.push(`<h2>${t('Условия', 'Умови')}</h2><table><tbody>${d.rows.map(([a, b]) => `<tr><td style="width:180px;color:#555">${E(a)}</td><td><b>${E(b)}</b></td></tr>`).join('')}</tbody></table><p style="color:#555">${t('Цвета на картинке условные, образцы материалов покажем при встрече.', 'Кольори на зображенні умовні, зразки матеріалів покажемо під час зустрічі.')}</p>`);
+  return out;
+}
+
+// ---------- «Было и стало»: правки после согласования с клиентом ----------
+// Окно показывают клиенту, поэтому оно на языке КП и без себестоимости. В КП «под ключ» размеров нет, и здесь их тоже нет.
+const chgL = o => ({ ...kpLang(o), sizes: Core.offerOf(o).mode !== 'key' });
+const chgAgree = o => { o.agreed = Changes.agree(o); touch(o); };
+const chgDay = o => new Date(o.agreed.at).toLocaleDateString('ru-RU');
+const chgSign = (d, o) => (d < -0.5 ? '−' : '+') + rub(Math.abs(d), o);
+let chg = null;
+/** Замечание перед распилом: заказ ушёл от того, что клиент согласовал. */
+function chgIssue(o, e) {
+  if (!o.agreed || !e || !Changes.dirty(o, o.agreed, e.total)) return []; const d = e.total - o.agreed.total;
+  return [{ level: 'warn', text: `Заказ изменён после согласования с клиентом${Math.abs(d) >= 1 ? `, цена ${chgSign(d, o)}` : ''}`, go: { changes: true } }];
+}
+function chgLine(o, e) {
+  if (!chgIssue(o, e).length) return ''; const d = e.total - o.agreed.total;
+  return `<button class="chkln chg" data-a="chgOpen">${ic('changes')}<span>После согласования: <b>${Math.abs(d) >= 1 ? chgSign(d, o) : 'цена та же'}</b></span><i>Было и стало →</i></button>`;
+}
+function chgCard(o) {
+  const a = o.agreed, dirty = !!chgIssue(o, est).length, d = a ? est.total - a.total : 0;
+  return secCard('d-chg', 'changes', 'Было и стало', !a ? 'клиент ещё не согласовал вариант' : dirty ? `${Math.abs(d) >= 1 ? chgSign(d, o) : 'есть правки'} после согласования` : `согласовано ${chgDay(o)}, ${rub(a.total)}`, 0, () => !a
+    ? `<p class="mute">Когда клиент сказал «да», закрепите вариант. После любой правки вы покажете ему, что изменилось и сколько стоит каждая правка. С отметкой о предоплате вариант закрепится сам.</p><div class="bar"><button class="pri" data-a="chgFix">Клиент согласовал ${rub(est.total)}</button></div>`
+    : `<p class="mute">Согласовано ${chgDay(o)} на ${rub(a.total)}.${dirty ? '' : ' С тех пор ничего не менялось.'}</p><div class="bar">${dirty ? '<button class="pri" data-a="chgOpen">Показать, что изменилось</button>' : ''}<button class="del" data-a="chgDrop">Снять согласование</button></div>`, a && !dirty ? ' got' : '');
+}
+const CHG_VIEWS = { iso: { yaw: -0.5, pitch: 0.36 }, front: { yaw: 0, pitch: 0.06 } };
+/** Две картинки одной комнаты в одной рамке. */
+function chgShots(v, w, h, view = 'iso', bare = false) {
+  const V = { ...CHG_VIEWS[view], zoom: 1, fit: 10, bare }, frame = [v.was, v.now].flatMap(q => shotBoxes(Core.scene(q), true, V));
+  return [v.was, v.now].map(q => shot(q, w, h, true, { ...V, frame }, 'image/jpeg'));
+}
+const chgRow = (c, o, n) => [`${c.room ? n(c.room) + ': ' : ''}${c.title}`, c.sub, Math.abs(c.delta) >= 1 ? chgSign(c.delta, o) : rub(0, o)];
+function openChanges() {
+  const o = cur(); if (!o || !o.agreed) return; chgClose(); $('#toast').classList.add('hide');
+  const { t } = kpLang(o), w = document.createElement('div'); w.className = 'modal'; w.id = 'chg';
+  w.innerHTML = `<div class="mbox cbox" role="dialog" aria-modal="true" aria-label="${t('Было и стало', 'Було і стало')}"><div class="mhead"><b>${t('Было и стало', 'Було і стало')}</b><button class="rb" data-c="close" aria-label="Закрыть" style="margin-left:auto">${ic('x')}</button></div><div class="cbd"><div class="cpic"></div><div class="cinf"></div></div></div>`;
+  document.body.appendChild(w);
+  const vs = Changes.views(o, o.agreed);
+  chg = { w, off: new Set(), cut: 50, view: 'iso', bare: false, room: (vs.find(v => v.changed) || vs[0] || {}).id, key: e => { if (e.key === 'Escape' && !$('#dlg').open) chgClose(); } };
+  addEventListener('keydown', chg.key);
+  w.onclick = e => { if (e.target === w) return chgClose(); const b = e.target.closest('[data-c]'); if (b) chgDo(...b.dataset.c.split(':')); };
+  w.onchange = e => { const id = e.target.dataset.off; if (id == null) return; e.target.checked ? chg.off.delete(id) : chg.off.add(id); chgDraw(e.target.id); };
+  // Черту двигают пальцем по картинке или стрелками.
+  const pic = w.querySelector('.cpic'), move = e => { const r = pic.querySelector('.wipe').getBoundingClientRect(); chgCut((e.clientX - r.left) / r.width * 100); };
+  pic.onpointerdown = e => { const q = e.target.closest('.wipe'); if (!q) return; q.setPointerCapture(e.pointerId); chg.drag = true; move(e); };
+  pic.onpointermove = e => { if (chg && chg.drag) move(e); }; pic.onpointerup = pic.onpointercancel = () => { if (chg) chg.drag = false; };
+  pic.onkeydown = e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d && e.target.closest('.wipe')) { e.preventDefault(); chgCut(chg.cut + d); } };
+  chgDraw(); w.querySelector('[data-c=close]').focus();
+}
+function chgClose() { if (!chg) return; removeEventListener('keydown', chg.key); chg.w.remove(); chg = null; }
+function chgCut(v) {
+  chg.cut = Math.min(100, Math.max(0, v)); const q = chg.w.querySelector('.wipe'); if (!q) return;
+  q.querySelector('.new').style.clipPath = `inset(0 0 0 ${chg.cut}%)`; q.querySelector('i').style.left = chg.cut + '%'; q.setAttribute('aria-valuenow', Math.round(chg.cut));
+}
+/** Заказ с отмеченными правками, цены и строки. */
+function chgNow(o, off = chg ? chg.off : new Set()) { const L = chgL(o); return { o: Changes.state(o, o.agreed, Changes.list(o, o.agreed, L), off), p: Changes.price(o, o.agreed, L, off) }; }
+function chgDraw(focus) {
+  const o = cur(), { t, n } = kpLang(o), { o: now, p } = chgNow(o), vs = Changes.views(now, o.agreed), v = vs.find(q => q.id === chg.room) || vs[0], pic = chg.w.querySelector('.cpic');
+  const on = (k, x) => `aria-pressed="${k === x}"`;
+  if (v) { const [a, b] = chgShots(v, 760, 520, chg.view, chg.bare);
+    pic.innerHTML = `<div class="wipe" role="slider" tabindex="0" aria-label="${t('Черта между «было» и «стало»', 'Межа між «було» і «стало»')}" aria-valuemin="0" aria-valuemax="100"><img src="${a}" alt="${t('Согласованный вариант', 'Погоджений варіант')}"><img class="new" src="${b}" alt="${t('Новый вариант', 'Новий варіант')}"><i></i><b class="l">${t('Было', 'Було')}</b><b class="r">${t('Стало', 'Стало')}</b></div>
+      <div class="cbar">${vs.length > 1 ? vs.map(q => `<button data-c="room:${E(q.id)}" ${on(q.id, v.id)}>${E(n(q.name))}</button>`).join('') + '</div><div class="cbar">' : ''}<button data-c="view:iso" ${on(chg.view, 'iso')}>3D</button><button data-c="view:front" ${on(chg.view, 'front')}>${t('Спереди', 'Спереду')}</button><button data-c="bare" aria-pressed="${chg.bare}">${t('Без фасадов', 'Без фасадів')}</button></div>`; chgCut(chg.cut); }
+  chg.w.querySelector('.cinf').innerHTML = `<div class="ctot"><strong>${Math.abs(p.diff) >= 1 ? chgSign(p.diff, o) : t('Цена та же', 'Ціна та сама')}</strong><span>${t('было', 'було')} ${rub(p.was, o)}, ${t('стало', 'стало')} ${rub(p.now, o)}</span></div>
+    <div class="cli">${p.items.map((c, i) => { const [a, b, d] = chgRow(c, o, n); return `<label class="${c.on ? '' : 'off'}"><input type="checkbox" id="cg${i}" data-off="${E(c.id)}" ${c.on ? 'checked' : ''}><span><b>${E(a)}</b><small>${E(b)}</small></span><em>${d}</em></label>`; }).join('')}
+    ${Math.abs(p.rest) >= 1 ? `<label class="rest"><span><b>${t('Уточнение расчёта', 'Уточнення розрахунку')}</b></span><em>${chgSign(p.rest, o)}</em></label>` : ''}</div>
+    <div class="cact"><button class="pri" data-c="agree">${t('Согласовать', 'Погодити')} ${rub(p.now, o)}</button>${chg.off.size ? `<button data-c="keep">${t('Оставить отмеченное', 'Залишити позначене')}</button>` : ''}<button data-c="pdf">PDF</button><button data-c="text" aria-label="${t('Скопировать текст для клиента', 'Скопіювати текст для клієнта')}">Текст</button></div>`;
+  if (focus) { const el = document.getElementById(focus); if (el) el.focus({ preventScroll: true }); }
+}
+function chgText(o) {
+  const { t, n } = kpLang(o), { p } = chgNow(o);
+  return [`${t('Изменения к заказу', 'Зміни до замовлення')} № ${o.number}`, ...p.items.filter(c => c.on).map(c => { const [a, b, d] = chgRow(c, o, n); return `• ${a}${b ? ` (${b})` : ''}: ${d}`; }), ...(Math.abs(p.rest) >= 1 ? [`• ${t('Уточнение расчёта', 'Уточнення розрахунку')}: ${chgSign(p.rest, o)}`] : []),
+    `${t('Было', 'Було')} ${rub(p.was, o)}, ${t('стало', 'стало')} ${rub(p.now, o)}.`].join('\n');
+}
+/** Убранные галочки возвращаем в заказ. Это обычная правка: её отменяет ↶. */
+function chgApply(o, now) {
+  Object.keys(o).forEach(k => { if (!(k in now) && k !== 'agreed' && k !== 'share') delete o[k]; }); Object.entries(now).forEach(([k, v]) => { if (k !== 'share') o[k] = v; }); leaveRoom();
+}
+function chgDo(a, x) {
+  const o = cur(); if (!o) return chgClose();
+  if (a === 'close') chgClose(); else if (a === 'room') { chg.room = x; chgDraw(); } else if (a === 'view') { chg.view = x; chgDraw(); } else if (a === 'bare') { chg.bare = !chg.bare; chgDraw(); }
+  else if (a === 'text') copy(chgText(o)); else if (a === 'pdf') makePdf('chg');
+  else if (a === 'keep') { chgApply(o, chgNow(o).o); touch(o); chgClose(); render(); toast('В заказе остались отмеченные правки. Вернуть: ↶'); }
+  else if (a === 'agree') { const { o: now, p } = chgNow(o); ask(`Клиент согласен на ${rub(p.now, o)}? Прежний вариант на ${rub(p.was, o)} больше не сохранится.`, 'Да, согласен', () => { if (chg && chg.off.size) chgApply(o, now); chgAgree(o); chgClose(); render(); toast('Новый вариант закреплён: ' + rub(o.agreed.total)); }); }
+}
+/** PDF с изменениями: две картинки и таблица правок с доплатой. */
+function chgBlocks(o) {
+  const { t, n } = kpLang(o), { o: now, p } = chgNow(o), vs = Changes.views(now, o.agreed), ch = vs.filter(v => v.changed), row = (a, b, d) => `<tr><td><b>${E(a)}</b>${b ? `<br><small>${E(b)}</small>` : ''}</td><td class="n"><b>${d}</b></td></tr>`;
+  const rows = p.items.filter(c => c.on).map(c => row(...chgRow(c, o, n))).concat(Math.abs(p.rest) >= 1 ? [row(t('Уточнение расчёта', 'Уточнення розрахунку'), '', chgSign(p.rest, o))] : []), out = [`${kpHead(o)}<h1>${t('Изменения к заказу', 'Зміни до замовлення')} № ${E(o.number)}</h1><p>${t('Согласовано', 'Погоджено')} ${chgDay(o)}, ${t('изменения от', 'зміни від')} ${new Date().toLocaleDateString('ru-RU')}${o.customer.name ? `<br><b>${t('Клиент', 'Клієнт')}:</b> ${E(o.customer.name)}` : ''}</p>`];
+  (ch.length ? ch : vs.slice(0, 1)).forEach(v => { const [a, b] = chgShots(v, 341, 232); out.push(`${vs.length > 1 ? `<h2>${E(n(v.name))}</h2>` : ''}<div class="chg2"><div><b>${t('Было', 'Було')}</b><img src="${a}" alt=""></div><div><b>${t('Стало', 'Стало')}</b><img src="${b}" alt=""></div></div>`); });
+  for (let i = 0; i < rows.length; i += 12) out.push(`${i ? '' : `<h2>${t('Что изменилось', 'Що змінилося')}</h2>`}<table class="chgt"><tbody>${rows.slice(i, i + 12).join('')}</tbody></table>`);
+  out.push(`<div class="kpp"><div><span>${t('Новая цена', 'Нова ціна')}</span><strong>${rub(p.now, o)}</strong></div><p>${t('Было', 'Було')}: ${rub(p.was, o)}<br>${t('Разница', 'Різниця')}: ${Math.abs(p.diff) >= 1 ? chgSign(p.diff, o) : rub(0, o)}</p></div><p style="color:#555">${t('Цвета на картинке условные.', 'Кольори на зображенні умовні.')}</p>`);
   return out;
 }
 
