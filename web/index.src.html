@@ -2730,7 +2730,7 @@ function roomSVG(o, clean) {
   g += RD ? R(-T, H, WL + 2 * T, T, '#9a8672') : `<line x1="0" x2="${WL}" y1="${H}" y2="${H}" stroke="#b4412f" stroke-width="${sw * 1.4}" stroke-dasharray="${fs / 2} ${fs / 3}"/>`;
   // Мебель у стен: нижние залиты, верхние пунктиром.
   const st = (id, on) => `stroke="${on ? '#e0782a' : '#6b5440'}" stroke-width="${on ? sw * 2.6 : sw}" ${id && !clean ? `data-a="selMod:${E(id)}" style="cursor:pointer"` : ''}`;
-  rects.filter(r => !r.up).forEach(r => { g += R(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, r.low ? '#dcc6a4' : '#c2a37b', st(r.productId, r.productId === selProd && panel === 'mod')); if (r.productId) g += txt((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2 + fs * .5, codes[r.productId] || '', '#6b4a28', .85, 600); });
+  rects.filter(r => !r.up).forEach(r => { g += R(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, r.low ? '#dcc6a4' : '#c2a37b', st(r.productId, r.productId === selProd && panel === 'mod')); if (r.productId && Math.min(r.x1 - r.x0, r.y1 - r.y0) > 150) g += txt((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2 + fs * .5, codes[r.productId] || '', '#6b4a28', .85, 600); });
   rects.filter(r => r.up).forEach(r => { g += R(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, 'none', `stroke="#8a6a4a" stroke-width="${sw * .8}" stroke-dasharray="${fs / 3} ${fs / 4}" pointer-events="none"`); });
   const drag = id => clean ? '' : `data-drag="${E(id)}" style="cursor:grab;touch-action:none"`;
   (L.openings || []).forEach(q0 => { const q = Core.openingOf(q0), w2 = q.wall === 2; if (w2 && !L.corner) return; const on = act && openSel === q.id, win = q.kind === 'window', d = win ? T : q.d, k = `stroke="${on ? '#e0782a' : win ? '#5d8aa3' : '#8f8578'}" stroke-width="${on ? sw * 2.6 : sw * 1.2}"`, f = win ? '#cfe5f0' : '#fff';
