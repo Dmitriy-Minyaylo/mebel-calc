@@ -60,3 +60,35 @@ test('переход в «Деталями» сохраняет все дета�
   const { o, p, b } = one({}, ['pair']), n = Core.scene(o, { open: true, noRoom: true }).items.filter(x => x.role === 'door').map(x => Math.round(x.x)); p.source = 'manual'; p.fromParams = p.params; p.parts = Core.manualize(b.parts);
   assert.deepEqual(Core.scene(o, { open: true, noRoom: true }).items.filter(x => x.role === 'door').map(x => Math.round(x.x)), n); assert.equal(p.parts.reduce((a, d) => a + d.quantity, 0), b.parts.reduce((a, d) => a + d.quantity, 0));
 });
+
+const kitchen = () => {
+  const o = Core.newOrder(); o.layout = { ...Core.DEFAULT_LAYOUT, wallLength: 5000 };
+  const P = (k, q, n) => { const p = Core.templateProduct(o, k); Object.assign(p.params, q); p.name = n; return p; };
+  const b = n => P('baseCabinet', { width: 600, height: 720, depth: 560, doors: 1, shelves: 1, drawers: 0 }, n), u = n => P('wallCabinet', { width: 600, height: 720, depth: 300, doors: 1, shelves: 1, drawers: 0 }, n);
+  o.products = [b('н1'), b('н2'), b('н3'), u('в1'), u('в2'), u('в3')]; o.P = P; return o;
+};
+const cross = o => { const m = Core.scene(o, { noRoom: true }).modules, up = m.filter(q => q.kind === 'wallCabinet'); return m.filter(q => q.kind === 'wardrobe').some(t => up.some(q => q.ox < t.ox + t.W - 1 && t.ox < q.ox + q.W - 1)); };
+test('пенал не врезается в верхние шкафы, куда бы его ни поставили', () => {
+  for (const start of ['left', 'right']) for (const at of ['start', 'end', 0, 1]) {
+    const o = kitchen(), P = o.P; delete o.P; o.layout.start = start;
+    const n = P('wardrobe', { width: 680, height: 2228, depth: 700 }, 'Пенал'), r = Core.placeModule(o, n, typeof at === 'number' ? o.products[at].id : at);
+    assert.equal(cross(o), false, `${start} ${at}`); assert.equal(r.over, 0);
+    const m = Core.scene(o, { noRoom: true }).modules, x = q => m.find(z => z.productId === o.products.find(p => p.name === q).id).ox;
+    for (const i of [1, 2, 3]) assert.equal(x('н' + i), x('в' + i), `${start} ${at}: верх над низом`);
+  }
+});
+test('верхний ряд длиннее нижнего: пенал в конце встаёт за ним', () => {
+  const o = kitchen(), P = o.P; delete o.P; o.products.splice(1, 2); Core.placeModule(o, P('wardrobe', { width: 600, height: 2228, depth: 560 }, 'Пенал'), 'end'); assert.equal(cross(o), false);
+});
+test('ряд длиннее стены: говорим на сколько', () => {
+  const o = kitchen(), P = o.P; delete o.P; o.layout.wallLength = 2000; assert.equal(Core.placeModule(o, P('wardrobe', { width: 600, height: 2228, depth: 560 }, 'Пенал'), 'end').over, 400);
+});
+test('стиральная под столешницей: столешница сплошная, деталей нет, высота проверяется', () => {
+  const o = kitchen(), P = o.P; delete o.P; const body = () => Core.estimate(o).parts.filter(d => d.productId && o.products.some(p => p.id === d.productId)).length, parts = body(), w = P('baseCabinet', { appl: 'wash', width: 620, height: 720, depth: 560, machW: 600, machH: 850, machD: 550 }, 'Стиральная');
+  Core.placeModule(o, w, o.products[0].id); const s = Core.scene(o, { noRoom: true }), top = s.decor.filter(b => b.role === 'countertop');
+  assert.equal(top.length, 1); assert.equal(top[0].dx, 2420); assert.equal(body(), parts);
+  assert.deepEqual(Core.plinthRuns(o).map(r => r.length), [600, 1200], 'перед машиной цоколя нет');
+  const mach = s.decor.filter(b => b.role === 'appl' && b.productId === w.id); assert.ok(Math.min(...mach.map(b => b.y)) >= 0 && Math.max(...mach.map(b => b.y + b.dy)) <= top[0].y);
+  assert.ok(Core.applWarnings(o).some(q => q.productId === w.id && /снимите/.test(q.text))); w.params.machH = 815; assert.ok(!Core.applWarnings(o).some(q => q.productId === w.id));
+  assert.deepEqual(Core.applianceList(o).map(q => q.name), ['Стиральная машина']); assert.equal(Core.stackPoints(w, o).length, 3);
+});

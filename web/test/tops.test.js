@@ -62,3 +62,8 @@ test('проверка: заходит на пенал, за стену, вис�
   assert.match(txt, /заходит на «.+» на 100 мм/); assert.match(txt, /выходит за стену на 100 мм/); assert.match(txt, /висит на 1500 мм/);
   assert.ok(Core.checkOrder(o).some(q => q.go && q.go.topId === a.id));
 });
+test('стиральная под столешницей: глубже столешница убирает замечание, сама машина опорой не считается', () => {
+  const o = kitchen(), i = 1; o.products[i].params = { ...o.products[i].params, appl: 'wash', machD: 600 };
+  const deep = () => Core.applWarnings(o).some(q => /выйдет за край столешницы/.test(q.text)); assert.ok(deep());
+  const id = Core.topsOf(o)[0].id; assert.strictEqual(Core.topsOf(o)[0].w, 2000); Core.setTop(o, id, 'd', 700); assert.ok(!deep()); assert.deepStrictEqual(Core.topIssues(o), []);
+});
