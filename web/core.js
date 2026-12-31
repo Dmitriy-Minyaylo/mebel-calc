@@ -6,7 +6,7 @@ const Core = (() => {
   const KINDS = { wardrobe: 'Шкаф', baseCabinet: 'Тумба / нижний модуль', wallCabinet: 'Верхний модуль' };
   const HW = {
     hinge: 'Петля', hingeWide: 'Петля 155°', light: 'Подсветка, комплект', drawerSlides: 'Направляющие (пара)', handle: 'Ручка', leg: 'Опора',
-    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', hanger: 'Навес верхнего шкафа', stackKit: 'Комплект для колонны', grille: 'Решётка вентиляционная', other: 'Другое'
+    shelfSupport: 'Полкодержатель', confirmat: 'Конфирмат', minifix: 'Минификс (эксцентрик + шток)', rodHolder: 'Штангодержатель', rod: 'Штанга, п. м.', lift: 'Подъёмник (газлифт)', slidingSet: 'Комплект купе на дверь', hanger: 'Навес верхнего шкафа', slat: 'Рейка, п. м.', led: 'Лента подсветки с профилем, п. м.', ledPower: 'Блок питания для подсветки', stackKit: 'Комплект для колонны', grille: 'Решётка вентиляционная', slopeCorner: 'Уголок регулируемый, под скос', other: 'Другое'
   };
   const T = { outerGap: 2, innerGap: 3, shelfBack: 20, rail: 100, drawerFront: 180, drawerBox: 120, slide: 13, slidingProfile: 0 };
 
@@ -47,6 +47,7 @@ const Core = (() => {
       if (v === 'l' || v === 'r') return v === 'l';
       if (s.appl === 'stack') return isStack(s) ? stackSides(s)[i] !== false : true;
       if (isTallAppl(s)) return (s.hinges || [])[0] !== 'r'; // двери одна над другой: петли с одной стороны
+      if (isSlope(s)) return (s.slope.side === 'right') !== (s.slope.hinge === 'lo'); // петли на высокой стороне, тогда скос не мешает
       if (n === 1) return !blindLeft;
       return n % 2 && i === n - 1 ? false : i % 2 === 0;
     });
@@ -56,9 +57,9 @@ const Core = (() => {
   /** Ручка на фасаде b (вид спереди): одно место для 3D, чертежей и КП. */
   function handleBox(kind, b, hingeLeft) {
     if (b.role === 'drawerFront' || b.lift) { const w = Math.min(160, b.dx * 0.35); return { x: b.x + b.dx / 2 - w / 2, y: b.lift ? b.y + 32 : b.y + b.dy - 46, dx: w, dy: 14 }; }
-    const h = Math.min(160, b.dy * 0.3);
+    const dy = b.sk ? (hingeLeft ? b.sk[3] : b.sk[2]) : b.dy, h = Math.min(160, dy * 0.3); // у косой двери ручка по высоте свободного края
     // Двери одна над другой: ручка как можно ближе к метру от пола.
-    const y = b.stack ? Math.max(b.y + 40, Math.min(1000 - h / 2, b.y + b.dy - 40 - h)) : kind === 'baseCabinet' ? b.y + b.dy - 50 - h : kind === 'wallCabinet' ? b.y + 40 : b.y + Math.min(1000, b.dy / 2) - h / 2;
+    const y = b.stack ? Math.max(b.y + 40, Math.min(1000 - h / 2, b.y + b.dy - 40 - h)) : kind === 'baseCabinet' ? b.y + b.dy - 50 - h : kind === 'wallCabinet' ? b.y + 40 : b.y + Math.min(1000, dy / 2) - h / 2;
     return { x: hingeLeft ? b.x + b.dx - 40 : b.x + 26, y, dx: 14, dy: h };
   }
 
@@ -141,8 +142,8 @@ const Core = (() => {
     const holes = [], cnt = { confirmat: 0, minifix: 0, hinge: 0, shelfSupport: 0, leg: 0 };
     const front = it => ['door', 'drawerFront', 'blind', 'applFront'].includes(it.d.role) || (it.d.role === 'other' && /фасад|двер/i.test(it.d.name || ''));
     const pinShelf = it => (it.d.role === 'shelf' || (it.d.role === 'other' && /полк/i.test(it.d.name || ''))) && !/стац/i.test(it.d.name || '');
-    const skip = it => ['back', 'drawerBox', 'innerDrawer', 'doorRack', 'plinthDecor'].includes(it.d.role) || Math.min(it.g.dx, it.g.dy, it.g.dz) < 8 || (it.d.role === 'other' && /задн/i.test(it.d.name || ''));
-    const boards = geo.filter(it => !skip(it) && !front(it) && !pinShelf(it));
+    const skip = it => ['back', 'drawerBox', 'innerDrawer', 'doorRack', 'plinthDecor', 'slat', 'slatBase'].includes(it.d.role) || Math.min(it.g.dx, it.g.dy, it.g.dz) < 8 || (it.d.role === 'other' && /задн/i.test(it.d.name || ''));
+    const boards = geo.filter(it => !skip(it) && !front(it) && !pinShelf(it) && !tilted(it.g)); // косая крыша держится на уголках, без отверстий
     const W = Math.max(0, ...geo.map(it => it.g.x + it.g.dx)), H = Math.max(0, ...geo.map(it => it.g.y + it.g.dy)), D = Math.max(0, ...geo.filter(it => !front(it)).map(it => it.g.z + it.g.dz));
     const mid = { x: W / 2, y: H / 2, z: D / 2 };
     const push = (it, kind, d, depth, p, ax) => holes.push({ partId: it.d.id, k: it.k, kind, d, depth, x: p.x, y: p.y, z: p.z, ax });
@@ -198,13 +199,13 @@ const Core = (() => {
       const sides = hingeSides(ctx.hinge, doors.length);
       doors.forEach((it, i) => {
         if (it.d.noHinge) return; // фасад висит на двери самого прибора
-        const g = it.g, n = hingeCount(g.dy, R), hl = sides[i];
+        const g = it.g, hl = sides[i], dy = g.sk ? g.sk[hl ? 2 : 3] : g.dy, n = hingeCount(dy, R);
         const ex = hl ? g.x : g.x + g.dx, cx = hl ? g.x + R.hingeCupOffset : g.x + g.dx - R.hingeCupOffset;
         const V = verts.filter(v => v.g.y <= g.y + g.dy && v.g.y + v.g.dy >= g.y).sort((p, q) => Math.abs((hl ? p.g.x + p.g.dx : p.g.x) - ex) - Math.abs((hl ? q.g.x + q.g.dx : q.g.x) - ex))[0];
         for (let j = 0; j < n; j++) {
-          const e = hingeEdgeAt(g.dy, R), y = g.y + e + (g.dy - 2 * e) * (n === 1 ? 0.5 : j / (n - 1));
+          const e = hingeEdgeAt(dy, R), y = g.y + e + (dy - 2 * e) * (n === 1 ? 0.5 : j / (n - 1));
           push(it, 'cup', R.hingeCupD, R.hingeCupDepth, { x: cx, y, z: g.z }, 'z');
-          if (V) for (const dy of [-16, 16]) push(V, 'plate', 5, 10, { x: hl ? V.g.x + V.g.dx : V.g.x, y: y + dy, z: V.g.z + V.g.dz - R.hingePlate }, 'x');
+          if (V) for (const s of [-16, 16]) push(V, 'plate', 5, 10, { x: hl ? V.g.x + V.g.dx : V.g.x, y: y + s, z: V.g.z + V.g.dz - R.hingePlate }, 'x');
           cnt.hinge++;
         }
       });
@@ -301,7 +302,7 @@ const Core = (() => {
   /** Можно ли собрать наполнение этого модуля как стопку: '' — да, иначе почему нет. */
   function stackWhy(pr) {
     if (!pr || pr.source !== 'template') return 'модуль собран деталями'; const p = pr.params, inn = p.inner || {};
-    if (isStack(p) || isTallAppl(p)) return '';
+    if (isStack(p) || isTallAppl(p)) return ''; if (isSlope(p)) return 'шкаф под скос';
     if (p.kind !== 'wardrobe' || isFree(pr)) return 'не пенал';
     if ((inn.partitions || []).length || (inn.rods || []).length) return 'внутри стойки или штанги';
     if (p.doorType === 'sliding' && +p.doors > 1) return 'двери купе';
@@ -360,6 +361,103 @@ const Core = (() => {
     deco('#dfe3e6', x + 20, y + h - 120, F, w - 40, 95, 5); deco(BLACK, x + w * .55, y + h - 105, F + 5, w * .3, 60, 4); deco(k === 'dry' ? '#c0783a' : '#5c7f9a', x + w * .42, y + h - 100, F + 5, 50, 50, 12);
     const cx = x + w / 2, cy = y + h * .44, R = Math.min(w * .36, h * .28), disc = (r, z0, dz, c, n = 15) => { for (let i = 0; i < n; i++) { const a = -r + 2 * r * i / n, m = Math.sqrt(Math.max(0, r * r - (a + r / n) ** 2)); deco(c, cx - m, cy + a, z0, 2 * m, 2 * r / n, dz); } };
     disc(R, F, 24, '#8e959b'); disc(R * .74, F + 24, 20, k === 'dry' ? '#4a4038' : '#33424d'); return out;
+  }
+  // ---------- шкаф под скос (мансарда) ----------
+  /** params.slope = { low, side, gap, front, hinge, secs } у шкафа с распашными дверями, params.height — высота самого шкафа у высокой стороны.
+   *  low — высота шкафа у низкой стороны, side — где низко ('left' | 'right'), gap — зазор до скоса по вертикали (потолок = высота + gap),
+   *  front — потолок перед шкафом: 'slope' (скос идёт и в комнату) или 'flat' (шкаф в нише), hinge: 'lo' — все петли на низкой стороне.
+   *  secs[i] = { k: 'shelves' | 'rod' | 'empty', n } — наполнение секции, пусто — по высоте. Дверей столько же, сколько секций. */
+  const SLOPE = { gap: 40, rod: 1900, rodMin: 1400, rodTop: 60, step: 500, lowMin: 300, max: 10 };
+  const isSlope = p => !!p && p.kind === 'wardrobe' && !!p.slope && !APPL[p.appl];
+  const slopeNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  /** Наклонная ли доска: низ слева и справа на разной высоте. sk = [низ слева, низ справа, верх слева, верх справа] от g.y. */
+  const tilted = g => !!g.sk && Math.abs(g.sk[0] - g.sk[1]) > 0.01;
+  /** Размеры скоса: hi и lo — высоты шкафа, left — низко слева, ang — угол в градусах, line(x) — верх шкафа на расстоянии x от левого края. */
+  function slopeOf(p) {
+    const s = p.slope, W = Math.max(1, +p.width || 0), hi = Math.max(1, +p.height || 0), lo = clamp(+s.low || 0, 1, hi), left = s.side !== 'right', n = clamp(Math.round(+p.doors || 1), 1, SLOPE.max), gap = Math.max(0, s.gap == null || s.gap === '' ? SLOPE.gap : +s.gap || 0);
+    const a = Math.atan((hi - lo) / W);
+    return { W, hi, lo, left, n, gap, a, ang: a * 180 / Math.PI, line: x => left ? lo + (hi - lo) * x / W : hi - (hi - lo) * x / W };
+  }
+  /** Дверь с петлями на низкой стороне упрётся в скос перед шкафом: её высокий край идёт туда, где потолок ниже.
+   *  Возвращает угол, на котором дверь остановится, или 0, если открывается свободно. */
+  function slopeStop(p, i) {
+    const q = slopeOf(p); if (p.slope.front === 'flat' || hingeSides(p, q.n)[i] !== q.left) return 0;
+    const rise = (q.hi - q.lo) * slopeDoor(q) / q.W, room = q.gap + T.outerGap;
+    if (rise <= room) return 0; const at = Math.acos(1 - room / rise) * 180 / Math.PI; return at >= 90 ? 0 : at;
+  }
+  const slopeDoor = q => Math.floor((q.W - 2 * T.outerGap - T.innerGap * (q.n - 1)) / q.n);
+  /** Низ и верх детали на отрезке x0…x1: у косой детали они зависят от места. */
+  function skewSpan(b, x0, x1) {
+    if (!b.sk) return [b.y, b.y + b.dy]; const at = (i, x) => b.sk[i] + (b.sk[i + 1] - b.sk[i]) * clamp((x - b.x) / b.dx, 0, 1);
+    return [b.y + Math.min(at(0, x0), at(0, x1)), b.y + Math.max(at(2, x0), at(2, x1))];
+  }
+  /** Подпись косой детали. Слева и справа — как видно спереди, размер детали в списке — прямоугольная заготовка. */
+  const slopeTail = d => d.skew ? `, скос ${Math.round(d.skew.l)} / ${Math.round(d.skew.r)}` : d.bevel ? `, ${d.bevel.ends > 1 ? 'торцы' : 'верх'} под ${slopeNum(d.bevel.ang)}°` : '';
+  const slopeNote = d => d.skew ? `косой рез по верху: слева ${Math.round(d.skew.l)}, справа ${Math.round(d.skew.r)} мм, вид спереди` : d.bevel ? `${d.bevel.ends > 1 ? `оба торца под ${slopeNum(d.bevel.ang)}°, по пласти ${Math.round(d.bevel.face)} мм` : `верхний торец под ${slopeNum(d.bevel.ang)}°, длина по высокой стороне`}` : '';
+  /** Что в секции: свой выбор или по высоте её низкого края. h — от дна до крыши у низкого края. */
+  function slopeFill(p, i, h, door) {
+    const v = ((p.slope.secs || [])[i]) || {}, k = v.k || (h >= SLOPE.rodMin ? 'rod' : 'shelves'), max = Math.max(0, Math.floor((k === 'rod' ? h / 2 : h) / 200));
+    return { k, auto: !v.k, n: k === 'empty' ? 0 : clamp(Math.round(v.n == null || v.n === '' ? k === 'rod' ? 0 : Math.max(1, Math.floor(door / SLOPE.step)) : +v.n || 0), 0, max) };
+  }
+  function buildSlope(p, order, pid) {
+    const q = slopeOf(p), { W, n, line, ang, a } = q, t = thicknessOf(order, p.bodyMaterialID, 16), ft = thicknessOf(order, p.facadeMaterialID, 18), bt = p.backMaterialID ? thicknessOf(order, p.backMaterialID, 3) : 0, H = q.hi, D = +p.depth, plinth = Math.max(0, +p.plinthHeight || 0);
+    const body = p.bodyMaterialID, e = p.bodyEdgeID || null, be = () => p.bodyEdgeAll ? allEdges(e) : edges(null, e), be1 = () => p.bodyEdgeAll ? allEdges(e) : edges(e), R = rulesOf(order), tilt = ang > 0.05, tv = t / Math.cos(a);
+    const parts = [], hw = [], extras = [], innerGeo = { partitions: [], shelves: [], rods: [] }, secs = [];
+    const add = (name, role, length, width, materialID, ed, geo, x = {}) => {
+      // Одинаковые прямые детали секций складываются в одну строку.
+      const same = !x.skew && !x.bevel && parts.find(d => d.name === name && d.role === role && !d.skew && !d.bevel && d.length === length && d.width === width);
+      if (same) { same.geo.push(...geo); same.quantity += geo.length; return; }
+      parts.push({ id: `${pid}-${role}${parts.filter(d => d.role === role).length || ''}`, name, role, length, width, quantity: geo.length, materialID, edges: ed, geo, ...x });
+    };
+    // Коробка с косым верхом: низ ровный, верх идёт за скосом.
+    const under = (x, y, z, dx, dz, l, r) => ({ ...box(x, y, z, dx, Math.max(l, r), dz), ...(tilt ? { sk: [0, 0, l, r] } : {}) });
+    const dw = slopeDoor(q), fx = i => T.outerGap + i * (dw + T.innerGap), post = i => i === 0 ? 0 : i === n ? W - t : Math.round(fx(i) - T.innerGap / 2 - t / 2), bevel = tilt ? { bevel: { ang, ends: 1 } } : {};
+    for (let i = 0; i <= n; i++) {
+      const x = post(i), l = line(x), r = line(x + t), side = i === 0 || i === n, nm = side ? (tilt ? `Боковина ${(i === 0) === q.left ? 'низкая' : 'высокая'}` : 'Боковина') : tilt ? `Стойка ${i}` : 'Стойка';
+      add(nm, side ? 'side' : 'partition', Math.ceil(Math.max(l, r) - 1e-6), D, body, be(), [under(x, 0, 0, t, D, l, r)], bevel);
+      if (!side) innerGeo.partitions.push({ i: i - 1, ...parts[parts.length - 1].geo[0] });
+    }
+    const by = plinth, ib = by + t; let rodM = 0, handles = 0;
+    for (let i = 0; i < n; i++) {
+      const x0 = post(i) + t, x1 = post(i + 1), iw = x1 - x0, l = line(x0) - tv, r = line(x1) - tv, low = Math.min(l, r), h = Math.max(0, low - ib), dl = line(fx(i)), dr = line(fx(i) + dw), y0 = plinth + T.outerGap;
+      const cap = box(x0, low, 0, iw, Math.max(l, r) - low + tv, D); if (tilt) cap.sk = [l - low, r - low, l - low + tv, r - low + tv];
+      // Заготовка крыши длиннее пласти на срез торцов под угол.
+      const face = iw / Math.cos(a);
+      add(tilt ? 'Крыша наклонная' : 'Крыша', 'top', tilt ? Math.ceil(face + t * Math.tan(a)) : iw, D, body, be(), [cap], tilt ? { bevel: { ang, ends: 2, face } } : {});
+      add('Дно', 'bottom', iw, D, body, be(), [box(x0, by, 0, iw, t, D)]);
+      if (plinth > 0) add('Цоколь', 'plinth', iw, plinth, body, be1(), [box(x0, 0, D - t - 20, iw, plinth, t)]);
+      if (p.backMaterialID) { const b0 = i ? post(i) + t / 2 : 2, b1 = i === n - 1 ? W - 2 : post(i + 1) + t / 2, bw = Math.floor(b1 - b0), bl = Math.floor(line(b0) - 4), br = Math.floor(line(b0 + bw) - 4);
+        add(tilt ? `Задняя стенка ${i + 1}` : 'Задняя стенка', 'back', Math.max(bl, br), bw, p.backMaterialID, edges(), [under(b0, 2, -bt, bw, bt, bl, br)], tilt ? { skew: { l: bl, r: br } } : {}); }
+      const hl = Math.floor(dl - T.outerGap - y0), hr = Math.floor(dr - T.outerGap - y0), door = under(fx(i), y0, D, dw, ft, hl, hr), left = hingeSides(p, n)[i];
+      // Полки и штанга не выше низкого края секции и не на петлях.
+      const f = slopeFill(p, i, h, Math.min(hl, hr) + y0), ys = [], hh = left ? hl : hr, ed = hingeEdgeAt(hh, R), hc = hingeCount(hh, R), hinge = hh > 0 ? Array.from({ length: hc }, (_, j) => y0 + ed + (hh - 2 * ed) * j / (hc - 1)) : [];
+      const free = y => { const c = hinge.find(v => v > y - 31 && v < y + t + 31); if (c == null) return y; const dn = Math.floor(c - t - 31), up = Math.ceil(c + 31); return y - dn < up - y || up + t > low ? dn : up; };
+      if (f.k === 'rod') {
+        const y = Math.round(Math.min(SLOPE.rod, low - SLOPE.rodTop));
+        if (y > ib + 300) { extras.push({ role: 'rod', name: `Штанга ${Math.round(iw - 4)} мм`, ...box(x0 + 2, y, D / 2 - 12, iw - 4, 25, 25) }); innerGeo.rods.push({ i, x: x0 + 2, y, dx: iw - 4, dy: 25 }); rodM += Math.round(iw - 4);
+          if (low - y >= 300) ys.push(free(y + SLOPE.rodTop)); }
+        for (let k = 1; k <= f.n; k++) ys.push(free(ib + 280 * k));
+      } else for (let k = 1; k <= f.n; k++) ys.push(free(ib + h * k / (f.n + 1) - t / 2));
+      if (h > 0) ys.forEach(y => { const g = box(x0 + 1, Math.round(y), 0, iw - 2, t, D - T.shelfBack); add('Полка', 'shelf', iw - 2, D - T.shelfBack, body, be(), [g]); innerGeo.shelves.push({ i, ...g }); });
+      add(tilt ? `Дверь ${i + 1}` : 'Дверь', 'door', Math.max(hl, hr), dw, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), [door], tilt ? { skew: { l: hl, r: hr } } : {}); handles++;
+      secs.push({ x0, iw, h, l: hl, r: hr, w: dw, fill: f, stop: slopeStop(p, i) });
+    }
+    if (tilt) hw.push({ kind: 'slopeCorner', name: HW.slopeCorner, quantity: 4 * n });
+    if (rodM) hw.push({ kind: 'rod', name: HW.rod, quantity: Math.round(rodM / 10) / 100 }, { kind: 'rodHolder', name: HW.rodHolder, quantity: 2 * innerGeo.rods.length });
+    hw.push({ kind: 'handle', name: HW.handle, quantity: handles });
+    applyOver(parts, p.over);
+    parts.forEach(d => { const v = (p.over || {})[d.id]; if (!(v && v.name && d.over)) d.name += slopeTail(d); });
+    const plan = drillPlan(parts.flatMap(d => d.geo.map((g, k) => ({ d, g, k }))), { kind: p.kind, sliding: false, hinge: p }, R), c = plan.counts;
+    for (const k of ['hinge', 'shelfSupport', R.joint === 'minifix' ? 'minifix' : 'confirmat']) if (c[k] > 0) hw.push({ kind: k, name: HW[k], quantity: c[k] });
+    return { parts, hardware: hw, drill: plan, extras, sliding: false, innerBottom: ib, innerTop: q.lo - tv, drawersTop: 0, drawerFronts: [], innerDrawers: [], pantry: null, lift: false, t, innerGeo, slope: { ...q, secs, waste: tilt ? secs.reduce((s, d) => s + Math.abs(d.r - d.l) * d.w / 2e6, 0) : 0 }, W, H, D };
+  }
+  /** Что проверить у шкафа под скос до распила. */
+  function slopeWarnings(pr, order) {
+    if (pr.source !== 'template' || !isSlope(pr.params)) return []; const p = pr.params, s = buildTemplate(p, order, pr.id).slope, out = [], add = t => out.push(t), stop = s.secs.map((q, i) => [i + 1, q.stop]).filter(q => q[1]);
+    if (stop.length) add(`${stop.length > 1 ? `двери ${stop.map(q => q[0]).join(', ')} упрутся` : `дверь ${stop[0][0]} упрётся`} в скос, открывшись на ${Math.floor(Math.min(...stop.map(q => q[1])))}°, переставьте петли на высокую сторону`);
+    if (+p.slope.low > +p.height) add('низкая сторона выше высокой, поменяйте высоты местами');
+    if (s.secs.some(q => q.h < SLOPE.lowMin)) add(`у низкой стороны внутри остаётся ${Math.max(0, Math.round(Math.min(...s.secs.map(q => q.h))))} мм по высоте, сдвиньте шкаф туда, где потолок выше`);
+    return out;
   }
   function buildStack(p, order, pid) {
     const S = p.stack, t = thicknessOf(order, p.bodyMaterialID, 16), ft = thicknessOf(order, p.facadeMaterialID, 18), bt = p.backMaterialID ? thicknessOf(order, p.backMaterialID, 3) : 0, W = +p.width, H = +p.height, D = +p.depth, plinth = +p.plinthHeight || 0;
@@ -429,10 +527,115 @@ const Core = (() => {
     return out;
   }
 
+  // ——— Стена с рейками ———
+  /** params.slats: w — ширина рейки, gap — желаемый зазор, t — толщина готовой рейки, from — 'ready' (готовая, цена за метр) или 'sheet' (режем из плиты фасада),
+   *  color — цвет готовой рейки, top / bottom — подсветка, tv — диагональ телевизора в дюймах, tvY — центр экрана от низа реек.
+   *  Основа под рейки — плита bodyMaterialID; пусто — рейки крепятся прямо на стену. */
+  const SLATS = { w: 30, gap: 20, t: 20, color: '#c99d6c', tvY: 1200, onY: 280, glow: 1000, psu: 5 };
+  /** Фурнитура, которую считают метрами. */
+  const METRIC = new Set(['rod', 'slat', 'led']);
+  const isSlats = p => !!p && p.kind === 'wardrobe' && !p.appl && !!p.slats;
+  /** Сколько реек встанет и какой зазор, чтобы крайние стояли ровно по краям. */
+  function slatPlan(p, order) {
+    const s = p.slats, W = +p.width || 0, H = +p.height || 0, w = clamp(+s.w || SLATS.w, 5, 300), want = clamp(s.gap === '' || s.gap == null ? SLATS.gap : +s.gap || 0, 0, 300), sheet = s.from === 'sheet';
+    const n = Math.max(1, Math.floor((W + want) / (w + want))), gap = n > 1 ? (W - n * w) / (n - 1) : 0;
+    const t = sheet ? thicknessOf(order, p.facadeMaterialID, 18) : clamp(+s.t || SLATS.t, 3, 200), base = p.bodyMaterialID ? thicknessOf(order, p.bodyMaterialID, 16) : 0;
+    const k = +s.tv > 0 ? +s.tv * 25.4 : 0, tv = k ? { w: Math.round(k * .8716 + 16), h: Math.round(k * .4903 + 16), y: s.tvY === '' || s.tvY == null ? SLATS.tvY : +s.tvY || 0 } : null;
+    return { n, w, gap, t, base, sheet, tv, W, H, D: base + t, meters: Math.round(n * H / 10) / 100, xs: Array.from({ length: n }, (_, i) => i * (w + gap)) };
+  }
+  function buildSlats(p, order, pid) {
+    const q = slatPlan(p, order), s = p.slats, { W, H, D } = q, parts = [], hw = [], extras = [], be = p.bodyEdgeID || null, fe = p.facadeEdgeID || null;
+    const lim = id => { const m = (order.materials || []).find(x => x.id === id) || {}, trim = 2 * (+(order.cutting || {}).trim || 0); return [Math.max(100, (+m.sheetLength || 2800) - trim), Math.max(100, (+m.sheetWidth || 2070) - trim)]; };
+    const add = (name, role, length, width, materialID, ed, geo) => parts.push({ id: `${pid}-${role}${parts.filter(x => x.role === role).length || ''}`, name, role, length, width, quantity: geo.length, materialID, edges: ed, geo });
+    if (q.base) {
+      // Основа шире листа делится под рейкой: стык не виден. Кромка только снаружи.
+      const [mL, mW] = lim(p.bodyMaterialID), rows = Math.max(1, Math.ceil(H / mL)), mids = q.xs.map(x => Math.round(x + q.w / 2)), cut = [0]; let k = Math.max(1, Math.ceil(W / mW));
+      for (; k > 1; k++) { cut.length = 1; for (let i = 1; i < k; i++) { const x = W * i / k; cut.push(mids.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a)); } if (k > 20 || cut.concat(W).every((x, i, a) => !i || x - a[i - 1] <= mW)) break; }
+      cut.push(W); const cols = cut.length - 1, h = Math.floor(H / rows); let no = 0;
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) add('Основа под рейки' + (cols * rows > 1 ? `, часть ${++no}` : ''), 'slatBase', h, cut[c + 1] - cut[c], p.bodyMaterialID,
+        edges(c ? null : be, c === cols - 1 ? be : null, r ? null : be, r === rows - 1 ? be : null), [box(cut[c], r * h, 0, cut[c + 1] - cut[c], h, q.base)]);
+    }
+    if (q.sheet) {
+      const rows = Math.max(1, Math.ceil(H / lim(p.facadeMaterialID)[0])), h = Math.floor(H / rows);
+      add('Рейка', 'slat', h, q.w, p.facadeMaterialID, edges(fe, fe), q.xs.flatMap(x => Array.from({ length: rows }, (_, r) => box(x, r * h, q.base, q.w, h, q.t))));
+    } else {
+      q.xs.forEach((x, i) => extras.push({ role: 'slat', name: 'Рейка', partId: `${pid}-slatReady`, n: i + 1, color: s.color || SLATS.color, ...box(x, 0, q.base, q.w, H, q.t) }));
+      hw.push({ kind: 'slat', name: `Рейка ${q.w} × ${q.t} мм, п. м.`, quantity: q.meters, pieces: Array(q.n).fill(Math.round(H)) });
+    }
+    const strips = [];
+    for (const [on, y, gy, from] of [[s.top, H - 12, Math.max(0, H - SLATS.glow), 'top'], [s.bottom, 0, 0, 'bottom']]) if (on) {
+      strips.push(W); extras.push(ledBox(0, y, D, W, 12, 14), { role: 'glow', from, a: .8, ...box(0, gy, D + 1, W, Math.min(H, SLATS.glow), 1) });
+    }
+    addLed(hw, strips);
+    if (q.tv) { const { w, h, y } = q.tv, b = (color, ...g) => ({ role: 'appl', name: 'Телевизор', partId: `${pid}-tv`, n: 1, color, ...box(...g) });
+      extras.push(b('#1b1d20', (W - w) / 2, y - h / 2, D + 20, w, h, 45), { ...b('#24282d', (W - w) / 2 + 8, y - h / 2 + 8, D + 65, w - 16, h - 16, 1), deco: true, lit: '#41687f' }); }
+    applyOver(parts, p.over);
+    return { parts, hardware: hw, drill: { holes: [], counts: { confirmat: 0, minifix: 0, hinge: 0, shelfSupport: 0, leg: 0 } }, extras, sliding: false, innerBottom: 0, innerTop: H, drawersTop: 0, drawerFronts: [], innerDrawers: [], pantry: null, lift: false, t: 0, innerGeo: { partitions: [], shelves: [], rods: [] }, slats: q, W, H, D };
+  }
+  const ledBox = (...g) => ({ role: 'led', name: 'Подсветка', color: '#ffd968', ...box(...g) });
+  /** Лента считается метрами по отрезкам. Блок питания один на комнату, поэтому он в estimate. */
+  const addLed = (hw, strips) => { if (strips.length) hw.push({ kind: 'led', name: HW.led, quantity: Math.round(strips.reduce((a, x) => a + x, 0) / 10) / 100, pieces: strips.map(x => Math.round(x)) }); };
+  /** Открытый модуль без дверей и ящиков: его полки можно подсветить. */
+  const isOpenRack = p => !!p && !p.appl && !p.slats && !(+p.doors > 0) && !(+p.drawers > 0);
+  /** Подсветка обычного модуля: ledUnder — снизу навесного, ledShelves — под крышей и под каждой полкой открытого. */
+  function moduleLeds(p, parts, extras, hw) {
+    const strips = [], W = +p.width, D = +p.depth;
+    if (p.ledUnder && p.kind === 'wallCabinet' && !p.appl) { strips.push(W); extras.push({ ...ledBox(0, -8, Math.max(0, D - 60), W, 8, 14), under: true }); }
+    if (p.ledShelves && isOpenRack(p)) {
+      const geo = r => parts.filter(d => r.includes(d.role)).flatMap(d => d.geo), posts = geo(['side', 'partition']), flat = geo(['top', 'shelf', 'bottom']);
+      for (const b of geo(['top', 'shelf'])) {
+        // Крыша лежит над всеми секциями: лента режется по стойкам.
+        const cut = posts.filter(v => v.y < b.y - 1 && v.y + v.dy > b.y - 20 && v.x + v.dx > b.x + 1 && v.x < b.x + b.dx - 1).sort((a, c) => a.x - c.x); let x = b.x;
+        for (const v of [...cut, { x: b.x + b.dx, dx: 0 }]) { const w = v.x - x; if (w > 60) {
+          const low = Math.max(0, ...flat.filter(f => f !== b && f.y + f.dy <= b.y && f.x < x + w - 1 && f.x + f.dx > x + 1).map(f => f.y + f.dy)), h = b.y - low;
+          if (h > 60) { strips.push(w); extras.push(ledBox(x, b.y - 8, 6, w, 8, 12), { role: 'glow', from: 'top', a: .9, ...box(x, b.y - Math.min(h, 450), 1, w, Math.min(h, 450), 1) }); } }
+          x = v.x + v.dx; }
+      }
+    }
+    addLed(hw, strips);
+  }
+  const ownParams = pr => (pr.source === 'template' ? pr.params : pr.fromParams) || {};
+  /** Тумбы, которые висят на рейках (params.on): тумба → стена с рейками. Это ближайшая рейка перед ней в списке, иначе первая. */
+  function hangOf(products) {
+    const out = new Map(), first = products.find(p => p.source === 'template' && isSlats(p.params)); if (!first) return out; let last = first;
+    for (const p of products) { if (p.source === 'template' && isSlats(p.params)) last = p; else if (ownParams(p).on && kindOf(p) === 'wallCabinet') out.set(p, last); }
+    return out;
+  }
+  const copiesOf = pr => Math.max(1, Math.min(+pr.quantity || 1, 12)), hangY = p => p.onY === '' || p.onY == null ? SLATS.onY : +p.onY || 0;
+  const hungOn = (order, panel) => [...hangOf(order.products)].filter(([, s]) => s === panel).map(([u]) => u);
+  /** Рейки стали уже тумб под телевизором: тумбы сужаются вместе с ними. */
+  function fitHung(order) {
+    for (const s of new Set(hangOf(order.products).values())) { const us = hungOn(order, s).filter(u => u.source === 'template' && !u.fixW), sum = us.reduce((a, u) => a + +u.params.width * copiesOf(u), 0), W = +s.params.width;
+      if (sum > W) us.forEach(u => { u.params = widen(u.params, Math.max(250, Math.floor(+u.params.width * W / sum))); }); }
+  }
+  /** Повесить на рейки ряд тумб под телевизор: одинаковые, с одним ящиком. */
+  function hangUnit(order, panel) {
+    const W = Math.min(+panel.params.width, 2400), n = Math.max(1, Math.round(W / 600)), p = templateProduct(order, 'wallCabinet');
+    Object.assign(p.params, { width: Math.floor(W * .94 / n / 10) * 10, height: 340, depth: 400, shelves: 0, doors: 0, drawers: 1, on: true, onY: SLATS.onY, ledUnder: true });
+    p.name = 'Тумба под ТВ'; p.quantity = n; if (+panel.wall === 2) p.wall = 2;
+    order.products.splice(order.products.indexOf(panel) + 1, 0, p); return p;
+  }
+  function slatWarnings(pr, order) {
+    const q = slatPlan(pr.params, order), out = [], n = v => Math.round(v), us = hungOn(order, pr), uw = us.reduce((a, u) => a + (+ownParams(u).width || 0) * copiesOf(u), 0), wide = q.gap - (+pr.params.slats.gap || 0);
+    if (q.n < 2) out.push('помещается одна рейка: сделайте стену шире или рейку уже');
+    else if (wide > 10) out.push(`зазор вышел ${n(q.gap)} мм вместо ${n(+pr.params.slats.gap || 0)}: реек мало, измените ширину рейки или зазор`);
+    if (q.H > 0 && buildSlats(pr.params, order, pr.id).parts.some(d => d.role === 'slatBase' && d.length < q.H - 1)) out.push('основа выше листа: между рейками будет виден поперечный стык');
+    if (q.tv) { const lo = q.tv.y - q.tv.h / 2, hi = q.tv.y + q.tv.h / 2;
+      if (q.tv.w > q.W) out.push(`телевизор ${n(q.tv.w)} мм шире реек`);
+      if (hi > q.H || lo < 0) out.push('телевизор выходит за рейки по высоте');
+      const u = us.find(u => hangY(ownParams(u)) + +ownParams(u).height > lo && hangY(ownParams(u)) < hi); if (u) out.push(`телевизор заходит на «${u.name}»: поднимите его или опустите тумбу`); }
+    if (uw > q.W + 1) out.push(`тумбы на рейках ${n(uw)} мм шире самих реек`);
+    return out;
+  }
+  /** Есть ли в комнате свет, который видно вечером. */
+  const hasGlow = order => order.products.some(p => p.source === 'template' && !!(isSlats(p.params) ? p.params.slats.top || p.params.slats.bottom : p.params.ledUnder && p.params.kind === 'wallCabinet' && !p.params.appl || p.params.ledShelves && isOpenRack(p.params)));
+
   /** Детали и фурнитура изделия из шаблона по габаритам. */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function buildTemplate(p, order, pid = 't') {
     if (isStack(p)) return buildStack(p, order, pid);
+    if (isSlope(p)) return buildSlope(p, order, pid);
+    if (isSlats(p)) return buildSlats(p, order, pid);
     const t = thicknessOf(order, p.bodyMaterialID, 16);
     const ft = thicknessOf(order, p.facadeMaterialID, 18);
     const bt = p.backMaterialID && p.appl !== 'oven' && p.appl !== 'fridgeIn' ? thicknessOf(order, p.backMaterialID, 3) : 0;
@@ -450,7 +653,9 @@ const Core = (() => {
     // Тумба под духовку: ниша без задней стенки, стационарная полка под прибором и панель снизу.
     // Пеналы: ovenTall — ниша под духовку между двумя секциями, fridgeIn — ниша под холодильник от дна.
     const oven = p.appl === 'oven' && p.kind === 'baseCabinet', tall = isTallAppl(p), tallOven = tall && p.appl === 'ovenTall', fridge = tall && !tallOven;
-    const backID = oven || fridge ? null : p.backMaterialID, vent = fridge ? clamp(p.vent == null ? NICHE.vent : +p.vent || 0, 0, D / 3) : 0;
+    // Батарея сзади: heat — сколько мм от стены оставить под неё. Боковины во всю глубину, остальное короче.
+    const heat = p.kind === 'baseCabinet' && !p.appl ? clamp(+p.heat || 0, 0, Math.max(0, D - 250)) : 0;
+    const backID = oven || fridge || heat ? null : p.backMaterialID, vent = fridge ? clamp(p.vent == null ? NICHE.vent : +p.vent || 0, 0, D / 3) : 0;
     const shelves = oven || tall ? 0 : +p.shelves || 0, doors = oven || tall ? 0 : +p.doors || 0, drawers = oven || fridge ? 0 : +p.drawers || 0;
     const plinth = p.kind === 'wardrobe' ? (+p.plinthHeight || 0) : 0;
     const iw = W - 2 * t, body = p.bodyMaterialID, e = p.bodyEdgeID || null;
@@ -469,7 +674,7 @@ const Core = (() => {
     add('Боковина', 'side', sideH, D, 2, body, be(), [box(0, 0, 0, t, sideH, D), box(W - t, 0, 0, t, sideH, D)]);
     let innerBottom, innerTop;
     if (p.kind === 'baseCabinet') {
-      add('Дно', 'bottom', iw, D, 1, body, be(), [box(t, 0, 0, iw, t, D)]);
+      add('Дно', 'bottom', iw, D - heat, 1, body, be(), [box(t, 0, heat, iw, t, D - heat)]);
       if (lid) add('Крышка', 'top', W, D + ft, 1, body, edges(p.bodyEdgeAll ? e : null, e, e, e), [box(0, H - t, 0, W, t, D + ft)]);
       else add('Планка', 'rail', iw, T.rail, 2, body, be(),
         [box(t, H - t, D - T.rail, iw, t, T.rail), box(t, H - t, 0, iw, t, T.rail)]);
@@ -487,7 +692,7 @@ const Core = (() => {
     const extras = [], innerGeo = { partitions: [], shelves: [], rods: [] };
     const pan = oven || tall ? null : pantryPlan(p, { iw, D, bottom: innerBottom, top: innerTop, fW: W - 2 * T.outerGap });
     // Полки и штанги, на месте которых стоят внутренние ящики, не делаются; над ними полки мельче на глубину стеллажа.
-    const under = y => !!pan && pan.top > 0 && y < pan.top - 1, shD = D - Math.max(T.shelfBack, pan ? pan.inset : 0);
+    const under = y => !!pan && pan.top > 0 && y < pan.top - 1, shD = D - Math.max(T.shelfBack + heat, pan ? pan.inset : 0);
     if (pan) pan.hidden = inner ? (inner.shelves || []).filter(q => under(+q.y || 0)).length + (inner.rods || []).filter(q => under(+q.y || 0)).length : 0;
     if (inner) {
       // Своё наполнение: стойки (x — левая грань), полки (x — точка внутри секции, y — низ полки), штанги.
@@ -511,7 +716,7 @@ const Core = (() => {
         const y = clamp(+q.y || 0, innerBottom, innerTop - t);
         const [l, r] = span(clamp(+q.x || W / 2, t + 1, W - t - 1), y, t);
         // Съёмная полка короче секции на 2 мм, стационарная стоит вплотную: её стягивает крепёж.
-        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, 0, len, t, shD);
+        const gap = q.fixed ? 0 : 1, len = Math.round(r - l - 2 * gap), k = len + (q.fixed ? 'f' : ''), g = box(l + gap, y, heat, len, t, shD);
         (sg[k] ||= { len, fixed: !!q.fixed, geo: [] }).geo.push(g); innerGeo.shelves.push({ i, ...g });
         if (q.fixed) fixed++; else removable++;
       });
@@ -530,7 +735,7 @@ const Core = (() => {
       for (let i = 1; i <= shelves; i++) {
         // Над внутренними ящиками: первая полка сразу над ними, остальные делят место до крыши.
         const y = pan && pan.top ? pan.top + (innerTop - pan.top) * (i - 1) / shelves : innerBottom + (innerTop - innerBottom) * i / (shelves + 1) - t / 2;
-        geo.push(box(t + 1, y, 0, iw - 2, t, shD));
+        geo.push(box(t + 1, y, heat, iw - 2, t, shD));
       }
       add('Полка', 'shelf', iw - 2, shD, shelves, body, be(), geo);
       hw.push({ kind: 'shelfSupport', name: HW.shelfSupport, quantity: shelves * 4 });
@@ -623,7 +828,7 @@ const Core = (() => {
       });
       for (const [h, geo] of fronts) { add('Фасад ящика', 'drawerFront', h, fW, geo.length, p.facadeMaterialID, allEdges(p.facadeEdgeID || null), geo); if (own) parts[parts.length - 1].boxH = drawerBoxH(h);
         if (inners.get(h).some(Boolean)) Object.assign(parts[parts.length - 1], { boxHs: boxHs.get(h), inners: inners.get(h) }); }
-      const slide = Math.max(250, Math.floor((D - 30) / 50) * 50);
+      const slide = Math.max(250, Math.floor((D - heat - 30) / 50) * 50);
       const bw = iw - 2 * T.slide;
       [...boxes].forEach(([bh, n], i) => {
         add('Ящик: бок', 'drawerBox', slide, bh, 2 * n, body, be1());
@@ -714,6 +919,7 @@ const Core = (() => {
     setQ('confirmat', (R.joint === 'minifix' ? 0 : plan.counts.confirmat) + boxConf + parts.filter(d => rackEnds.includes(d.id)).reduce((q, d) => q + 2 * (+d.quantity || 0), 0));
     if (pan && pan.wide) { const h = hw.find(x => x.kind === 'hinge'); if (h) Object.assign(h, { kind: 'hingeWide', name: HW.hingeWide }); }
     if (p.kind === 'wallCabinet') hw.push({ kind: 'hanger', name: HW.hanger, quantity: 2 });
+    moduleLeds(p, parts, extras, hw);
     void fixedShelves;
     // Верх ящиков за дверями: полки внутри делят место над ними.
     const drawersTop = drawers > 0 && doors > 0 ? plinth + T.outerGap + drawersH : 0;
@@ -730,16 +936,17 @@ const Core = (() => {
       const d = parts[i], v = over[d.id];
       if (!v || (v.role && v.role !== d.role)) continue;
       if (v.removed) { parts.splice(i, 1); continue; }
-      const L0 = d.length, W0 = d.width;
+      const L0 = d.length, W0 = d.width, skew = d.skew;
       // Пустое поле (или 0) — значение шаблона.
       for (const k of OVER_KEYS) { const x = v[k]; if (k === 'name' || k === 'materialID') { if (x) d[k] = x; } else if (+x > 0) d[k] = +x; }
       if (v.edges) d.edges = { ...d.edges, ...v.edges };
       d.over = true;
+      if (skew && d.length !== L0) d.skew = { l: Math.max(1, skew.l + d.length - L0), r: Math.max(1, skew.r + d.length - L0) }; // косой рез сдвигается вместе с длиной
       // 3D: размеры коробок меняются вслед за деталью (длина и ширина ищутся среди сторон коробки), лишние копии убираются.
       const ax = ['dx', 'dy', 'dz'];
       d.geo = (d.geo || []).slice(0, Math.max(0, Math.round(d.quantity))).map(g => {
         const b = { ...g }, used = new Set();
-        const fit = (from, to) => { if (from === to) return; const a = ax.find(k => !used.has(k) && Math.abs(b[k] - from) < 1.5); if (a) { if (a === 'dx') b.x += (from - to) / 2; b[a] = to; used.add(a); } };
+        const fit = (from, to) => { if (from === to) return; const a = ax.find(k => !used.has(k) && Math.abs(b[k] - from) < 1.5); if (a) { if (a === 'dx') b.x += (from - to) / 2; if (a === 'dy' && b.sk) b.sk = b.sk.map((v, i) => i < 2 ? v : Math.max(1, v + to - from)); b[a] = to; used.add(a); } };
         fit(L0, d.length); fit(W0, d.width); return b;
       });
     }
@@ -750,6 +957,10 @@ const Core = (() => {
   function partGeo(d, order) {
     if (d.geo && d.geo.length) return d.geo;
     const q = d.pos; if (!q) return [];
+    if (d.slant) { // косая деталь: форма из шаблона, правка длины сдвигает верх, правка ширины меняет ширину
+      const s = d.slant, flat = tilted(s), up = flat ? 0 : (+d.length || 0) - s.L, w = (+d.width || 0) - s.W, g = box(+q.x || 0, +q.y || 0, +q.z || 0, s.dx + (flat ? ((+d.length || 0) - s.L) * s.dx / s.L : q.o === 'f' ? w : 0), s.dy + up, s.dz + (q.o === 'f' ? 0 : w));
+      return [{ ...g, sk: s.sk.map((v, i) => i < 2 ? v : Math.max(1, v + up)) }];
+    }
     const t = thicknessOf(order, d.materialID, 16), L0 = +d.length || 0, W0 = +d.width || 0, [L, W] = q.r ? [W0, L0] : [L0, W0], x = +q.x || 0, y = +q.y || 0, z = +q.z || 0;
     if (q.o === 'h') return [box(x, y, z, L, t, W)];
     if (q.o === 'f') return [box(x, y, z, W, L, t)];
@@ -764,10 +975,11 @@ const Core = (() => {
       if (!geo) { out.push({ ...d, id: uid() }); continue; }
       const per = Math.max(1, Math.round((+d.quantity || 1) / geo.length));
       geo.forEach((g, k) => {
-        const m = Math.min(g.dx, g.dy, g.dz), o = m === g.dx ? 'v' : m === g.dy ? 'h' : 'f';
+        const m = Math.min(g.dx, g.dy, g.dz), o = tilted(g) ? 'h' : m === g.dx ? 'v' : m === g.dy ? 'h' : 'f';
         const [L, W] = o === 'v' ? [g.dy, g.dz] : o === 'h' ? [g.dx, g.dz] : [g.dy, g.dx];
         const same = (Math.abs(L - d.length) < 1 && Math.abs(W - d.width) < 1) || (Math.abs(L - d.width) < 1 && Math.abs(W - d.length) < 1);
         const q = { ...d, id: uid(), name: geo.length > 1 ? `${d.name} ${k + 1}` : d.name, quantity: per, pos: { o, x: Math.round(g.x), y: Math.round(g.y), z: Math.round(g.z) } };
+        if (g.sk) { q.slant = { dx: g.dx, dy: g.dy, dz: g.dz, sk: g.sk, L: +d.length, W: +d.width }; delete q.geo; out.push(q); return; }
         // Длина и ширина детали остаются как в шаблоне (важно для направления текстуры), поворот в плоскости — pos.r.
         if (!same) { q.length = Math.round(L); q.width = Math.round(W); } else if (Math.abs(L - d.length) >= 1) q.pos.r = 1;
         if (d.inners) { q.boxHs = [d.boxHs[k]]; q.inners = [d.inners[k]]; }
@@ -942,7 +1154,7 @@ const Core = (() => {
   }
 
   function allParts(order) {
-    const one = o => productsParts(o).concat(plinthParts(o), stripParts(o));
+    const one = o => productsParts(o).concat(plinthParts(o), stripParts(o), islandParts(o));
     if (!manyRooms(order)) return one(roomsOf(order)[0]);
     return roomsOf(order).flatMap(r => one(r).map(p => ({ ...p, id: partKey(order, r.room.id, p), name: `${r.room.name}, ${p.name}`, roomId: r.room.id })));
   }
@@ -960,7 +1172,7 @@ const Core = (() => {
   }
   // Где у первой стены кончаются фасады: столько места у угла уже закрыто. row — 'wallCabinet' или напольные.
   function frontEdge(order, upper) {
-    const pr = order.products.find(p => +p.wall !== 2 && (kindOf(p) === 'wallCabinet') === upper && !p.fromBazis && !isFree(p)); if (!pr) return 0;
+    const pr = order.products.find(p => +p.wall !== 2 && !onIsland(p) && (kindOf(p) === 'wallCabinet') === upper && !p.fromBazis && !isFree(p)); if (!pr) return 0;
     return Math.max(0, ...productParts(pr, order).flatMap(d => partGeo(d, order)).map(g => g.z + g.dz));
   }
   /** Цоколь тумб: доски под непрерывными рядами, как нарисовано в 3D. Длиннее листа — равными частями.
@@ -977,18 +1189,20 @@ const Core = (() => {
   /** Ряд тумб второй стены начинается с узкого зазора у угла (планка, чтобы открывались ящики): столешница и цоколь его накрывают. */
   const CORNER_GAP = 150;
   function closeCorner(runs, L) {
+    // У обшитого острова столешница накрывает боковые панели.
+    if (L.wallN === ISLAND && L.wrapT && runs.length) { runs[0].x0 -= L.wrapT; runs[runs.length - 1].x1 += L.wrapT; }
     if (L.wallN !== 2) return;
     const off = +L.offsetFloor || 0, right = L.start === 'right', at = right ? (+L.wallLength || 0) - off : off;
     for (const r of runs) { const d = right ? at - r.x1 : r.x0 - at; if (d > 0 && d <= CORNER_GAP) { if (right) r.x1 = at; else r.x0 = at; } }
   }
   function plinthRuns(order) {
     const L = layoutOf(order), h = +L.legs || 0; if (!(h > 0) || !order.products.some(needsPlinth)) return [];
-    const ids = new Set(order.products.filter(needsPlinth).map(p => p.id)), walls = L.corner ? [1, 2] : [0], out = [];
+    const ids = new Set(order.products.filter(needsPlinth).map(p => p.id)), walls = wallNs(order), out = [];
     for (const n of walls) {
-      const o = n ? wallOrder(order, n) : order, runs = [];
+      const o = wallOrder(order, n), runs = [];
       const mods = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules.filter(m => ids.has(m.productId)).sort((a, b) => a.ox - b.ox);
       mods.forEach(m => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - m.ox) < 1) r.x1 = m.ox + m.W; else runs.push({ x0: m.ox, x1: m.ox + m.W }); });
-      closeCorner(runs, layoutOf(o));
+      if (n !== ISLAND) closeCorner(runs, layoutOf(o));
       // В углу цоколь второй стены доходит до цоколя первой: он утоплен под тумбой на 60 мм и ещё 40 мм зазора.
       if (n === 2 && out.length) { const lo = layoutOf(o), off = +lo.offsetFloor || 0, WL = +lo.wallLength || 0;
         runs.forEach(r => { if (lo.start === 'right' ? Math.abs(r.x1 - (WL - off)) < 1 : Math.abs(r.x0 - off) < 1) r.x1 += 100; }); }
@@ -1001,7 +1215,7 @@ const Core = (() => {
     const m = order.materials.find(x => x.id === mid), max = Math.max(100, (+m.sheetLength || 2800) - 2 * (+(order.cutting || {}).trim || 0));
     const b = order.products.find(needsPlinth), pr = (b && (b.params || b.fromParams)) || {};
     return plinthRuns(order).map((r, i) => {
-      const n = Math.ceil(r.length / max), nm = 'Цоколь' + (r.wall ? `, стена ${r.wall}` : '') + (n > 1 ? ` (1/${n} длины)` : '');
+      const n = Math.ceil(r.length / max), nm = 'Цоколь' + (r.wall === ISLAND ? ', остров' : r.wall ? `, стена ${r.wall}` : '') + (n > 1 ? ` (1/${n} длины)` : '');
       return { id: `plinth-${i + 1}`, name: `Тумбы: ${nm}`, partName: nm, role: 'plinth', length: Math.floor(r.length / n), width: r.height, quantity: n, materialID: mid, edges: edges(pr.bodyEdgeID || null), productId: null };
     });
   }
@@ -1011,9 +1225,11 @@ const Core = (() => {
     })));
   }
 
+  /** Длина косого верха двери или задней стенки. */
+  const skewTop = d => Math.hypot(+d.width || 0, d.skew.r - d.skew.l);
   function edgeMeters(part) {
-    const out = {};
-    [[part.edges.l1, part.length], [part.edges.l2, part.length], [part.edges.w1, part.width], [part.edges.w2, part.width]]
+    const out = {}, k = part.skew; // у косой двери стороны разные, а верх длиннее ширины
+    [[part.edges.l1, k ? k.l : part.length], [part.edges.l2, k ? k.r : part.length], [part.edges.w1, part.width], [part.edges.w2, k ? skewTop(part) : part.width]]
       .forEach(([b, mm]) => { if (b) out[b] = (out[b] || 0) + mm / 1000 * part.quantity; });
     return out;
   }
@@ -1118,8 +1334,7 @@ const Core = (() => {
   /** Погонные метры: длина ряда по всем стенам, как считают кухни и шкафы в цене за метр. */
   function runMeters(order) {
     if (order.rooms) return roomsOf(order).reduce((a, r) => a + runMeters(r), 0);
-    const L = layoutOf(order), walls = L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order];
-    return walls.reduce((a, w) => { const sc = sceneRow(w, { noRoom: true, noPoints: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
+    return wallOrders(order).reduce((a, w) => { const sc = sceneRow(w, { noRoom: true, noPoints: true }); return a + Math.max(sc.floorWidth, sc.upperWidth) / 1000; }, 0);
   }
   /** Цена для клиента. Три способа: наценка на себестоимость, цена погонного метра, закупка × число.
    *  У метра и числа в цену входит всё, кроме монтажа: он прибавляется отдельно. Пока цифра не вписана, цена идёт по наценке (gap — чего не хватает).
@@ -1164,13 +1379,16 @@ const Core = (() => {
       if (!hwMap.has(key)) hwMap.set(key, { name: h.name, kind: h.kind, quantity: 0, unitPrice: price });
       hwMap.get(key).quantity += h.quantity * (pr.quantity || 1);
     })));
+    // Блок питания общий на комнату: один на каждые 5 м ленты.
+    const psu = rooms.reduce((a, o) => a + Math.ceil(o.products.reduce((m, pr) => m + productHardware(pr, o).filter(h => h.kind === 'led').reduce((q, h) => q + h.quantity, 0) * (pr.quantity || 1), 0) / SLATS.psu - 1e-9), 0);
+    if (psu > 0) hwMap.set('ledPower', { name: HW.ledPower, kind: 'ledPower', quantity: psu, unitPrice: +(order.hardwarePrices || {}).ledPower || 0 });
     const hardware = [...hwMap.values()].map(h => ({ ...h, cost: h.quantity * h.unitPrice }));
 
     const sum = (a) => a.reduce((s, x) => s + x.cost, 0);
     const materialsCost = sum(materials), edgesCost = sum(edgesOut), hardwareCost = sum(hardware);
     const laborCost = +order.laborCost || 0;
     const services = serviceLines(order, {
-      sheets: materials.reduce((a, m) => a + m.sheets, 0), cutM: cutMeters(cut),
+      sheets: materials.reduce((a, m) => a + m.sheets, 0), cutM: cutMeters(cut) + parts.reduce((a, p) => a + (p.skew ? skewTop(p) * p.quantity / 1000 : 0), 0),
       edgeM: edgesOut.reduce((a, x) => a + x.meters, 0), parts: parts.reduce((a, p) => a + p.quantity, 0),
       modules: allProducts(order).reduce((a, p) => a + (isFree(p) ? 0 : +p.quantity || 1), 0)
     });
@@ -1195,15 +1413,17 @@ const Core = (() => {
   /** Столешница, фартук, мойка и смеситель: то, что нарисовано над тумбами, должно быть и в цене.
    *  Количество берётся из 3D (или своё: order.kitchen[k].qty), цена — order.kitchenPrices[k].
    *  off — «у клиента своё»: в цену не входит, и КП говорит об этом прямо. */
-  const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' }, plinth: { name: 'Цоколь готовый', unit: 'м' } };
+  const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' }, plinth: { name: 'Цоколь готовый', unit: 'м' }, grille: { name: 'Решётка над батареей', unit: 'шт.' } };
   const topSize = (w, d, t, q) => `${Math.round(w)} × ${Math.round(d)} × ${Math.round(t * 10) / 10} мм${q && q.dec ? ', ' + q.dec : ''}`;
   function kitchenLines(order) {
     if (manyRooms(order)) return mergeKitchen(roomsOf(order));
     if (order.rooms) order = roomsOf(order)[0];
     const L = layoutOf(order); if (!order.products.length) return [];
-    const auto = { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: L.plinthMat === 'ready' ? plinthRuns(order).reduce((a, r) => a + r.length, 0) / 1000 : 0 };
+    const auto = { countertop: 0, apron: 0, sink: 0, tap: 0, grille: 0, plinth: L.plinthMat === 'ready' ? plinthRuns(order).reduce((a, r) => a + r.length, 0) / 1000 : 0 };
     const pieces = { countertop: [], apron: [], plinth: auto.plinth ? plinthRuns(order).map(r => Math.round(r.length)) : [] }, sizes = [];
-    if (!L.noTop || (L.tops || []).some(t => t.own)) for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
+    if (!L.noTop || (L.tops || []).some(t => t.own)) for (const o of wallOrders(order)) {
+      // Над батареей в столешнице решётка, иначе тепло остаётся в тумбах.
+      const rads = wallOpenings(o, 'rad'); if (rads.length) { const s = wallScene(o, order); auto.grille += rads.filter(q => s.tops.some(t => !t.off && Math.min(t.x + t.w, q.x + q.w) - Math.max(t.x, q.x) > 1)).length; }
       sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).decor.forEach(b => {
         if (b.role === 'countertop' || b.role === 'apron') { auto[b.role] += b.dx / 1000; pieces[b.role].push(Math.round(b.dx)); }
         if (b.role === 'countertop') sizes.push(topSize(b.dx, b.dz, b.dy, (L.tops || []).find(t => t.id === b.partId)));
@@ -1242,6 +1462,7 @@ const Core = (() => {
     };
     const rods = allProducts(order).flatMap(p => p.source !== 'template' ? [] : buildTemplate(p.params, order, p.id).extras.filter(x => x.role === 'rod')
       .flatMap(x => Array(+p.quantity || 1).fill(Math.round(x.dx))));
+    const pieces = {}; roomsOf(order).forEach(o => o.products.forEach(p => productHardware(p, o).forEach(h => { if (h.pieces) (pieces[h.name] ||= []).push(...Array(+p.quantity || 1).fill(h.pieces).flat()); })));
     const hw = new Map();
     est.hardware.forEach(h => { const x = hw.get(h.name) || { name: h.name, kind: h.kind, quantity: 0, cost: 0, free: false }; x.quantity += h.quantity; x.cost += h.cost; x.free = x.free || !h.unitPrice; hw.set(h.name, x); });
     const kit = est.kitchen.filter(k => !k.off && k.quantity > 0);
@@ -1249,10 +1470,10 @@ const Core = (() => {
       { key: 'mat', title: 'Листовые материалы', items: est.materials.map(m => item('m:' + m.material.id, m.material.name, m.sheets, 'л.', +m.material.pricePerSheet || 0, `${m.material.sheetLength} × ${m.material.sheetWidth} мм`, off)) },
       { key: 'edge', title: 'Кромка', items: est.edges.map(x => item('e:' + x.edgeBand.id, x.edgeBand.name, up(x.meters), 'м', +x.edgeBand.pricePerMeter || 0, '', off)) },
       { key: 'hw', title: 'Фурнитура', items: [...hw.values()].filter(h => h.quantity > 0).map(h => {
-        const rod = h.kind === 'rod', price = h.free ? 0 : h.cost / h.quantity;
+        const rod = METRIC.has(h.kind), price = h.free ? 0 : h.cost / h.quantity;
         // Дробное количество бывает только у того, что меряют метрами (штанга, профиль из Базиса).
         const whole = Math.abs(h.quantity - Math.round(h.quantity)) < 1e-6;
-        return item('h:' + h.name, h.name.replace(/, п\. м\.$/, ''), rod ? up(h.quantity, 0.1) : whole ? Math.round(h.quantity) : r(h.quantity), rod ? 'м' : whole ? 'шт.' : '', price, rod ? cuts(rods) : '', off);
+        return item('h:' + h.name, h.name.replace(/, п\. м\.$/, ''), rod ? up(h.quantity, 0.1) : whole ? Math.round(h.quantity) : r(h.quantity), rod ? 'м' : whole ? 'шт.' : '', price, rod ? cuts(h.kind === 'rod' ? rods : pieces[h.name] || []) : '', off);
       }) },
       { key: 'kit', title: 'Столешница и мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity !== k.auto ? '' : k.sizes ? sizes(k.sizes) : cuts(k.pieces))) }
     ].filter(g => g.items.length);
@@ -1276,9 +1497,228 @@ const Core = (() => {
   /** Высота низа верхних модулей от пола: цоколь + самая высокая тумба + столешница + зазор. */
   function upperY(order) {
     const L = layoutOf(order);
-    const baseH = Math.max(0, ...order.products.filter(p => kindOf(p) === 'baseCabinet' && p.params).map(p => +p.params.height || 0));
+    const baseH = Math.max(0, ...order.products.filter(p => kindOf(p) === 'baseCabinet' && p.params && !onIsland(p)).map(p => +p.params.height || 0));
     return +L.legs + (baseH || 720) + (L.noTop ? 0 : +L.countertop) + +L.upperGap;
   }
+
+  // ——— План комнаты: окна, батареи, остров ———
+  // layout.openings: { id, kind: 'window' | 'rad', wall, x — левый край от левого угла, y — низ от пола (у окна это подоконник), w, h, d — вылет батареи, gap — отступ верхних от окна }.
+  // Остров — модули с wall: 3 и layout.island: { x, y — левый верхний угол на плане, turn — 0…3, bar, over — свес, wrap — обшивка }.
+  const OPENINGS = { window: { name: 'Окно', w: 1200, h: 1400, y: 900, gap: 60, d: 0 }, rad: { name: 'Батарея', w: 1000, h: 500, y: 120, gap: 0, d: 100 } };
+  const RAD_AIR = 50;
+  const openingOf = q => { const k = OPENINGS[q.kind] || OPENINGS.window, v = (n, min = 1) => q[n] == null || q[n] === '' || !(+q[n] >= min) ? k[n] : +q[n];
+    return { ...q, kind: OPENINGS[q.kind] ? q.kind : 'window', kindName: k.name, wall: +q.wall === 2 ? 2 : 1, x: +q.x || 0, y: v('y', 0), w: v('w'), h: v('h'), d: v('d'), gap: v('gap', 0) }; };
+  /** Окна и батареи этой стены. У острова стены нет. */
+  function wallOpenings(order, kind) {
+    const L = layoutOf(order), wn = L.wallN || 1; if (wn === 3) return [];
+    return (L.openings || []).filter(q => q && (!L.corner && !L.wallN && +q.wall === 2 ? false : (+q.wall === 2 ? 2 : 1) === wn) && (!kind || q.kind === kind)).map(openingOf);
+  }
+  /** Куда встанет верхний модуль: если на пути окно, он переходит на другую сторону. cursor — от стартовой стены. */
+  function skipWindows(wins, right, WL, cursor, W, y0, y1) {
+    const iv = wins.filter(w => w.y < y1 - 1 && w.y + w.h > y0 + 1).map(w => right ? [WL - w.x - w.w - w.gap, WL - w.x + w.gap] : [w.x - w.gap, w.x + w.w + w.gap]).sort((a, b) => a[0] - b[0]);
+    for (const [a, b] of iv) if (cursor < b - 0.5 && cursor + W > a + 0.5) cursor = b;
+    return cursor;
+  }
+  const ISLAND = 3, onIsland = p => +p.wall === ISLAND;
+  /** На остров не ставятся верхние, рейки и шкаф под скос: им нужна стена. */
+  const canIsland = p => kindOf(p) !== 'wallCabinet' && !isSlats(p.params) && !isSlope(p.params);
+  const hasIsland = order => layoutOf(order).wallN !== ISLAND && order.products.some(onIsland);
+  /** Номер стены модуля: 1, 2 или 3 — остров. */
+  const wallOf = (order, p) => onIsland(p) ? ISLAND : layoutOf(order).corner && +p.wall === 2 ? 2 : 1;
+  const roomWalls = order => layoutOf(order).corner ? [1, 2] : [0];
+  /** Все ряды комнаты: стены и остров. 0 — стена одна. */
+  const wallNs = order => roomWalls(order).concat(hasIsland(order) ? [ISLAND] : []);
+  const wallOrders = order => wallNs(order).map(n => wallOrder(order, n));
+  const islandOf = order => ({ x: 0, y: 0, turn: 0, bar: true, wrap: true, ...(layoutOf(order).island || {}) });
+  const BAR_OVER = 300, SEAT_W = 600;
+  const islandOver = I => I.bar ? posOr(I.over, BAR_OVER) : 0;
+  /** Обшивка острова: спинка и две боковины из материала фасадов. Координаты — вдоль ряда, z от задней стенки. */
+  function islandPanels(order, mods) {
+    if (!islandOf(order).wrap) return [];
+    const low = mods.filter(m => m.kind === 'baseCabinet'), p = order.products.find(q => q.source === 'template' && q.params.kind === 'baseCabinet' && q.params.facadeMaterialID); if (!low.length || !p) return [];
+    const m = order.materials.find(x => x.id === p.params.facadeMaterialID); if (!m) return [];
+    const t = thicknessOf(order, m.id, 18), x0 = Math.min(...low.map(c => c.ox)), x1 = Math.max(...low.map(c => c.ox + c.W)), H = Math.max(...low.map(c => c.oy + c.H)), D = Math.max(...low.map(c => c.D)), z0 = -4 - t, W = x1 - x0;
+    const max = Math.max(100, (+m.sheetLength || 2800) - 2 * (+(order.cutting || {}).trim || 0)), n = Math.max(1, Math.ceil(W / max)), w = Math.floor(W / n);
+    const mk = (id, name, b, length, width, quantity = 1) => ({ id, name, length: Math.round(length), width: Math.round(width), quantity, materialID: m.id, edges: allEdges(p.params.facadeEdgeID || null), color: m.color || '#cccccc', b });
+    return [mk('isl-back', 'Спинка острова' + (n > 1 ? ` (1/${n} длины)` : ''), Array.from({ length: n }, (_, i) => box(x0 + i * w, 0, z0, w, H, t)), w, H, n),
+      mk('isl-side', 'Боковина острова', [box(x0 - t, 0, z0, t, H, D + t - z0), box(x1, 0, z0, t, H, D + t - z0)], H, D + t - z0, 2)];
+  }
+  function islandParts(order) {
+    if (!hasIsland(order)) return [];
+    const o = wallOrder(order, ISLAND);
+    return islandPanels(o, wallScene(o, order).modules).map(({ b, color, ...d }) => ({ ...d, name: `Остров: ${d.name}`, partName: d.name, role: 'strip', productId: null }));
+  }
+  /** Место острова на плане и перевод его ряда в координаты комнаты. */
+  function islandPlace(order) {
+    if (!hasIsland(order)) return null;
+    const I = islandOf(order), s = wallScene(wallOrder(order, ISLAND), order), all = s.items.concat(s.decor.filter(b => b.role !== 'shadow' && b.role !== 'handle'));
+    if (!all.length) return null;
+    const lo = k => Math.min(...all.map(b => b[k])), hi = k => Math.max(...all.map(b => b[k] + b['d' + k])), x0 = lo('x'), z0 = lo('z'), W = hi('x') - x0, D = hi('z') - z0;
+    const turn = ((+I.turn || 0) % 4 + 4) % 4, X = +I.x || 0, Y = +I.y || 0, side = turn % 2 === 1;
+    const at = b => { const x = b.x - x0, z = b.z - z0, dx = b.dx || 0, dz = b.dz || 0;
+      return turn === 0 ? { x: X + W - x - dx, z: Y + D - z - dz } : turn === 1 ? { x: X + z, z: Y + W - x - dx } : turn === 2 ? { x: X + x, z: Y + z } : { x: X + D - z - dz, z: Y + x }; };
+    const AX = side ? { x: 'z', z: 'x', y: 'y' } : { x: 'x', y: 'y', z: 'z' };
+    return { I, turn, scene: s, x: X, y: Y, w: side ? D : W, d: side ? W : D, len: W, dep: D,
+      box: b => ({ ...b, ...at(b), ...(side ? { dx: b.dz, dz: b.dx } : {}), wall: ISLAND }), hole: h => ({ ...h, ...at(h), ax: AX[h.ax] }) };
+  }
+  /** Что стоит на полу у стен, в координатах плана (x вправо, y от стены 1). */
+  function floorRects(order) {
+    const L = layoutOf(order), WL = +L.wallLength || 3000, WL2 = +L.wall2Length || 2000, left = L.start !== 'right', out = [];
+    for (const n of roomWalls(order)) {
+      const o = wallOrder(order, n); if (!o.products.length) continue;
+      const s = wallScene(o, order), put = (a, b, d, q) => { const r = n !== 2 ? { x0: a, x1: b, y0: 0, y1: d } : left ? { x0: 0, x1: d, y0: WL2 - b, y1: WL2 - a } : { x0: WL - d, x1: WL, y0: a, y1: b }; out.push({ ...r, wall: n || 1, ...q }); };
+      s.modules.forEach(m => { const p = order.products.find(q => q.id === m.productId) || {}; put(m.ox, m.ox + m.W, m.kind === 'wallCabinet' ? (m.oz || 0) + m.D + 18 : Math.max(m.td || 0, m.D + 18), { name: p.name || 'Модуль', productId: m.productId, up: m.kind === 'wallCabinet' && !m.on, low: m.kind === 'baseCabinet' }); });
+      s.tops.filter(t => t.own && !t.off).forEach(t => put(t.x, t.x + t.w, t.d, { name: 'столешница', low: true, top: true }));
+    }
+    return out;
+  }
+  const passOf = order => ({ walk: posOr((order.pass || {}).walk, 900), seat: posOr((order.pass || {}).seat, 1100) });
+  /** Глубина комнаты от стены 1. 0 — не вписана. */
+  const roomDepth = order => { const L = layoutOf(order); return +L.roomDepth > 0 ? +L.roomDepth : L.corner ? +L.wall2Length || 0 : 0; };
+  const BACK_SIDE = ['down', 'left', 'up', 'right']; // где у острова спинка и стулья при повороте 0…3
+  function gapsAt(order, r, turn, seats, rects) {
+    const L = layoutOf(order), WL = +L.wallLength || 3000, RD = roomDepth(order), P = passOf(order), over = (a, b, c, d) => Math.min(b, d) - Math.max(a, c) > 1, x1 = r.x + r.w, y1 = r.y + r.d;
+    const near = (side, wall, list, dist) => { let v = wall, to = null; for (const q of list) { const g = dist(q); if (v == null || g < v) { v = g; to = q; } }
+      const seat = seats > 0 && BACK_SIDE[turn] === side; return { side, v: v == null ? null : Math.round(v), to, seat, need: seat ? P.seat : P.walk }; };
+    // Сосед с той стороны, где его дальний край: если остров на него наехал, расстояние выйдет отрицательным.
+    const v = rects.filter(q => over(q.x0, q.x1, r.x, x1)), h = rects.filter(q => over(q.y0, q.y1, r.y, y1)), cx = (r.x + x1) / 2, cy = (r.y + y1) / 2;
+    return [near('up', r.y, v.filter(q => (q.y0 + q.y1) / 2 < cy), q => r.y - q.y1), near('left', r.x, h.filter(q => (q.x0 + q.x1) / 2 < cx), q => r.x - q.x1),
+      near('right', WL - x1, h.filter(q => (q.x0 + q.x1) / 2 >= cx), q => q.x0 - x1), near('down', RD ? RD - y1 : null, v.filter(q => (q.y0 + q.y1) / 2 >= cy), q => q.y0 - y1)];
+  }
+  const GAP_RU = { up: 'спереди', left: 'слева', right: 'справа', down: 'сзади' };
+  const gapName = g => (g.seat ? 'За стульями' : g.to ? (g.to.low ? (g.to.wall === 2 ? 'До тумб на стене 2' : 'До тумб') : `До «${g.to.name}»`) : { up: 'До стены 1', left: 'Слева до стены', right: 'Справа до стены', down: 'Сзади до стены' }[g.side]);
+  /** Остров на плане: место, проходы вокруг и сколько человек сядет. Вплотную к стене или мебели (до 5 мм) — полуостров, это не ошибка. */
+  function islandInfo(order) {
+    const A = islandPlace(order); if (!A) return null;
+    const bar = islandOver(A.I), seats = bar ? Math.floor((A.len + 1) / SEAT_W) : 0, rects = floorRects(order).filter(q => !q.up);
+    const gaps = gapsAt(order, A, A.turn, seats, rects).map(g => ({ ...g, name: gapName(g), flush: g.v != null && Math.abs(g.v) <= 5 })).map(g => ({ ...g, ok: g.v == null || g.v >= g.need || g.flush && !g.seat }));
+    return { x: A.x, y: A.y, w: A.w, d: A.d, len: A.len, dep: A.dep, turn: A.turn, bar, seats, gaps, place: A };
+  }
+  /** Поставить остров туда, где самый узкий проход шире всего. До кухни при этом держим 1000–1200: дальше неудобно работать. */
+  function placeIsland(order) {
+    const q = islandInfo(order); if (!q) return null;
+    const L = order.layout, WL = +L.wallLength || 3000, rects = floorRects(order).filter(r => !r.up), front = Math.max(0, ...rects.filter(r => r.wall === 1).map(r => r.y1)), RD = roomDepth(order) || front + q.d + 2600;
+    let best = null; const step = 50;
+    for (let y = 0; y <= Math.max(0, RD - q.d); y += step) for (let x = 0; x <= Math.max(0, WL - q.w); x += step) {
+      const g = gapsAt(order, { x, y, w: q.w, d: q.d }, q.turn, q.seats, rects), m = g.filter(k => k.v != null).map(k => k.v - k.need), [up, lf, rt] = g;
+      const s = Math.min(150, ...m) - Math.abs(up.v - 1100) / 50 - Math.abs(lf.v - rt.v) / 500;
+      if (!best || s > best.s) best = { s, x, y };
+    }
+    if (best) Object.assign(L.island ||= {}, { x: best.x, y: best.y });
+    return islandInfo(order);
+  }
+  /** Новый остров: тумба с ящиками и тумбы с дверями, столешница со свесом под стулья. */
+  function addIsland(order) {
+    const L = layoutOf(order), side = Math.max(0, ...floorRects(order).filter(r => !r.up && r.wall === 2).map(r => r.x1 - r.x0)), free = (+L.wallLength || 3000) - side - 2 * passOf(order).walk;
+    const n = clamp(Math.floor(free / 600), 2, 3);
+    for (let i = 0; i < n; i++) { const p = templateProduct(order, 'baseCabinet'); p.wall = ISLAND; p.name = i ? 'Остров, тумба' : 'Остров, ящики';
+      Object.assign(p.params, { width: 600, height: +L.baseHeight || 720, depth: +L.baseDepth || 560 }, i ? {} : { drawers: 3, doors: 0, shelves: 0 }); if (L.noTop) p.params.lid = true; order.products.push(p); }
+    order.layout.island = { x: 0, y: 0, turn: 0, bar: !L.noTop, over: BAR_OVER, wrap: true };
+    islandLen(order, clamp(Math.floor(free / 50) * 50, 1000, 1800));
+    return placeIsland(order);
+  }
+  function dropIsland(order) { order.products = order.products.filter(p => !onIsland(p)); delete order.layout.island; }
+  /** Длина острова по столешнице: ширины модулей делятся поровну по долям, шире 800 добавляется модуль, уже 300 убирается. */
+  function islandLen(order, len) {
+    const A = islandPlace(order); if (!A) return;
+    const mine = () => order.products.filter(onIsland), wOf = p => (+p.params.width || 0) * Math.max(1, +p.quantity || 1), mv = () => mine().filter(canWiden); if (!mv().length) return;
+    const extra = A.len - A.scene.floorWidth, fixed = A.scene.floorWidth - mv().reduce((a, p) => a + wOf(p), 0), room = Math.max(300, Math.round(clamp(+len || 0, 400, 6000) - extra - fixed));
+    while (room / mv().length > 800) { const src = mv()[mv().length - 1], c = JSON.parse(JSON.stringify(src)); c.id = uid(); delete c.params.over; delete c.gapBefore; order.products.splice(order.products.indexOf(src) + 1, 0, c); }
+    while (mv().length > 1 && room / mv().length < 300) order.products.splice(order.products.indexOf(mv()[mv().length - 1]), 1);
+    const l = mv(), sum = l.reduce((a, p) => a + wOf(p), 0); let rest = room;
+    let ws = l.map(p => room * wOf(p) / sum); if (ws.some(w => w > 800 || w < 300)) ws = l.map(() => room / l.length);
+    l.forEach((p, i) => { const q = Math.max(1, +p.quantity || 1), w = i === l.length - 1 ? rest : Math.round(ws[i]); rest -= w; p.params = widen(p.params, Math.round(w / q)); });
+  }
+  // ——— Верхние по сторонам окна ———
+  /** Свободные куски верхнего ряда от стартовой стены: между окнами и высокими шкафами. */
+  function upperSpans(order, n, gap = 0) {
+    const o = wallOrder(order, n), L = layoutOf(o), WL = +L.wallLength || 3000, right = L.start === 'right', sc = wallScene(o, order), y0 = sc.upperY, y1 = y0 + Math.max(+L.upperHeight || 0, ...sc.modules.filter(m => m.kind === 'wallCabinet' && !m.on).map(m => m.H));
+    const cut = wallOpenings(o, 'window').filter(w => w.y < y1 - 1 && w.y + w.h > y0 + 1).map(w => [w.x - w.gap, w.x + w.w + w.gap]).concat(sc.modules.filter(m => m.kind !== 'wallCabinet' && m.oy + m.H > y0 + 1).map(m => [m.ox, m.ox + m.W]))
+      .map(([a, b]) => right ? [WL - b, WL - a] : [a, b]).sort((a, b) => a[0] - b[0]);
+    let x = +L.offsetUpper || 0; const end = WL - gap, out = [];
+    for (const [a, b] of cut.concat([[end, end]])) { if (Math.min(a, end) - x > 0.5) out.push([x, Math.min(a, end)]); x = Math.max(x, b); }
+    return out;
+  }
+  const hasUpperWindow = (order, n) => { const o = wallOrder(order, n), y0 = upperY(order), y1 = y0 + (+layoutOf(o).upperHeight || 720); return wallOpenings(o, 'window').some(w => w.y < y1 - 1 && w.y + w.h > y0 + 1); };
+  const UPPER_MIN = 250;
+  /** Разложить верхние по обе стороны окна: ширины подгоняются под куски стены, не хватило модулей — добавляются такие же, лишние убираются.
+   *  Вытяжка, угловые и модули из деталей остаются своей ширины и никогда не удаляются. */
+  function fitUppers(order, n, gap = 0) {
+    const o = wallOrder(order, n), L = layoutOf(o), WL = +L.wallLength || 3000, right = L.start === 'right', hang = hangOf(o.products), isUp = p => kindOf(p) === 'wallCabinet' && !hang.has(p), ups = o.products.filter(isUp), spans = upperSpans(order, n, gap).filter(([a, b]) => b - a >= UPPER_MIN);
+    const sc = wallScene(o, order), wOf = p => { const m = sc.modules.find(q => q.productId === p.id); return m ? m.W : +(p.params || {}).width || 600; }, was = ups.length;
+    const plain = ups.filter(canWiden), src = plain.find(p => +(p.params || {}).doors > 0) || plain[0], queue = ups.flatMap(p => { const q = Math.max(1, Math.round(+p.quantity || 1)); if (q > 1 && canWiden(p)) { p.quantity = 1; return [p, ...Array.from({ length: q - 1 }, () => clone(p))]; } return [p]; });
+    function clone(p) { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.quantity = 1; delete c.gapBefore; if (c.params) delete c.params.over; return c; }
+    const fresh = () => { if (src) return clone(src); const p = templateProduct(order, 'wallCabinet'); p.name = 'Верхний'; Object.assign(p.params, { height: +L.upperHeight || 720, depth: +L.upperDepth || 300 }); if (n === 2) p.wall = 2; return p; };
+    const wins = wallOpenings(o, 'window'), row = []; let cur = +L.offsetUpper || 0, left = 0;
+    for (const [a, b] of spans) {
+      const len = b - a, mine = []; let sum = 0;
+      while (queue.length && (sum + wOf(queue[0]) <= len + 1 || canWiden(queue[0]) && (!mine.length || sum + wOf(queue[0]) * 0.5 <= len))) { const p = queue.shift(); mine.push(p); sum += wOf(p); }
+      const fixed = mine.filter(p => !canWiden(p)).reduce((s, p) => s + wOf(p), 0); let mv = mine.filter(canWiden); const room = Math.floor(len - fixed);
+      while (room > 0 && mv.length && room / mv.length < UPPER_MIN) { mine.splice(mine.indexOf(mv[mv.length - 1]), 1); mv.pop(); }
+      while (room >= UPPER_MIN && room > mv.length * 800) { const p = fresh(); mine.push(p); mv.push(p); }
+      const tot = mv.reduce((s, p) => s + wOf(p), 0); let ws = mv.map(p => room * wOf(p) / tot); if (ws.some(w => w > 900 || w < UPPER_MIN)) ws = mv.map(() => room / mv.length);
+      let rest = room; mv.forEach((p, i) => { let w = i === mv.length - 1 ? rest : Math.round(ws[i]); rest -= w;
+        // Дверь шире 600 провиснет, узкому шкафу вторая не нужна.
+        if (p.params.doorType !== 'sliding' && !isLift(p.params) && +p.params.doors > 0) p.params = { ...p.params, doors: Math.max(1, Math.ceil(w / 550)) };
+        const ok = widthOk(order, p), low = Math.min(+p.params.width, w); if (!ok(w) && low < w) { let lo = low, hi = w; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (ok(c)) lo = c; else hi = c; } left += w - lo; w = lo; } p.params = widen(p.params, w); });
+      let x = a; for (const p of mine) { const W = mv.includes(p) ? +p.params.width : wOf(p), h = +(p.params || {}).height || +L.upperHeight; delete p.gapBefore; const to = skipWindows(wins, right, WL, cur, W, sc.upperY, sc.upperY + h); if (Math.abs(to - x) > 0.5) p.gapBefore = Math.round(x - cur); cur = x + W; x = cur; row.push(p); }
+    }
+    queue.filter(p => !canWiden(p)).forEach(p => row.push(p));
+    const mineIds = new Set(ups.map(p => p.id)), first = order.products.findIndex(p => mineIds.has(p.id)), before = first < 0 ? order.products.length : order.products.slice(0, first).filter(p => !mineIds.has(p.id)).length, others = order.products.filter(p => !mineIds.has(p.id));
+    order.products = [...others.slice(0, before), ...row, ...others.slice(before)];
+    return { was, now: row.length, left: Math.round(left), spans: spans.map(([a, b]) => Math.round(b - a)) };
+  }
+  // ——— Батарея за тумбами ———
+  /** Тумбы на батарее: задней стенки нет, дно, полки и ящики короче (params.heat — сколько места сзади). Держится само при любом сдвиге. */
+  function heatSync(order) {
+    if (order.rooms && !order.products) return;
+    const has = (layoutOf(order).openings || []).some(q => q && q.kind === 'rad'); if (!has && !order.products.some(p => p.params && p.params.heat)) return;
+    const need = new Map();
+    if (has) for (const n of roomWalls(order)) { const o = wallOrder(order, n), R = wallOpenings(o, 'rad').filter(r => !r.keep); if (!R.length || !o.products.length) continue;
+      for (const m of wallScene(o, order).modules) for (const r of R) if (overRad(m, r) && canHeat(order.products.find(p => p.id === m.productId))) need.set(m.productId, Math.max(need.get(m.productId) || 0, r.d + RAD_AIR)); }
+    order.products.forEach(p => { if (!p.params) return; const v = need.get(p.id); if (v) { if (p.params.heat !== v) p.params.heat = v; } else if (p.params.heat) delete p.params.heat; });
+  }
+  const overRad = (m, r) => (m.kind !== 'wallCabinet' || m.on) && Math.min(m.ox + m.W, r.x + r.w) - Math.max(m.ox, r.x) > 1 && m.oy < r.y + r.h && m.oy + m.H > r.y;
+  const canHeat = p => !!p && p.source === 'template' && p.params.kind === 'baseCabinet' && !applOf(p);
+  /** Замечания по окнам, батареям и острову. level — как в checkOrder. */
+  function placeIssues(order) {
+    const out = [], n = Math.round, L = layoutOf(order), nm = id => `«${(order.products.find(p => p.id === id) || {}).name || 'Модуль'}»`, many = L.corner, add = (level, text, openId, productId) => { if (!out.some(q => q.text === text)) out.push({ level, text, openId, productId }); };
+    for (const k of roomWalls(order)) {
+      const o = wallOrder(order, k), WL = +layoutOf(o).wallLength || 0, ops = wallOpenings(o); if (!ops.length) continue;
+      const s = wallScene(o, order), tops = s.tops.filter(t => !t.off), on = k ? ` на стене ${k}` : '';
+      for (const w of ops) {
+        const hit = (a, b) => Math.min(b, w.x + w.w) - Math.max(a, w.x), T = `${w.kindName} ${n(w.w)} × ${n(w.h)}${on}`;
+        if (w.x < -1 || w.x + w.w > WL + 1) add('warn', `${T}: выходит за стену на ${n(Math.max(-w.x, w.x + w.w - WL))} мм`, w.id);
+        if (w.y + w.h > +L.wallHeight + 1) add('warn', `${T}: выше потолка на ${n(w.y + w.h - L.wallHeight)} мм`, w.id);
+        const over = s.modules.filter(m => hit(m.ox, m.ox + m.W) > 1);
+        if (w.kind === 'window') {
+          const t = tops.filter(t => hit(t.x, t.x + t.w) > 1).sort((a, b) => b.h - a.h)[0], lid = over.filter(m => m.kind === 'baseCabinet').map(m => m.oy + m.H + (m.tt || 0)), top = Math.max(t ? t.h : 0, ...lid);
+          if (top > w.y + 1) add('warn', `Подоконник${on} на ${n(top - w.y)} мм ниже ${t ? 'столешницы' : 'верха тумб'} (${n(top)}): опустите ряд у окна или оставьте там разрыв`, w.id);
+          over.filter(m => m.kind !== 'baseCabinet' && m.oy < w.y + w.h - 1 && m.oy + m.H > w.y + 1).forEach(m => add('warn', `${nm(m.productId)} закрывает окно${on} на ${n(hit(m.ox, m.ox + m.W))} мм`, w.id, m.productId));
+          over.filter(m => m.sink && w.y >= top - 1 && w.y + 50 - top < TAP_H).forEach(m => add('use', `${nm(m.productId)} под окном${on}: от столешницы до створки около ${n(w.y + 50 - top)} мм, а смеситель обычно ${TAP_H} и выше. Окно может не открыться, нужен низкий или складной`, w.id, m.productId));
+          over.filter(m => m.hob || m.appl === 'stove').forEach(m => add('use', `${nm(m.productId)} под окном${on}: вытяжку повесить некуда`, w.id, m.productId));
+        } else {
+          const low = over.filter(m => overRad(m, w)), cut = [];
+          low.filter(m => !canHeat(order.products.find(p => p.id === m.productId))).forEach(m => add('warn', `${nm(m.productId)} закрывает батарею${on}: ${m.appl ? 'техника перед ней перегреется' : 'проверьте место сзади и выход тепла'}`, w.id, m.productId));
+          low.filter(m => canHeat(order.products.find(p => p.id === m.productId))).forEach(m => { const t = thicknessOf(order, (order.products.find(p => p.id === m.productId).params || {}).bodyMaterialID, 16);
+            if (w.keep) add('warn', `${nm(m.productId)} стоит на батарее${on} с задней стенкой`, w.id, m.productId);
+            if (hit(m.ox, m.ox + t) > 1) cut.push([m.productId, 'левую']); if (hit(m.ox + m.W - t, m.ox + m.W) > 1) cut.push([m.productId, 'правую']);
+            if (m.D - w.d - RAD_AIR < 280) add('warn', `${nm(m.productId)}: за батареей остаётся ${n(m.D - w.d - RAD_AIR)} мм глубины, ящики не поместятся`, w.id, m.productId); });
+          if (cut.length) add('warn', `Батарея${on}: подрежьте сзади боковины на ${n(w.d + RAD_AIR)} мм, от пола ${n(Math.max(0, w.y - RAD_AIR))} до ${n(w.y + w.h + RAD_AIR)}: ${[...new Set(cut.map(c => c[0]))].map(id => `${nm(id)} ${cut.filter(c => c[0] === id).map(c => c[1]).join(' и ')}`).join(', ')}`, w.id, cut[0][0]);
+        }
+      }
+    }
+    const q = islandInfo(order);
+    if (q) {
+      const WL = +L.wallLength || 3000, RD = roomDepth(order), A = 'island';
+      if (q.x < -5 || q.x + q.w > WL + 5 || q.y < -5 || RD && q.y + q.d > RD + 5) add('warn', 'Остров выходит за комнату', A);
+      else q.gaps.filter(g => !g.ok).forEach(g => add('warn', g.v < -5 ? `Остров заходит на «${g.to ? g.to.name : 'стену'}» на ${n(-g.v)} мм` : `Проход у острова: ${gapName(g)[0].toLowerCase() + gapName(g).slice(1)} ${n(g.v)} мм, нужно от ${g.need}`, A));
+      if (!RD) add('use', 'Остров: глубина комнаты не вписана, проход сзади не проверен', A);
+      if (!q.place.I.wrap) add('use', 'Остров не обшит: сзади видна задняя стенка тумб', A);
+    }
+    return out;
+  }
+  const TAP_H = 300;
 
   // ——— Столешницы ———
   // Над каждым рядом тумб столешница появляется сама. layout.tops хранит только то, что мастер поменял или добавил:
@@ -1294,13 +1734,13 @@ const Core = (() => {
       runs.forEach(r => take(r, t => (t.at || []).some(id => r.ids.includes(id))));
       runs.forEach(r => { const f = r.fix || {}, l = +f.l || 0, rr = +f.r || 0, t = posOr(f.t, TT);
         out.push({ id: f.id || 'top-' + first(r), own: false, edited: !!r.fix, off: !!f.off, name: 'Столешница', wall: L.wallN || 1, run: { x0: r.x0, x1: r.x1, ids: r.ids }, at: [first(r), ...r.ids.filter(id => id !== first(r))],
-          l, r: rr, x: r.x0 - l, w: Math.max(10, r.x1 - r.x0 + l + rr), d: posOr(f.d, r.D + 40), t, h: r.top + t, color: f.color || color || TOP_COLOR, dec: f.dec || '' }); });
+          l, r: rr, x: r.x0 - l, w: Math.max(10, r.x1 - r.x0 + l + rr), d: posOr(f.d, r.D + 40 + (L.backOver || 0)), ...(L.wallN === ISLAND ? { z: r.D + 40 - posOr(f.d, r.D + 40 + (L.backOver || 0)) } : {}), t, h: r.top + t, color: f.color || color || TOP_COLOR, dec: f.dec || '' }); });
     }
     list.filter(t => t.own && (!L.wallN || (+t.wall === 2 ? 2 : 1) === L.wallN)).forEach(t => { const th = posOr(t.t, TT || 38);
       out.push({ id: t.id, own: true, edited: true, off: false, name: 'Столешница', wall: +t.wall === 2 ? 2 : 1, x: +t.x || 0, w: posOr(t.w, 10), d: posOr(t.d, 600), t: th, h: Math.max(th, +t.h || 0), color: t.color || color || TOP_COLOR, dec: t.dec || '' }); });
     return out;
   }
-  const topWalls = order => { const L = layoutOf(order); return L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]; };
+  const topWalls = wallOrders;
   const wallScene = (o, order) => sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) });
   /** Все столешницы открытой комнаты, и убранные тоже (off). */
   const topsOf = order => topWalls(order).flatMap(o => wallScene(o, order).tops);
@@ -1321,7 +1761,7 @@ const Core = (() => {
   function resetTop(order, id) { order.layout.tops = (order.layout.tops || []).filter(t => t.id !== id); }
   /** Своя столешница: в самое широкое свободное место у стены. Места нет — выше рабочей, как барная стойка (raised). */
   function addTop(order, wall = 1) {
-    const L = layoutOf(order), n = L.corner && +wall === 2 ? 2 : 1, o = L.corner ? wallOrder(order, n) : order, lo = layoutOf(o), sc = wallScene(o, order), WL = +lo.wallLength || 3000, off = +lo.offsetFloor || 0;
+    const L = layoutOf(order), n = L.corner && +wall === 2 ? 2 : 1, o = wallOrder(order, n), lo = layoutOf(o), sc = wallScene(o, order), WL = +lo.wallLength || 3000, off = +lo.offsetFloor || 0;
     const busy = sc.modules.filter(m => m.kind !== 'wallCabinet').map(m => [m.ox, m.ox + m.W]).concat(sc.tops.filter(t => !t.off).map(t => [t.x, t.x + t.w]), off ? [lo.start === 'right' ? [WL - off, WL] : [0, off]] : []).sort((a, b) => a[0] - b[0]);
     let x = 0, best = [0, 0]; for (const [a, b] of busy.concat([[WL, WL]])) { if (a - x > best[1]) best = [x, a - x]; x = Math.max(x, b); }
     const T = +L.countertop || 38, near = sc.tops.find(t => !t.off && !t.own), raised = best[1] < 200, h = near ? near.h : +L.legs + +L.baseHeight + T;
@@ -1339,7 +1779,7 @@ const Core = (() => {
       const sc = wallScene(o, order), WL = +layoutOf(o).wallLength || 0, live = sc.tops.filter(t => !t.off), nm = t => `Столешница ${n(t.w)} мм`;
       for (const t of live.filter(t => t.edited)) {
         const x1 = t.x + t.w, y0 = t.h - t.t, add = text => out.push({ topId: t.id, text: `${nm(t)}: ${text}` }), over = (a, b) => Math.min(b, x1) - Math.max(a, t.x);
-        const out0 = Math.max(-t.x, x1 - WL); if (out0 > 1) add(`выходит за стену на ${n(out0)} мм`);
+        const out0 = layoutOf(o).wallN === ISLAND ? 0 : Math.max(-t.x, x1 - WL); if (out0 > 1) add(`выходит за стену на ${n(out0)} мм`);
         for (const m of sc.modules) { const ov = over(m.ox, m.ox + m.W);
           if (ov > 1 && m.oy < t.h - 1 && m.oy + m.H > y0 + 1) add(`заходит на «${(order.products.find(p => p.id === m.productId) || {}).name || 'модуль'}» на ${n(ov)} мм`); }
         for (const q of live) if (q !== t && !(q.edited && live.indexOf(q) < live.indexOf(t)) && over(q.x, q.x + q.w) > 1 && q.h > y0 + 1 && q.h - q.t < t.h - 1) add(`накладывается на соседнюю на ${n(over(q.x, q.x + q.w))} мм`);
@@ -1364,31 +1804,35 @@ const Core = (() => {
     // Антресоли из Базиса ставим на высокие шкафы.
     const tallH = Math.max(0, ...order.products.filter(p => p.fromBazis && !p.fromBazis.onTop).map(p => +p.fromBazis.height || 0));
     // От стартовой стены модули идут вправо (старт слева) или влево (старт справа).
-    const place = (cursor, W) => fromRight ? WL - cursor - W : cursor;
-    for (const pr of order.products) {
+    const place = (cursor, W) => fromRight ? WL - cursor - W : cursor, isl = L.wallN === ISLAND, wins = wallOpenings(order, 'window');
+    // Тумбы на рейках ставятся последними: им нужно место самих реек. at — где встанет следующая тумба этой стены.
+    const hang = hangOf(order.products), at = new Map();
+    for (const pr of hang.size ? order.products.filter(p => !hang.has(p)).concat([...hang.keys()]) : order.products) {
       const parts = productParts(pr, order);
       let geo = parts.flatMap(d => partGeo(d, order).map((g, k) => ({ d, g, k })));
       // Блок из Базиса без координат деталей показываем условным корпусом по габаритам.
       if (!geo.length && pr.fromBazis && parts.length && pr.fromBazis.width && !/цокол/i.test(pr.name)) {
         const fb = pr.fromBazis; geo = [{ d: { ...parts[0], role: 'side' }, g: box(0, 0, 0, fb.width, fb.height, fb.depth), k: 0 }];
       }
-      const kind = kindOf(pr), appl = applOf(pr), free = isFree(pr);
-      if (!geo.length && !appl) continue;
+      const kind = kindOf(pr), appl = applOf(pr), free = isFree(pr), slats = pr.source === 'template' && isSlats(pr.params), panel = hang.has(pr) ? copiesInfo.find(m => m.productId === hang.get(pr).id) : null;
+      if (!geo.length && !appl && !slats) continue;
       const built = pr.source === 'template' ? buildTemplate(pr.params, order, pr.id) : null;
       // У техники габарит из полей, а не из деталей: у посудомойки деталь одна, фасад.
-      const W = appl ? built.W : Math.max(...geo.map(x => x.g.x + x.g.dx)), D = free ? built.D : Math.max(...geo.map(x => x.g.z + x.g.dz), appl ? built.D : 0);
-      const H = appl ? built.H : Math.max(...geo.map(x => x.g.y + x.g.dy));
+      const W = appl || slats ? built.W : Math.max(...geo.map(x => x.g.x + x.g.dx)), D = free || slats ? built.D : Math.max(...geo.map(x => x.g.z + x.g.dz), appl ? built.D : 0);
+      const H = appl || slats ? built.H : Math.max(...geo.map(x => x.g.y + x.g.dy));
       const sliding = !!(built && built.sliding), extras = built ? built.extras : [];
-      const copies = Math.max(1, Math.min(+pr.quantity || 1, 12));
+      const copies = copiesOf(pr);
       const per = {};
       geo.forEach(x => { per[x.d.id] = (per[x.d.id] || 0) + 1; });
       const bodyD = Math.max(...geo.filter(x => x.d.role === 'side').map(x => x.g.dz), 0) || (appl ? built.D : D);
+      if (panel && !at.has(panel)) at.set(panel, panel.ox + (panel.W - [...hang].filter(([, s]) => s.id === panel.productId).reduce((a, [u]) => a + (+ownParams(u).width || 0) * copiesOf(u), 0)) / 2);
       for (let c = 0; c < copies; c++) {
-        let ox, oy;
+        let ox, oy; const n0 = [items.length, decor.length, holes.length], oz = panel ? panel.D : 0;
         // Отступ перед модулем (только у первой копии): ниша, окно, место под технику.
         const gap = c ? 0 : Math.max(0, +pr.gapBefore || 0);
-        if (pr.fromBazis && pr.fromBazis.onTop) { ox = place(topX, W); oy = tallH; topX += W; }
-        else if (kind === 'wallCabinet') { wallX += gap; ox = place(wallX, W); oy = WALLY; wallX += W; }
+        if (panel) { ox = at.get(panel); oy = hangY(ownParams(pr)); at.set(panel, ox + W); }
+        else if (pr.fromBazis && pr.fromBazis.onTop) { ox = place(topX, W); oy = tallH; topX += W; }
+        else if (kind === 'wallCabinet') { wallX += gap; if (wins.length) wallX = skipWindows(wins, fromRight, WL, wallX, W, WALLY, WALLY + H); ox = place(wallX, W); oy = WALLY; wallX += W; }
         else { floorX += gap; ox = place(floorX, W); oy = kind === 'baseCabinet' ? LEGS : 0; floorX += W; }
         // Первый модуль второй стены с узким зазором у угла: зазор закрывает планка вровень с фасадами.
         const upper = kind === 'wallCabinet', fr = geo.find(x => ['door', 'drawerFront', 'blind', 'applFront'].includes(x.d.role));
@@ -1408,7 +1852,7 @@ const Core = (() => {
         for (const { d, g, k } of geo) {
           const m = order.materials.find(m => m.id === d.materialID) || {};
           let b = { productId: pr.id, partId: d.id, k, copy: c, n: c * per[d.id] + k + 1, role: d.role, name: d.name, stack: d.stack, lift: d.lift, edges: d.edges, pl: +d.length, pw: +d.width,
-            color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz };
+            color: m.color || '#cccccc', x: g.x + ox, y: g.y + oy, z: g.z, dx: g.dx, dy: g.dy, dz: g.dz, ...(g.sk ? { sk: g.sk } : {}) };
           if (d.role === 'door' && sliding) { if (isOpen) continue; }
           else if (d.role === 'door' && d.lift) {
             // Подъёмный фасад открыт: лежит горизонтально у своего верхнего края.
@@ -1421,6 +1865,7 @@ const Core = (() => {
             else if (isOpen) {
               // Дверь открыта на 90° вокруг петель.
               b = { ...b, x: handleRight ? b.x : b.x + b.dx - b.dz, dx: b.dz, z: bodyD, dz: g.dx };
+              if (b.sk) { const [, , l, r] = b.sk; b.sk = handleRight ? [0, 0, l, r] : [0, 0, r, l]; b.ska = 'z'; } // косой верх поворачивается вместе с дверью
             } else {
               decor.push({ role: 'handle', color: '#5c4a3a', ...handleBox(kind, b, handleRight), z: b.z + b.dz, dz: 22 });
             }
@@ -1457,10 +1902,14 @@ const Core = (() => {
         }
         if (kind === 'baseCabinet' && !isUnder(pr.params)) decor.push({ role: 'plinth', color: plinthColor, x: ox, y: 0, z: bodyD - 60, dx: W, dy: oy, dz: 16 });
         if (free) maxH = Math.max(maxH, oy + H);
-        extras.forEach(x => decor.push({ color: '#9aa0a6', ...x, productId: pr.id, x: x.x + ox, y: x.y + oy }));
-        copiesInfo.push({ productId: pr.id, kind, ox, oy, W, H, D: bodyD, sink: !!(pr.params && pr.params.sink) || (!appl && /мойк/i.test(pr.name)),
+        // Стена выше скоса: видно, где проходит потолок.
+        const sl = built && built.slope, WH = +L.wallHeight || 2500;
+        if (sl && sl.ang > 0.05) { const l = sl.line(0) + sl.gap, r = sl.line(W) + sl.gap, y = Math.min(l, r), top = Math.max(WH, l, r) - y; if (top > 1) decor.push({ role: 'slope', name: 'Скос', color: '#cdbca4', x: ox, y: oy + y, z: -16, dx: W, dy: top, dz: 12, sk: [l - y, r - y, top, top] }); }
+        extras.forEach(x => { if (x.role !== 'glow' || opts.glow) decor.push({ color: '#9aa0a6', ...x, productId: pr.id, x: x.x + ox, y: x.y + oy }); });
+        if (oz) [items, decor, holes].forEach((a, i) => { for (let j = n0[i]; j < a.length; j++) a[j].z += oz; });
+        copiesInfo.push({ productId: pr.id, kind, ...(panel ? { on: panel.productId, oz } : {}), ox, oy, W, H, D: bodyD, ...(sl && sl.ang > 0.05 ? { slope: { l: sl.line(0), r: sl.line(W), gap: sl.gap } } : {}), sink: !!(pr.params && pr.params.sink) || (!appl && /мойк/i.test(pr.name)),
           appl, free, hob: !!(kind === 'baseCabinet' && appl !== 'dish' && pr.params && pr.params.hob), lid: hasLid(pr), hobW: +(pr.params || {}).hobW || NICHE.hobW, hood: appl === 'hood' || !!(kind === 'wallCabinet' && pr.params && pr.params.hoodIn) });
-        maxD = Math.max(maxD, D);
+        maxD = Math.max(maxD, D + oz); if (slats) maxH = Math.max(maxH, oy + H);
       }
     }
     // Столешница над каждым непрерывным рядом тумб.
@@ -1468,9 +1917,12 @@ const Core = (() => {
     const runs = [];
     bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); r.ids.push(c.productId); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D, ids: [c.productId] }); });
     closeCorner(runs, L);
+    if (isl) islandPanels(order, copiesInfo).forEach(d => d.b.forEach((g, i) => decor.push({ role: 'strip', productId: order.products[0].id, partId: d.id, k: i, n: i + 1, copy: 0, name: d.name, edges: d.edges, pl: d.length, pw: d.width, color: d.color, ...g })));
     const TT = L.noTop ? 0 : opts.topThickness || +L.countertop || 38;
     const tops = topRow(L, TT, runs, opts.topColor);
-    tops.filter(t => !t.off).forEach(t => decor.push({ role: 'countertop', name: t.name, color: t.color, productId: t.id, partId: t.id, n: 1, x: t.x, y: t.h - t.t, z: 0, dx: t.w, dy: t.t, dz: t.d }));
+    tops.filter(t => !t.off).forEach(t => decor.push({ role: 'countertop', name: t.name, color: t.color, productId: t.id, partId: t.id, n: 1, x: t.x, y: t.h - t.t, z: t.z || 0, dx: t.w, dy: t.t, dz: t.d }));
+    // Решётка в столешнице над батареей.
+    wallOpenings(order, 'rad').forEach(q => tops.filter(t => !t.off && Math.min(t.x + t.w, q.x + q.w) - Math.max(t.x, q.x) > 1).slice(0, 1).forEach(t => { const a = Math.max(t.x + 40, q.x), w = Math.min(t.x + t.w - 40, q.x + q.w) - a; if (w > 60) for (let i = 0; i < 3; i++) decor.push({ role: 'grille', color: '#4b4641', x: a, y: t.h, z: 30 + i * 22, dx: w, dy: 3, dz: 12 }); }));
     // Толщина столешницы над каждой тумбой: убранная столешница ничего не добавляет.
     bases.forEach(c => { const t = tops.find(t => t.run && c.ox > t.run.x0 - 1 && c.ox < t.run.x1); c.tt = t && !t.off ? t.t : 0; if (c.tt) c.td = t.d; });
     bases.filter(c => c.sink && TT).forEach(c => {
@@ -1491,16 +1943,26 @@ const Core = (() => {
     copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid || c.appl === 'stove').sort((a, b) => a.ox - b.ox).forEach(c => { const r = aprons[aprons.length - 1], top = c.kind === 'baseCabinet' ? c.oy + c.H + c.tt : 0;
       if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, top); } else aprons.push({ x0: c.ox, x1: c.ox + c.W, top }); });
     closeCorner(aprons, L);
-    const uppers = copiesInfo.filter(c => c.kind === 'wallCabinet');
-    if (TT) aprons.filter(r => r.top).forEach(r => { const y0 = r.top, y1 = uppers.length ? WALLY : y0 + 600; if (y1 - y0 > 50) decor.push({ role: 'apron', color: L.apronColor || '#e9d6b9', x: r.x0, y: y0, z: -16, dx: r.x1 - r.x0, dy: y1 - y0, dz: 12 }); });
+    const uppers = copiesInfo.filter(c => c.kind === 'wallCabinet' && !c.on);
+    if (TT && !isl) aprons.filter(r => r.top).forEach(r => { const y0 = r.top, y1 = uppers.length ? WALLY : y0 + 600, put = (a, b, top) => { if (b - a > 1 && top - y0 > 50) decor.push({ role: 'apron', color: L.apronColor || '#e9d6b9', x: a, y: y0, z: -16, dx: b - a, dy: top - y0, dz: 12 }); };
+      // Под окном фартук доходит только до подоконника.
+      let x = r.x0; for (const w of wins.filter(w => w.y < y1 && w.y + w.h > y0).sort((a, b) => a.x - b.x)) { const a = Math.max(x, Math.min(r.x1, w.x)), b = Math.max(a, Math.min(r.x1, w.x + w.w)); put(x, a, y1); put(a, b, Math.min(y1, w.y)); x = b; }
+      put(x, r.x1, y1); });
     // Мягкие тени: на полу перед модулями и на стене за ними.
     copiesInfo.forEach(c => {
       if (c.kind !== 'wallCabinet') decor.push({ role: 'shadow', x: c.ox - 20, y: 0.5, z: c.D - 40, dx: c.W + 70, dy: 1, dz: 140 });
-      decor.push({ role: 'shadow', x: c.ox + 25, y: Math.max(0, c.oy - 40), z: -40, dx: c.W + 30, dy: c.H + (c.kind === 'wallCabinet' ? 30 : 0), dz: 1 });
+      if (!isl && !c.on) decor.push({ role: 'shadow', x: c.ox + 25, y: Math.max(0, c.oy - 40), z: -40, dx: c.W + 30, dy: c.H + (c.kind === 'wallCabinet' ? 30 : 0), dz: 1, ...(c.slope ? { sk: [0, 0, c.slope.l, c.slope.r] } : {}) });
+    });
+    // Свет из-под навесного: на стену за ним и на столешницу или пол под ним.
+    if (opts.glow) decor.filter(b => b.role === 'led' && b.under).forEach(b => {
+      const m = copiesInfo.find(c => c.productId === b.productId && Math.abs(c.ox - b.x) < 1), z = m.oz || 0, y = m.oy;
+      const low = Math.max(0, ...copiesInfo.filter(c => c !== m && c.oy + c.H + (c.tt || 0) <= y + 1 && c.ox < b.x + b.dx - 1 && c.ox + c.W > b.x + 1).map(c => c.oy + c.H + (c.tt || 0))), h = Math.min(500, y - low);
+      if (h > 20) decor.push({ role: 'glow', from: 'top', a: .8, color: '#ffbe6e', x: b.x, y: y - h, z: z + 1, dx: b.dx, dy: h, dz: 1 });
+      if (y - low < 900) decor.push({ role: 'glow', from: 'back', a: .55, color: '#ffbe6e', x: b.x, y: low + 1, z: z + 3, dx: b.dx, dy: 1, dz: m.D + (low ? 100 : 350) });
     });
     maxH = Math.max(maxH, ...tops.filter(t => !t.off).map(t => t.h), 0);
     // Выводы воды, канализация, розетки, бойлер — препятствия на стене из замера.
-    if (!opts.noPoints) wallPoints(order).forEach(pt => decor.push(pointBox(pt)));
+    if (!opts.noPoints) { wallPoints(order).forEach(pt => decor.push(pointBox(pt))); wallOpenings(order).forEach(q => decor.push(...openingBoxes(q))); }
     floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
     if (opts.noRoom) return { tops, strips, items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
@@ -1511,11 +1973,22 @@ const Core = (() => {
     for (let z = -40, i = 0; z < FD - 40; z += plank, i++) decor.push({ role: 'floor', color: woods[i % woods.length], x: x0 - 300, y: -30, z, dx: FW, dy: 30, dz: Math.min(plank, FD - 40 - z) });
     decor.push({ role: 'wall', color: '#ece6de', x: x0 - 300, y: 0, z: -74, dx: FW, dy: Math.max(maxH + 350, +L.wallHeight || 2500), dz: 34 });
     const fx0 = fromRight ? WL - floorX : 0, dimX = fromRight ? WL + 170 : -170;
+    // У шкафа под скос по краю ряда высота у этого края своя, а общая стоит с другой стороны.
+    const low = copiesInfo.filter(c => c.kind !== 'wallCabinet').sort((a, b) => fromRight ? b.ox - a.ox : a.ox - b.ox)[0], sideH = low && low.slope ? (fromRight ? low.slope.r : low.slope.l) : maxH, dimO = fromRight ? fx0 - 170 : fx0 + floorX + 170;
     const dims = width ? [
       { a: [fx0, 0, maxD + 260], b: [fx0 + floorX, 0, maxD + 260], label: floorX },
-      { a: [dimX, 0, maxD], b: [dimX, maxH, maxD], label: Math.round(maxH) }
+      { a: [dimX, 0, maxD], b: [dimX, sideH, maxD], label: Math.round(sideH) },
+      ...(sideH < maxH - 1 ? [{ a: [dimO, 0, maxD], b: [dimO, maxH, maxD], label: Math.round(maxH) }] : [])
     ].filter(d => d.label > 0) : [];
     return { tops, items, decor, holes, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+  }
+
+  /** Окно и батарея для 3D. */
+  function openingBoxes(q) {
+    const b = (role, color, ...g) => ({ role, openId: q.id, color, ...box(...g) });
+    if (q.kind === 'rad') { const n = Math.max(3, Math.round(q.w / 80)), s = q.w / n; return Array.from({ length: n }, (_, i) => b('rad', '#fbfaf7', q.x + i * s + 3, q.y, 30, s - 6, q.h, Math.max(20, q.d - 30))); }
+    const f = 55, n = q.w > 900 ? 2 : 1, gw = (q.w - f * (n + 1)) / n;
+    return [b('window', '#ffffff', q.x, q.y, -38, q.w, q.h, 8), ...Array.from({ length: n }, (_, i) => b('window', '#b9d6e6', q.x + f + i * (gw + f), q.y + f, -30, gw, Math.max(10, q.h - 2 * f), 3)), b('sill', '#ffffff', q.x - 40, q.y - 30, -40, q.w + 80, 30, 60)];
   }
 
   // ---------- замер: точки на стене ----------
@@ -1540,13 +2013,12 @@ const Core = (() => {
   }
   const pointBox = pt => ({ role: 'point', kind: pt.kind, pointId: pt.id, color: pt.color, x: pt.x - pt.w / 2, y: Math.max(0, pt.y - pt.h / 2), z: 0, dx: pt.w, dy: pt.h, dz: pt.d });
   const ROLE_RU = { side: 'боковину', partition: 'перегородку', shelf: 'полку', bottom: 'дно', top: 'крышу', back: 'заднюю стенку', rail: 'планку', plinth: 'цоколь',
-    drawerBox: 'ящик', drawerFront: 'фасад ящика', door: 'дверь', rod: 'штангу', innerDrawer: 'внутренний ящик' };
+    drawerBox: 'ящик', drawerFront: 'фасад ящика', door: 'дверь', rod: 'штангу', innerDrawer: 'внутренний ящик', slatBase: 'основу под рейки' };
   /** Что из мебели попадает на выводы и приборы на стене. Для каждой детали — где вырезать (от левого и нижнего края детали, мм). */
   function pointHits(order) {
     const L = layoutOf(order), out = [];
-    const walls = L.corner ? [1, 2] : [0];
-    for (const n of walls) {
-      const o = n ? wallOrder(order, n) : order, pts = wallPoints(o);
+    for (const n of roomWalls(order)) {
+      const o = wallOrder(order, n), pts = wallPoints(o);
       if (!pts.length || !o.products.length) continue;
       const sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) });
       for (const pt of pts) {
@@ -1554,16 +2026,16 @@ const Core = (() => {
         // Ящик за каждым фасадом ящика: по ширине корпуса, по высоте фасада, в глубину на длину направляющих.
         for (const b of sc.items.filter(b => b.role === 'drawerFront')) {
           const m = sc.modules.find(c => c.productId === b.productId && b.x >= c.ox - 2 && b.x <= c.ox + c.W + 2); if (!m) continue;
-          const slide = Math.max(250, Math.floor((m.D - 30) / 50) * 50), z0 = m.D - slide;
+          const slide = Math.max(250, Math.floor((m.D - 30) / 50) * 50), z0 = (m.oz || 0) + m.D - slide;
           const ox = Math.min(P.x + P.dx, m.ox + m.W - 30) - Math.max(P.x, m.ox + 30), oy = Math.min(P.y + P.dy, b.y + b.dy - 25) - Math.max(P.y, b.y + 15);
           if (ox <= 0.5 || oy <= 0.5 || z0 >= P.z + P.dz) continue;
-          const fit = Math.floor((m.D - P.dz - 20) / 50) * 50, pr = order.products.find(p => p.id === b.productId) || {};
+          const fit = Math.floor((m.D + (m.oz || 0) - P.dz - 20) / 50) * 50, pr = order.products.find(p => p.id === b.productId) || {};
           out.push({ pointId: pt.id, point: pt, wall: n, productId: b.productId, product: pr.name || 'Модуль', partId: b.partId, part: 'Ящик', role: 'drawerBox',
             slide, fit: fit >= 250 ? fit : 0, cx: 0, cy: 0, cw: 0, ch: 0, mx: Math.round(pt.x - m.ox), my: Math.round(pt.y - m.oy) });
         }
         for (const b of sc.items) {
-          if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'drawerBox' || b.role === 'applFront' || b.role === 'doorRack') continue;
-          const ox = Math.min(P.x + P.dx, b.x + b.dx) - Math.max(P.x, b.x), oy = Math.min(P.y + P.dy, b.y + b.dy) - Math.max(P.y, b.y);
+          if (b.role === 'door' || b.role === 'drawerFront' || b.role === 'drawerBox' || b.role === 'applFront' || b.role === 'doorRack' || b.role === 'slat') continue;
+          const ox = Math.min(P.x + P.dx, b.x + b.dx) - Math.max(P.x, b.x), [lo, hi] = ox > 0 ? skewSpan(b, P.x, P.x + P.dx) : [b.y, b.y + b.dy], oy = Math.min(P.y + P.dy, hi) - Math.max(P.y, lo);
           if (ox <= 0.5 || oy <= 0.5 || b.z >= P.z + P.dz) continue;
           const m = sc.modules.find(c => c.productId === b.productId && b.x >= c.ox - 1 && b.x <= c.ox + c.W + 1) || {};
           const pr = order.products.find(p => p.id === b.productId) || {};
@@ -1576,7 +2048,7 @@ const Core = (() => {
     }
     return out;
   }
-  const CUTTABLE = ['back', 'shelf', 'bottom', 'side', 'partition', 'top'];
+  const CUTTABLE = ['slatBase', 'back', 'shelf', 'bottom', 'side', 'partition', 'top'];
   const hitText = h => h.role === 'drawerBox' ? `${h.point.kindName} (${Math.round(h.point.x)}/${Math.round(h.point.y)}) мешает ящику «${h.product}» — ${h.fit ? `направляющие ${h.fit} мм вместо ${h.slide}` : 'нужен П-образный ящик или полка вместо ящика'}` :
     `${h.point.name || h.point.kindName} (${Math.round(h.point.x)}/${Math.round(h.point.y)}) попадает в ${ROLE_RU[h.role] || 'деталь «' + h.part + '»'} «${h.product}»` +
     (CUTTABLE.includes(h.role)
@@ -1585,8 +2057,14 @@ const Core = (() => {
   /** Заказ одной стены угловой кухни (1 — стартовая, 2 — боковая) для чертежа и подсчёта места. */
   function wallOrder(order, n) {
     const L = layoutOf(order);
-    if (!L.corner) return order;
-    if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2), layout: { ...L, corner: false, wallN: 1 } };
+    if (L.wallN === ISLAND) return order;
+    if (+n === ISLAND) {
+      const o = { ...order, products: order.products.filter(onIsland), layout: { ...L, corner: false, start: 'left', wallN: ISLAND, offsetFloor: 0, offsetUpper: 0, island: islandOf(order), full: order } }, I = o.layout.island;
+      const p = o.products.find(q => q.source === 'template' && q.params.kind === 'baseCabinet' && q.params.facadeMaterialID), t = I.wrap && p ? thicknessOf(order, p.params.facadeMaterialID, 18) : 0;
+      Object.assign(o.layout, { wrapT: t, backOver: (t ? t + 4 : 0) + islandOver(I) }); o.layout.wallLength = sceneRow(o, { noRoom: true, noPoints: true }).floorWidth || 600; return o;
+    }
+    if (!L.corner) return order.products.some(onIsland) ? { ...order, products: order.products.filter(p => !onIsland(p)), layout: { ...L, full: order } } : order;
+    if (+n !== 2) return { ...order, products: order.products.filter(p => +p.wall !== 2 && !onIsland(p)), layout: { ...L, corner: false, wallN: 1, full: order } };
     const left = L.start !== 'right';
     const lay2 = { ...L, corner: false, wallLength: +L.wall2Length || 2000, start: left ? 'right' : 'left', offsetFloor: +L.baseDepth + 40, offsetUpper: +L.upperDepth, wallN: 2, full: order };
     return { ...order, products: order.products.filter(p => +p.wall === 2), layout: lay2 };
@@ -1617,6 +2095,8 @@ const Core = (() => {
         if (W > LIMITS.drawerW) add(`ящик ${n(W)} мм шире ${LIMITS.drawerW} — разделите на два`);
       }
     }
+    slopeWarnings(pr, order).forEach(add);
+    if (built && isSlats(pr.params)) slatWarnings(pr, order).forEach(add);
     if (built) {
       if (built.pantry) { const q = built.pantry, w = pr.params.pantry, asks = (v, n) => v != null && +v > n;
         if (q.why) add(`кладовая не поставлена: ${q.why}`);
@@ -1646,7 +2126,7 @@ const Core = (() => {
   /** То же с адресом: kind — 'wall' (расстановка), 'size' (размеры модуля), 'cut' (вырез под вывод), 'hit' (вывод мешает); productId — чей модуль. */
   function layoutIssues(order) {
     const L = layoutOf(order), out = [], add = (kind, text, productId) => out.push({ kind, text, productId });
-    const walls = L.corner ? [[1, wallOrder(order, 1)], [2, wallOrder(order, 2)]] : [[0, order]];
+    const walls = roomWalls(order).map(n => [n, wallOrder(order, n)]);
     for (const [n, o] of walls) {
       if (!o.products.length) continue;
       const sc = sceneRow(o, { noRoom: true, wallY: upperY(order) }), Lw = layoutOf(o), WL = +Lw.wallLength || 0, off = +Lw.offsetFloor || 0, offU = +Lw.offsetUpper || 0;
@@ -1654,7 +2134,7 @@ const Core = (() => {
       if (sc.floorWidth + off > WL + 1) add('wall', `Нижние модули ${nm} длиннее стены на ${Math.round(sc.floorWidth + off - WL)} мм`);
       if (sc.upperWidth + offU > WL + 1) add('wall', `Верхние модули ${nm} длиннее стены на ${Math.round(sc.upperWidth + offU - WL)} мм`);
       const tall = sc.modules.filter(c => c.kind !== 'wallCabinet' && c.kind !== 'baseCabinet');
-      const up = sc.modules.filter(c => c.kind === 'wallCabinet');
+      const up = sc.modules.filter(c => c.kind === 'wallCabinet' && !c.on);
       // Поднятый фасад уходит выше шкафа: при угле 107° примерно на 0,29 своей высоты (данные Blum для AVENTOS HK).
       const lifted = new Map();
       for (const b of sc.items) if (b.lift) { const c = lifted.get(b.productId); if (!c || b.y > c.y) lifted.set(b.productId, b); }
@@ -1713,7 +2193,7 @@ const Core = (() => {
   function bentWall(order, n = 1) {
     const L = layoutOf(order), B = (order.survey || {}).bent || bentNew(), num = v => +v > 0 ? +v : 0;
     const w = B.w[n].map(num), c = [0, 1].map(s => { const [k, i] = bentCorner(order, n, s); return num(B.c[k][i]); }), have = w.filter(Boolean);
-    const o = L.corner ? wallOrder(order, n) : order, depth = o.products.length ? Math.round(sceneRow(o, { noRoom: true, noPoints: true }).depth) : (+L.baseDepth || 560) + 20;
+    const o = wallOrder(order, n), depth = o.products.length ? Math.round(sceneRow(o, { noRoom: true, noPoints: true }).depth) : (+L.baseDepth || 560) + 20;
     const min = have.length ? Math.min(...have) : 0, max = have.length ? Math.max(...have) : 0, spread = max - min;
     const badC = c.map(x => !!x && (x < 700 || x > 1000)), badW = spread > 150;
     const off = c.map((x, i) => { if (!x || badC[i]) return 0; const v = depth / Math.tan(Math.acos((2 * LEG * LEG - x * x) / (2 * LEG * LEG))); return Math.abs(v) < 1 ? 0 : v > 0 ? Math.ceil(v) : Math.round(v); });
@@ -1750,7 +2230,7 @@ const Core = (() => {
   function wallFit(order) {
     const L = layoutOf(order);
     return (L.corner ? [1, 2] : [0]).map(n => {
-      const o = n ? wallOrder(order, n) : order, l = layoutOf(o), WL = +l.wallLength || 0, sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), name = id => (order.products.find(p => p.id === id) || {}).name;
+      const o = wallOrder(order, n), l = layoutOf(o), WL = +l.wallLength || 0, sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), name = id => (order.products.find(p => p.id === id) || {}).name;
       const names = f => [...new Set(sc.modules.filter(f).map(m => m.productId))].map(name).filter(Boolean);
       return { n, floor: sc.floorWidth ? WL - (+l.offsetFloor || 0) - sc.floorWidth : null, upper: sc.upperWidth ? WL - (+l.offsetUpper || 0) - sc.upperWidth : null, long: names(m => m.ox < -1 || m.ox + m.W > WL + 1), high: names(m => m.oy + m.H > +L.wallHeight + 1) };
     });
@@ -1802,13 +2282,13 @@ const Core = (() => {
     delete out.hinges; return clearHinges(order, { ...p, params: out }).params;
   }
   /** Можно ли тянуть ширину: у техники, угловых модулей и модулей из деталей она своя. */
-  const canWiden = pr => pr.source === 'template' && !applOf(pr) && !(+pr.params.blind > 0) && !pr.fixW;
+  const canWiden = pr => pr.source === 'template' && !applOf(pr) && !isSlope(pr.params) && !pr.params.on && !(+pr.params.blind > 0) && !pr.fixW;
   /** Подогнать ряд (upper — верхние) стены n (0 — стена одна) так, чтобы у стены осталось gap мм.
    *  Разница делится по ширине модулей, каждый остаётся в пределах, где двери не провиснут и полки не прогнутся.
    *  Возвращает { list: [{ id, name, was, now }], left } — left: сколько ещё свободно (или не хватает, если меньше нуля). */
   function fitRow(order, n, upper, gap = 0) {
-    const o = n ? wallOrder(order, n) : order, L = layoutOf(o), sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), isUp = k => k === 'wallCabinet';
-    const row = o.products.filter(p => isUp(kindOf(p)) === !!upper && sc.modules.some(m => m.productId === p.id)), used = upper ? sc.upperWidth : sc.floorWidth;
+    const o = wallOrder(order, n), L = layoutOf(o), sc = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }), isUp = k => k === 'wallCabinet';
+    const hang = hangOf(o.products), row = o.products.filter(p => !hang.has(p) && isUp(kindOf(p)) === !!upper && sc.modules.some(m => m.productId === p.id)), used = upper ? sc.upperWidth : sc.floorWidth;
     let left = Math.round(+L.wallLength - (+(upper ? L.offsetUpper : L.offsetFloor) || 0) - gap - used);
     const mv = row.filter(canWiden).map(p => {
       const was = +p.params.width, fits = widthOk(order, p);
@@ -1834,13 +2314,14 @@ const Core = (() => {
   /** Подогнать всю стену: нижний ряд по стене, верхний едет за нижним. Швы, стоявшие друг над другом, там и остаются, вытяжка остаётся над плитой.
    *  len — новая длина стены (без неё — та, что в заказе). Меняет заказ. */
   function fitWall(order, n, gap, len) {
-    const L = order.layout, key = n === 2 ? 'wall2Length' : 'wallLength', old = +layoutOf(order)[key], view = () => n ? wallOrder(order, n) : order, isUp = p => kindOf(p) === 'wallCabinet';
+    const L = order.layout, key = n === 2 ? 'wall2Length' : 'wallLength', old = +layoutOf(order)[key], view = () => wallOrder(order, n), isUp = p => kindOf(p) === 'wallCabinet';
     const width = p => { const m = sceneRow(view(), { noRoom: true, noPoints: true }).modules.find(q => q.productId === p.id); return m ? m.W : 0; };
-    const seams = up => { const o = view(), l = layoutOf(o); let x = +(up ? l.offsetUpper : l.offsetFloor) || 0; return o.products.filter(p => isUp(p) === up).map(p => { x += Math.max(0, +p.gapBefore || 0); const a = x, w = width(p), q = Math.max(1, Math.round(+p.quantity || 1)); x += w * q; return { p, a, b: x, w, q }; }); };
+    const seams = up => { const o = view(), l = layoutOf(o); let x = +(up ? l.offsetUpper : l.offsetFloor) || 0; const hang = hangOf(o.products); return o.products.filter(p => !hang.has(p) && isUp(p) === up).map(p => { x += Math.max(0, +p.gapBefore || 0); const a = x, w = width(p), q = Math.max(1, Math.round(+p.quantity || 1)); x += w * q; return { p, a, b: x, w, q }; }); };
     const low0 = seams(false), up0 = seams(true); if (len > 0) L[key] = len;
     const f = fitRow(order, n, false, gap); fitApply(order, f); const low1 = seams(false), end = +layoutOf(order)[key];
     const pts = [[0, 0], ...low0.flatMap((m, i) => [[m.a, low1[i].a], [m.b, low1[i].b]])]; if (old > pts[pts.length - 1][0]) pts.push([old, Math.max(end, pts[pts.length - 1][1])]);
     const T = x => { for (let i = 1; i < pts.length; i++) { const [a, A] = pts[i - 1], [b, B] = pts[i]; if (x <= b && b > a) return Math.round(A + (x - a) * (B - A) / (b - a)); } const z = pts[pts.length - 1]; return Math.round(z[1] + x - z[0]); };
+    if (up0.length && hasUpperWindow(order, n)) { const u = fitUppers(order, n, gap); return { grown: f.list.filter(q => q.doors), left: f.left, short: u.left > m1(up0) ? u.left : 0 }; }
     const keep = up0.map(m => ({ params: m.p.params, gap: m.p.gapBefore }));
     let x = +(layoutOf(view()).offsetUpper) || 0, short = 0;
     for (const m of up0) {
@@ -1859,7 +2340,7 @@ const Core = (() => {
   }
   const m1 = a => a.length + 1; // миллиметр на модуль уходит в округление
   /** Записать подогнанные ширины в заказ. */
-  const fitApply = (order, fit) => fit.list.forEach(q => { const p = order.products.find(x => x.id === q.id); if (p) p.params = q.params || widen(p.params, q.now); });
+  const fitApply = (order, fit) => { fit.list.forEach(q => { const p = order.products.find(x => x.id === q.id); if (p) p.params = q.params || widen(p.params, q.now); }); fitHung(order); };
 
   /** Что изменится от чистовых размеров: чего не было по черновым. bad — мешает поставить мебель, иначе подсказка. */
   function fineEffects(order) {
@@ -1886,6 +2367,7 @@ const Core = (() => {
   }
   /** Сдвинуть полки, которые попали на петлю, на ближайшее свободное место. Меняет модуль. */
   function clearHinges(order, pr) {
+    if (isSlope(pr.params)) return pr; // полки под скосом сами обходят петли
     const b = buildTemplate(pr.params, order, pr.id), t = b.t; if (b.pantry && b.pantry.inset) return pr; // полки не доходят до петель
     const ys = [...hingePlates(productDrill(pr, order).plan).values()].map(h => h.y); if (!ys.length) return pr;
     const busy = y => ys.find(h => h > y - 31 && h < y + t + 31), inn = pr.params.inner;
@@ -2011,15 +2493,15 @@ const Core = (() => {
   /** Вода, слив и розетки для машин внутри модуля: место рядом с модулем, не за машиной. Возвращает точки для «Замера». */
   function stackPoints(pr, order) {
     if (!isStack(pr.params) && !isUnder(pr.params)) return []; const k = isUnder(pr.params) ? [pr.params.appl] : pr.params.stack.cols.flatMap(c => c.items.map(i => i.k)), wash = k.filter(q => q === 'wash').length, wet = wash + k.filter(q => q === 'dry').length; if (!wet) return [];
-    const L = layoutOf(order), wall = L.corner && +pr.wall === 2 ? 2 : 1, o = L.corner ? wallOrder(order, wall) : order, m = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules.find(q => q.productId === pr.id); if (!m) return [];
+    const L = layoutOf(order), wall = wallOf(order, pr), o = wallOrder(order, wall), m = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules.find(q => q.productId === pr.id); if (!m) return [];
     const WL = +layoutOf(o).wallLength || 0, right = m.ox + m.W + 220 <= WL || m.ox < 220, x = d => Math.round(right ? m.ox + m.W + d : m.ox - d), pt = (kind, d, y) => ({ kind, x: x(d), y, ...(L.corner ? { wall } : {}) });
     return [...(wash ? [pt('water', 60, 600)] : []), pt('sewer', 130, 600), ...Array.from({ length: wet }, (_, i) => pt('power', 100, 900 + i * 100))];
   }
   /** Ставит новый модуль нижнего ряда: at — 'start', 'end' или id модуля, после которого встать.
    *  Высокий модуль верхние шкафы не пересекает: те, что стоят дальше, сдвигаются вместе с нижними. Возвращает { over } — на сколько ряд длиннее стены. */
   function placeModule(order, pr, at = 'end') {
-    const L = layoutOf(order), wall = L.corner && +pr.wall === 2 ? 2 : 1, mine = p => !L.corner || (+p.wall === 2 ? 2 : 1) === wall, low = p => kindOf(p) !== 'wallCabinet' && !(p.fromBazis && p.fromBazis.onTop);
-    const row = () => { const o = L.corner ? wallOrder(order, wall) : order, l = layoutOf(o), WL = +l.wallLength || 3000, m = new Map();
+    const L = layoutOf(order), wall = wallOf(order, pr), mine = p => wallOf(order, p) === wall, low = p => kindOf(p) !== 'wallCabinet' && !(p.fromBazis && p.fromBazis.onTop);
+    const row = () => { const o = wallOrder(order, wall), l = layoutOf(o), WL = +l.wallLength || 3000, m = new Map();
       sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules.forEach(q => { const a = l.start === 'right' ? WL - q.ox - q.W : q.ox, c = m.get(q.productId); if (c) { c.a = Math.min(c.a, a); c.b = Math.max(c.b, a + q.W); } else m.set(q.productId, { a, b: a + q.W }); }); return { m, l, WL }; };
     const { m, l, WL } = row(), P = order.products, lows = P.filter(p => mine(p) && low(p) && m.has(p.id)), ups = P.filter(p => mine(p) && kindOf(p) === 'wallCabinet' && m.has(p.id)), W = +pr.params.width, tall = kindOf(pr) === 'wardrobe' && +pr.params.height > upperY(order);
     const after = lows.find(p => p.id === at), last = lows[lows.length - 1], upEnd = Math.max(0, ...ups.map(p => m.get(p.id).b)); let x;
@@ -2028,13 +2510,13 @@ const Core = (() => {
     // Верхние сдвигаем, когда на пути высокий модуль или над плитой висит вытяжка: иначе она уедет от плиты.
     const hood = ups.some(p => m.get(p.id).a >= x - 1 && (applOf(p) === 'hood' || (p.params || {}).hoodIn));
     if (tall || hood) { let c = +l.offsetUpper || 0; ups.forEach(p => { const { a, b } = m.get(p.id), to = b <= x + 1 ? a : Math.max(x + W, a >= x - 1 ? a + W : 0, c), s = Math.max(c, to), g = Math.round(s - c); if (g > 0) p.gapBefore = g; else delete p.gapBefore; c = s + b - a; }); }
-    return { over: Math.max(0, Math.round(Math.max(0, ...[...row().m.values()].map(q => q.b)) - WL)) };
+    return { over: wall === ISLAND ? 0 : Math.max(0, Math.round(Math.max(0, ...[...row().m.values()].map(q => q.b)) - WL)) };
   }
   /** Техника: влезет ли прибор в нишу и правильно ли стоит относительно соседей. level — как в checkOrder. */
   function applWarnings(order) {
     const L = layoutOf(order), out = [], n = v => Math.round(v);
-    for (const w of L.corner ? [1, 2] : [0]) {
-      const o = w ? wallOrder(order, w) : order, lo = layoutOf(o), WL = +lo.wallLength || 0, off = +lo.offsetFloor || 0, right = lo.start === 'right';
+    for (const w of wallNs(order)) {
+      const o = wallOrder(order, w), lo = layoutOf(o), WL = +lo.wallLength || 0, off = +lo.offsetFloor || 0, right = lo.start === 'right';
       const mods = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules, TT = L.noTop ? 0 : +L.countertop || 0;
       const cook = mods.filter(m => m.hob || m.appl === 'stove').map(m => ({ m, x: m.ox + m.W / 2, top: m.oy + m.H + (m.hob ? m.tt ?? TT : 0) })), said = new Set();
       for (const m of mods) {
@@ -2053,7 +2535,7 @@ const Core = (() => {
           if (dish && m.D < NICHE.dishD) add('warn', `глубина ${n(m.D)} мм: посудомойке нужно не меньше ${NICHE.dishD}`);
           // Машина столешницу не держит: с каждой стороны нужна тумба или стена.
           const held = left => mods.some(q => q.kind === 'baseCabinet' && !['dish', 'wash', 'dry'].includes(q.appl) && Math.abs(left ? q.ox + q.W - m.ox : m.ox + m.W - q.ox) < 1) ||
-            (left ? m.ox - (right ? 0 : off) : WL - (right ? off : 0) - m.ox - m.W) <= (lo.wallN === 2 && left !== right ? CORNER_GAP : 20);
+            !(w === ISLAND && !lo.wrapT) && (left ? m.ox - (right ? 0 : off) : WL - (right ? off : 0) - m.ox - m.W) <= (lo.wallN === 2 && left !== right ? CORNER_GAP : 20);
           if (TT && (!held(true) || !held(false))) add('warn', `${held(true) ? 'справа' : held(false) ? 'слева' : 'по бокам'} нет тумбы, столешнице не на что опереться — добавьте опорную боковину`);
         }
         if (m.appl === 'stack' && isStack(pr.params)) stackWarnings(pr, order).forEach(([level, t]) => add(level, t));
@@ -2103,6 +2585,7 @@ const Core = (() => {
       if (p.source !== 'template') continue;
       const q = p.params, k = applOf(p), sold = re => (p.hardware || []).some(h => re.test(h.name || ''));
       const add = (name, re) => out.push({ name, productId: p.id, quantity: +p.quantity || 1, priced: sold(re) });
+      if (isSlats(q)) { if (+q.slats.tv > 0) add('Телевизор', /телевиз/i); continue; }
       if (k === 'stack') { if (isStack(q)) q.stack.cols.forEach(c => c.items.forEach(i => { if (isAppl(i.k)) out.push({ name: i.name || STACK[i.k].name, productId: p.id, quantity: +p.quantity || 1, priced: !!i.sell }); })); continue; }
       if (k) add(APPL[k].name, { stove: /плит/i, fridge: /холод/i, hood: /вытяж/i, dish: /посудом/i, wash: /стирал/i, dry: /сушил|сушк/i, oven: /духов/i, ovenTall: /духов/i, fridgeIn: /холод/i }[k]);
       if (q.hob && q.kind === 'baseCabinet' && k !== 'dish' && !layoutOf(order).noTop) add('Варочная', /вароч/i);
@@ -2134,6 +2617,7 @@ const Core = (() => {
       openingClashes(o).forEach(q => { add(q.type === 'block' ? 'warn' : 'use', q.text, { productId: q.productIds[0] }); out[out.length - 1].productIds = q.productIds; });
       if (layoutOf(o).noTop) o.products.filter(wantsLid).forEach(pr => add('warn', `«${pr.name}»: сверху нет крышки, и в цену она не входит. Включите «Верхняя крышка» в окне модуля`, { productId: pr.id }));
       bentWalls(o).filter(b => b.size != null && b.now > b.size).forEach(b => add('warn', `Стена${layoutOf(o).corner ? ' ' + b.n : ''} кривая: по замеру мебели можно дать ${b.size} мм, а в заказе ${b.now} мм`, { panel: 'survey' }));
+      placeIssues(o).forEach(q => add(q.level, q.text, { panel: 'place', openId: q.openId }));
       applWarnings(o).forEach(q => add(q.level, q.text, { productId: q.productId }));
       issues.filter(q => q.kind === 'hit').forEach(q => add('warn', q.text, { panel: 'survey' }));
       // Плиты совсем без кромки: по модулям, чтобы не забыть видимый торец. Полотна купе закрывает профиль.
@@ -2144,7 +2628,7 @@ const Core = (() => {
       const pts = (layoutOf(o).points || []).filter(p => p && (p.x === '' || p.y === '' || p.x == null || p.y == null));
       if (pts.length) add('warn', `Точки замера без координат: ${pts.map(p => pointOf(p).kindName).join(', ')}. Вырезы под них не посчитаны`, { panel: 'survey' });
       notes.push(() => { add = inRoom(o);
-        const built = applianceList(o).filter(q => !isFree(o.products.find(p => p.id === q.productId)));
+        const built = applianceList(o).filter(q => { const p = o.products.find(p => p.id === q.productId); return !isFree(p) && !isSlats(p.params); });
         if (built.length) add('note', `Ниши и вырезы сверьте с паспортом: ${[...new Set(built.map(q => q.name.toLowerCase()))].join(', ')}. У разных марок они отличаются`, { productId: built[0].productId });
         issues.filter(q => q.kind === 'cut').forEach(q => add('note', q.text, { productId: q.productId }));
       });
@@ -2166,14 +2650,20 @@ const Core = (() => {
   /** Сцена заказа. С углом модули второй стены строятся как отдельная стена и поворачиваются на 90°. */
   function scene(order, opts = {}) {
     const L = layoutOf(order);
+    if (hasIsland(order)) {
+      const A = islandPlace(order), rest = { ...order, products: order.products.filter(p => !onIsland(p)) }, s = scene(rest, { ...opts, minDepth: Math.max(roomDepth(order), A ? A.y + A.d + 900 : 0) }); if (!A) return s;
+      const q = sceneRow(wallOrder(order, ISLAND), { ...opts, noRoom: true, noPoints: true, minDepth: 0 });
+      return { ...s, items: s.items.concat(q.items.map(A.box)), decor: s.decor.concat(q.decor.map(A.box)), holes: s.holes.concat(q.holes.map(A.hole)), modules3: q.modules, height: Math.max(s.height, q.height) };
+    }
     if (!L.corner) return sceneRow(order, opts);
     const left = L.start !== 'right', WL = +L.wallLength || 3000, WL2 = +L.wall2Length || 2000, wy = upperY(order);
-    const s1 = sceneRow(wallOrder(order, 1), { ...opts, wallY: wy, minDepth: WL2 + 200 });
+    const s1 = sceneRow(wallOrder(order, 1), { ...opts, wallY: wy, minDepth: Math.max(WL2 + 200, opts.minDepth || 0) });
     const s2 = sceneRow(wallOrder(order, 2), { ...opts, wallY: wy, noRoom: true });
     // Вид стены 2 изнутри комнаты → мировые координаты.
-    const tr = b => left
-      ? { ...b, x: b.z, dx: b.dz, z: WL2 - b.x - b.dx, dz: b.dx, wall: 2 }
-      : { ...b, x: WL - b.z - b.dz, dx: b.dz, z: b.x, dz: b.dx, wall: 2 };
+    const turn = b => { if (!b.sk) return b; const z = b.ska === 'z', flip = left ? !z : z, [a, c, d, e] = b.sk; return { ...b, ska: z ? 'x' : 'z', sk: flip ? [c, a, e, d] : b.sk }; };
+    const tr = q => { const b = turn(q); return left
+      ? { ...b, x: b.z, dx: b.dz, z: WL2 - b.x - b.dx, dz: b.dx, wall: 2, ...(b.from === 'back' ? { from: 'left' } : {}) }
+      : { ...b, x: WL - b.z - b.dz, dx: b.dz, z: b.x, dz: b.dx, wall: 2, ...(b.from === 'back' ? { from: 'right' } : {}) }; };
     const H = Math.max(s1.height + 350, +L.wallHeight || 2500);
     const wall2 = left ? { role: 'wall', color: '#e4ddd4', x: -34, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 }
       : { role: 'wall', color: '#e4ddd4', x: WL, y: 0, z: -74, dx: 34, dy: H, dz: WL2 + 74 };
@@ -2282,7 +2772,7 @@ const Core = (() => {
         m('МДФ 18 фасад', 'МДФ', 18, '#d6b994'), m('МДФ 16 фасад крашеный', 'МДФ', 16, '#ebe4d8'), m('ХДФ 3 белый', 'ХДФ', 3, '#f4f2ee')],
       edgeBands: [{ id: uid(), name: 'ПВХ 0,4 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 0,8 мм', pricePerMeter: 0 }, { id: uid(), name: 'ПВХ 2 мм', pricePerMeter: 0 }],
       hardwarePrices: { hinge: 0, drawerSlides: 0, handle: 0, leg: 0, shelfSupport: 0, confirmat: 0, hanger: 0 },
-      kitchenPrices: { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: 0 },
+      kitchenPrices: { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: 0, grille: 0 },
       services: [{ id: uid(), name: 'Порезка', unit: 'cut_m', price: 0 }, { id: uid(), name: 'Кромкование', unit: 'edge_m', price: 0 },
         { id: uid(), name: 'Присадка', unit: 'part', price: 0 }, { id: uid(), name: 'Сборка', unit: 'module', price: 0 }, { id: uid(), name: 'Доставка', unit: 'order', price: 0 }]
     };
@@ -2300,12 +2790,12 @@ const Core = (() => {
       return { id: uid(), number: '', date: today(), currency: 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
         hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price && base.currency !== 'USD' ? { price: base.price } : {}),
-        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], tops: undefined, highSet: undefined, want1: undefined, want2: undefined } };
+        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], tops: undefined, openings: undefined, roomDepth: undefined, island: undefined, highSet: undefined, want1: undefined, want2: undefined } };
     }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
       const o = JSON.parse(JSON.stringify(prev));
-      delete o.rooms; delete o.roomId; delete o.survey; if (o.layout) { o.layout.points = []; ['highSet', 'want1', 'want2'].forEach(k => delete o.layout[k]); }
+      delete o.rooms; delete o.roomId; delete o.survey; if (o.layout) { o.layout.points = []; ['openings', 'roomDepth', 'island', 'highSet', 'want1', 'want2'].forEach(k => delete o.layout[k]); }
       return { ...o, id: uid(), number: '', date: today(), customer: { name: '', phone: '', address: '' }, products: [], kitchen: {}, laborCost: 0 };
     }
     const chip = { id: uid(), name: 'ДСП 16 белый', kind: 'ДСП', thickness: 16, sheetLength: 2800, sheetWidth: 2070, pricePerSheet: 0, hasGrain: false, color: '#f1ece4' };
@@ -2463,7 +2953,8 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { topsOf, setTop, dropTop, resetTop, addTop, topIssues, TOP_COLOR, STACK, STACK_GAP, isAppl, isStack, stackItem, stackPair, stackCols, stackNeed, stackEdit, stackResize, stackWhy, toStack, stackAdd, stackZones, stackSides, stackWarnings, stackPoints, isUnder, machOf, placeModule, applSales, wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { OPENINGS, openingOf, wallOpenings, upperSpans, hasUpperWindow, fitUppers, heatSync, placeIssues, ISLAND, onIsland, canIsland, hasIsland, wallOf, wallNs, islandOf, islandInfo, islandPlace, placeIsland, addIsland, dropIsland, islandLen, floorRects, passOf, roomDepth, GAP_RU,
+    SLOPE, isSlope, slopeOf, slopeStop, slopeFill, slopeNote, slopeNum, slopeWarnings, tilted, skewTop, SLATS, METRIC, isSlats, slatPlan, hangOf, hungOn, hangUnit, fitHung, isOpenRack, hasGlow, topsOf, setTop, dropTop, resetTop, addTop, topIssues, TOP_COLOR, STACK, STACK_GAP, isAppl, isStack, stackItem, stackPair, stackCols, stackNeed, stackEdit, stackResize, stackWhy, toStack, stackAdd, stackZones, stackSides, stackWarnings, stackPoints, isUnder, machOf, placeModule, applSales, wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, toUAH, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,
