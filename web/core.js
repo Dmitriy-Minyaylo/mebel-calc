@@ -1192,22 +1192,24 @@ const Core = (() => {
    *  Количество берётся из 3D (или своё: order.kitchen[k].qty), цена — order.kitchenPrices[k].
    *  off — «у клиента своё»: в цену не входит, и КП говорит об этом прямо. */
   const KITCHEN = { countertop: { name: 'Столешница', unit: 'м' }, apron: { name: 'Фартук', unit: 'м' }, sink: { name: 'Мойка', unit: 'шт.' }, tap: { name: 'Смеситель', unit: 'шт.' }, plinth: { name: 'Цоколь готовый', unit: 'м' } };
+  const topSize = (w, d, t, q) => `${Math.round(w)} × ${Math.round(d)} × ${Math.round(t * 10) / 10} мм${q && q.dec ? ', ' + q.dec : ''}`;
   function kitchenLines(order) {
     if (manyRooms(order)) return mergeKitchen(roomsOf(order));
     if (order.rooms) order = roomsOf(order)[0];
     const L = layoutOf(order); if (!order.products.length) return [];
     const auto = { countertop: 0, apron: 0, sink: 0, tap: 0, plinth: L.plinthMat === 'ready' ? plinthRuns(order).reduce((a, r) => a + r.length, 0) / 1000 : 0 };
-    const pieces = { countertop: [], apron: [], plinth: auto.plinth ? plinthRuns(order).map(r => Math.round(r.length)) : [] };
-    if (!L.noTop) for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
+    const pieces = { countertop: [], apron: [], plinth: auto.plinth ? plinthRuns(order).map(r => Math.round(r.length)) : [] }, sizes = [];
+    if (!L.noTop || (L.tops || []).some(t => t.own)) for (const o of L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]) {
       sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).decor.forEach(b => {
         if (b.role === 'countertop' || b.role === 'apron') { auto[b.role] += b.dx / 1000; pieces[b.role].push(Math.round(b.dx)); }
+        if (b.role === 'countertop') sizes.push(topSize(b.dx, b.dz, b.dy, (L.tops || []).find(t => t.id === b.partId)));
         if (b.role === 'sink') { auto.sink++; auto.tap++; }
       });
     }
     return Object.entries(KITCHEN).filter(([k]) => auto[k] > 0).map(([k, d]) => {
       const st = (order.kitchen || {})[k] || {}, a = Math.round(auto[k] * 100) / 100, quantity = +st.qty > 0 ? +st.qty : a;
       const unitPrice = +(order.kitchenPrices || {})[k] || 0, off = !!st.off;
-      return { key: k, name: d.name, unit: d.unit, auto: a, quantity, unitPrice, off, pieces: pieces[k] || [], cost: off ? 0 : quantity * unitPrice };
+      return { key: k, name: d.name, unit: d.unit, auto: a, quantity, unitPrice, off, pieces: pieces[k] || [], ...(k === 'countertop' ? { sizes } : {}), cost: off ? 0 : quantity * unitPrice };
     });
   }
 
@@ -1217,7 +1219,7 @@ const Core = (() => {
     Object.keys(KITCHEN).forEach(key => [false, true].forEach(off => {
       const ks = all.filter(k => k.key === key && k.off === off); if (!ks.length) return;
       const sum = f => Math.round(ks.reduce((a, k) => a + k[f], 0) * 100) / 100, mixed = off && all.some(k => k.key === key && !k.off);
-      out.push({ ...ks[0], name: mixed ? `${ks[0].name} (${ks.map(k => k.room).join(', ')})` : ks[0].name, auto: sum('auto'), quantity: sum('quantity'), pieces: ks.flatMap(k => k.pieces), cost: ks.reduce((a, k) => a + k.cost, 0) });
+      out.push({ ...ks[0], name: mixed ? `${ks[0].name} (${ks.map(k => k.room).join(', ')})` : ks[0].name, auto: sum('auto'), quantity: sum('quantity'), pieces: ks.flatMap(k => k.pieces), ...(ks[0].sizes ? { sizes: ks.flatMap(k => k.sizes) } : {}), cost: ks.reduce((a, k) => a + k.cost, 0) });
     }));
     return out;
   }
@@ -1229,6 +1231,7 @@ const Core = (() => {
     const bought = order.bought || {}, off = 1 - est.discountPercent / 100, r = v => Math.round(v * 100) / 100;
     const up = (v, step = 1) => r(Math.ceil(r(v) / step - 1e-9) * step);
     const cuts = a => { const m = new Map(); a.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((x, y) => y[0] - x[0]).map(([v, n]) => n > 1 ? `${v} мм × ${n}` : `${v} мм`).join(', '); };
+    const sizes = a => { const m = new Map(); a.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].map(([v, n]) => n > 1 ? `${v} (${n} шт.)` : v).join('; '); };
     const item = (key, name, qty, unit, price, note, k = 1) => {
       const have = Math.min(qty, +bought[key] || 0);
       return { key, name, qty, unit, note, price, have, left: r(qty - have), done: have >= qty, cost: qty * price * k };
@@ -1247,7 +1250,7 @@ const Core = (() => {
         const whole = Math.abs(h.quantity - Math.round(h.quantity)) < 1e-6;
         return item('h:' + h.name, h.name.replace(/, п\. м\.$/, ''), rod ? up(h.quantity, 0.1) : whole ? Math.round(h.quantity) : r(h.quantity), rod ? 'м' : whole ? 'шт.' : '', price, rod ? cuts(rods) : '', off);
       }) },
-      { key: 'kit', title: 'Столешница и мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity === k.auto ? cuts(k.pieces) : '')) }
+      { key: 'kit', title: 'Столешница и мойка', items: kit.map(k => item('k:' + k.key, k.name, k.unit === 'м' ? up(k.quantity, 0.1) : up(k.quantity), k.unit, k.unitPrice, k.quantity !== k.auto ? '' : k.sizes ? sizes(k.sizes) : cuts(k.pieces))) }
     ].filter(g => g.items.length);
     const items = groups.flatMap(g => g.items);
     const client = [...est.kitchen.filter(k => k.off).map(k => k.name), ...new Set(applianceList(order).filter(q => !q.priced).map(q => q.name))];
@@ -1271,6 +1274,80 @@ const Core = (() => {
     const L = layoutOf(order);
     const baseH = Math.max(0, ...order.products.filter(p => kindOf(p) === 'baseCabinet' && p.params).map(p => +p.params.height || 0));
     return +L.legs + (baseH || 720) + (L.noTop ? 0 : +L.countertop) + +L.upperGap;
+  }
+
+  // ——— Столешницы ———
+  // Над каждым рядом тумб столешница появляется сама. layout.tops хранит только то, что мастер поменял или добавил:
+  //  { id, at: [модули ряда], l, r — свес за тумбы слева и справа (минус — короче), d, t, color, dec, off } — правка столешницы ряда;
+  //  { id, own: true, wall, x, w, d, h, t, color, dec } — своя: x — от левого угла стены, h — верх от пола.
+  const TOP_COLOR = '#c99d6c', posOr = (v, d) => (+v > 0 ? +v : d);
+  function topRow(L, TT, runs, color) {
+    const list = L.tops || [], fix = list.filter(t => !t.own), used = new Set(), out = [];
+    // Правка держится за модули ряда: ряд можно двигать, дополнять и менять. Если ряд разрезали, она остаётся у части с первым модулем.
+    const first = r => r.ids[L.start === 'right' ? r.ids.length - 1 : 0], take = (r, ok) => { if (r.fix) return; const f = fix.find(t => !used.has(t) && ok(t)); if (f) { used.add(f); r.fix = f; } };
+    if (TT) {
+      runs.forEach(r => take(r, t => r.ids.includes((t.at || [])[0])));
+      runs.forEach(r => take(r, t => (t.at || []).some(id => r.ids.includes(id))));
+      runs.forEach(r => { const f = r.fix || {}, l = +f.l || 0, rr = +f.r || 0, t = posOr(f.t, TT);
+        out.push({ id: f.id || 'top-' + first(r), own: false, edited: !!r.fix, off: !!f.off, name: 'Столешница', wall: L.wallN || 1, run: { x0: r.x0, x1: r.x1, ids: r.ids }, at: [first(r), ...r.ids.filter(id => id !== first(r))],
+          l, r: rr, x: r.x0 - l, w: Math.max(10, r.x1 - r.x0 + l + rr), d: posOr(f.d, r.D + 40), t, h: r.top + t, color: f.color || color || TOP_COLOR, dec: f.dec || '' }); });
+    }
+    list.filter(t => t.own && (!L.wallN || (+t.wall === 2 ? 2 : 1) === L.wallN)).forEach(t => { const th = posOr(t.t, TT || 38);
+      out.push({ id: t.id, own: true, edited: true, off: false, name: 'Столешница', wall: +t.wall === 2 ? 2 : 1, x: +t.x || 0, w: posOr(t.w, 10), d: posOr(t.d, 600), t: th, h: Math.max(th, +t.h || 0), color: t.color || color || TOP_COLOR, dec: t.dec || '' }); });
+    return out;
+  }
+  const topWalls = order => { const L = layoutOf(order); return L.corner ? [wallOrder(order, 1), wallOrder(order, 2)] : [order]; };
+  const wallScene = (o, order) => sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) });
+  /** Все столешницы открытой комнаты, и убранные тоже (off). */
+  const topsOf = order => topWalls(order).flatMap(o => wallScene(o, order).tops);
+  /** Поменять у столешницы одно поле. Пустое или нулевое значение возвращает размер по тумбам. */
+  function setTop(order, id, k, v) {
+    const c = topsOf(order).find(t => t.id === id); if (!c) return null;
+    order.layout.tops ||= []; let t = order.layout.tops.find(q => q.id === id);
+    if (!t) order.layout.tops.push(t = { id });
+    if (!c.own) { t.at = c.at; if (k === 'w') { k = 'r'; v = +v > 0 ? +v - (c.run.x1 - c.run.x0) - c.l : 0; } }
+    t[k] = v; return t;
+  }
+  /** Убрать: своя удаляется, столешница ряда остаётся в списке как убранная, её можно вернуть. */
+  function dropTop(order, id) {
+    const c = topsOf(order).find(t => t.id === id); if (!c) return;
+    if (c.own) order.layout.tops = order.layout.tops.filter(t => t.id !== id); else setTop(order, id, 'off', true);
+  }
+  /** Вернуть столешницу ряда такой, как она ложится по тумбам. */
+  function resetTop(order, id) { order.layout.tops = (order.layout.tops || []).filter(t => t.id !== id); }
+  /** Своя столешница: в самое широкое свободное место у стены. Места нет — выше рабочей, как барная стойка (raised). */
+  function addTop(order, wall = 1) {
+    const L = layoutOf(order), n = L.corner && +wall === 2 ? 2 : 1, o = L.corner ? wallOrder(order, n) : order, lo = layoutOf(o), sc = wallScene(o, order), WL = +lo.wallLength || 3000, off = +lo.offsetFloor || 0;
+    const busy = sc.modules.filter(m => m.kind !== 'wallCabinet').map(m => [m.ox, m.ox + m.W]).concat(sc.tops.filter(t => !t.off).map(t => [t.x, t.x + t.w]), off ? [lo.start === 'right' ? [WL - off, WL] : [0, off]] : []).sort((a, b) => a[0] - b[0]);
+    let x = 0, best = [0, 0]; for (const [a, b] of busy.concat([[WL, WL]])) { if (a - x > best[1]) best = [x, a - x]; x = Math.max(x, b); }
+    const T = +L.countertop || 38, near = sc.tops.find(t => !t.off && !t.own), raised = best[1] < 200, h = near ? near.h : +L.legs + +L.baseHeight + T;
+    const at = raised ? [near ? near.x : 0, near ? near.w : WL] : best;
+    const t = { id: 'top-' + uid(), own: true, ...(n === 2 ? { wall: 2 } : {}), x: Math.round(at[0]), w: Math.round(Math.min(at[1], raised ? 1200 : 2000)), d: raised ? 400 : near ? near.d : +L.baseDepth + 40, h: Math.round(raised ? h + 200 : h), t: near ? near.t : T, color: near ? near.color : TOP_COLOR, dec: near ? near.dec : '' };
+    // Место справа от свободного промежутка ближе к мебели, если ряд идёт от правой стены.
+    if (!raised && lo.start === 'right') t.x = Math.round(at[0] + at[1] - t.w);
+    (order.layout.tops ||= []).push(t); return { id: t.id, raised };
+  }
+  /** Что не так с изменёнными столешницами. Нетронутые лежат ровно по тумбам, их не проверяем. */
+  const TOP_HANG = 300;
+  function topIssues(order) {
+    const out = [], n = Math.round;
+    for (const o of topWalls(order)) {
+      const sc = wallScene(o, order), WL = +layoutOf(o).wallLength || 0, live = sc.tops.filter(t => !t.off), nm = t => `Столешница ${n(t.w)} мм`;
+      for (const t of live.filter(t => t.edited)) {
+        const x1 = t.x + t.w, y0 = t.h - t.t, add = text => out.push({ topId: t.id, text: `${nm(t)}: ${text}` }), over = (a, b) => Math.min(b, x1) - Math.max(a, t.x);
+        const out0 = Math.max(-t.x, x1 - WL); if (out0 > 1) add(`выходит за стену на ${n(out0)} мм`);
+        for (const m of sc.modules) { const ov = over(m.ox, m.ox + m.W);
+          if (ov > 1 && m.oy < t.h - 1 && m.oy + m.H > y0 + 1) add(`заходит на «${(order.products.find(p => p.id === m.productId) || {}).name || 'модуль'}» на ${n(ov)} мм`); }
+        for (const q of live) if (q !== t && !(q.edited && live.indexOf(q) < live.indexOf(t)) && over(q.x, q.x + q.w) > 1 && q.h > y0 + 1 && q.h - q.t < t.h - 1) add(`накладывается на соседнюю на ${n(over(q.x, q.x + q.w))} мм`);
+        // Опора — тумба прямо под столешницей или боковина модуля вплотную к её краю.
+        const held = sc.modules.filter(m => m.kind !== 'wallCabinet' && !m.free && m.appl !== 'dish').flatMap(m => Math.abs(m.oy + m.H - y0) < 2 && over(m.ox, m.ox + m.W) > 1 ? [[Math.max(m.ox, t.x), Math.min(m.ox + m.W, x1)]]
+          : m.oy + m.H > y0 - 2 ? [m.ox + m.W, m.ox].filter(x => Math.abs(x - t.x) < 2 || Math.abs(x - x1) < 2).map(x => [x, x]) : []);
+        if (!held.length) { add('под ней нет тумб, нужны опоры или кронштейны'); continue; }
+        const hang = Math.max(Math.min(...held.map(q => q[0])) - t.x, x1 - Math.max(...held.map(q => q[1])));
+        if (hang > TOP_HANG) add(`край висит на ${n(hang)} мм, нужна опора`);
+      }
+    }
+    return out;
   }
 
   function sceneRow(order, opts = {}) {
@@ -1385,41 +1462,44 @@ const Core = (() => {
     // Столешница над каждым непрерывным рядом тумб.
     const bases = copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid).sort((a, b) => a.ox - b.ox);
     const runs = [];
-    bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D }); });
+    bases.forEach(c => { const r = runs[runs.length - 1]; if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, c.oy + c.H); r.D = Math.max(r.D, c.D); r.ids.push(c.productId); } else runs.push({ x0: c.ox, x1: c.ox + c.W, top: c.oy + c.H, D: c.D, ids: [c.productId] }); });
     closeCorner(runs, L);
     const TT = L.noTop ? 0 : opts.topThickness || +L.countertop || 38;
-    if (TT) runs.forEach(r => decor.push({ role: 'countertop', color: opts.topColor || '#c99d6c', x: r.x0, y: r.top, z: 0, dx: r.x1 - r.x0, dy: TT, dz: r.D + 40 }));
+    const tops = topRow(L, TT, runs, opts.topColor);
+    tops.filter(t => !t.off).forEach(t => decor.push({ role: 'countertop', name: t.name, color: t.color, productId: t.id, partId: t.id, n: 1, x: t.x, y: t.h - t.t, z: 0, dx: t.w, dy: t.t, dz: t.d }));
+    // Толщина столешницы над каждой тумбой: убранная столешница ничего не добавляет.
+    bases.forEach(c => { const t = tops.find(t => t.run && c.ox > t.run.x0 - 1 && c.ox < t.run.x1); c.tt = t && !t.off ? t.t : 0; });
     bases.filter(c => c.sink && TT).forEach(c => {
-      const top = c.oy + c.H + TT, cx = c.ox + c.W / 2, bw = Math.min(500, c.W - 140);
+      const top = c.oy + c.H + c.tt, cx = c.ox + c.W / 2, bw = Math.min(500, c.W - 140);
       decor.push({ role: 'sink', color: '#b8bcc0', x: cx - bw / 2, y: top, z: 90, dx: bw, dy: 3, dz: Math.min(430, c.D - 120) });
       decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top, z: 30, dx: 30, dy: 240, dz: 30 });
       decor.push({ role: 'tap', color: '#8d9297', x: cx - 15, y: top + 210, z: 60, dx: 30, dy: 30, dz: 150 });
     });
     // Варочная поверхность на столешнице.
     bases.filter(c => c.hob && TT).forEach(c => {
-      const top = c.oy + c.H + TT, w = c.hobW, x = c.ox + (c.W - w) / 2, d = 520, z = Math.max(20, (c.D - d) / 2 + 30), n = w < 400 ? [0.5] : [0.27, 0.73];
+      const top = c.oy + c.H + c.tt, w = c.hobW, x = c.ox + (c.W - w) / 2, d = 520, z = Math.max(20, (c.D - d) / 2 + 30), n = w < 400 ? [0.5] : [0.27, 0.73];
       const b = (color, x, y, z, dx, dy, dz) => decor.push({ role: 'hob', name: 'Варочная', color, productId: c.productId, partId: `${c.productId}-hob`, n: 1, x, y, z, dx, dy, dz });
       b(BLACK, x, top, z, w, 6, d);
       for (const fx of n) for (const fz of [0.27, 0.73]) b(GLASS, x + w * fx - 75, top + 6, z + d * fz - 75, 150, 3, 150);
     });
     // Фартук над столешницей: до верхних модулей или 600 мм. За отдельной плитой он не прерывается.
     const aprons = [];
-    copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid || c.appl === 'stove').sort((a, b) => a.ox - b.ox).forEach(c => { const r = aprons[aprons.length - 1], top = c.kind === 'baseCabinet' ? c.oy + c.H : 0;
+    copiesInfo.filter(c => c.kind === 'baseCabinet' && !c.lid || c.appl === 'stove').sort((a, b) => a.ox - b.ox).forEach(c => { const r = aprons[aprons.length - 1], top = c.kind === 'baseCabinet' ? c.oy + c.H + c.tt : 0;
       if (r && Math.abs(r.x1 - c.ox) < 1) { r.x1 = c.ox + c.W; r.top = Math.max(r.top, top); } else aprons.push({ x0: c.ox, x1: c.ox + c.W, top }); });
     closeCorner(aprons, L);
     const uppers = copiesInfo.filter(c => c.kind === 'wallCabinet');
-    if (TT) aprons.filter(r => r.top).forEach(r => { const y0 = r.top + TT, y1 = uppers.length ? WALLY : y0 + 600; if (y1 - y0 > 50) decor.push({ role: 'apron', color: L.apronColor || '#e9d6b9', x: r.x0, y: y0, z: -16, dx: r.x1 - r.x0, dy: y1 - y0, dz: 12 }); });
+    if (TT) aprons.filter(r => r.top).forEach(r => { const y0 = r.top, y1 = uppers.length ? WALLY : y0 + 600; if (y1 - y0 > 50) decor.push({ role: 'apron', color: L.apronColor || '#e9d6b9', x: r.x0, y: y0, z: -16, dx: r.x1 - r.x0, dy: y1 - y0, dz: 12 }); });
     // Мягкие тени: на полу перед модулями и на стене за ними.
     copiesInfo.forEach(c => {
       if (c.kind !== 'wallCabinet') decor.push({ role: 'shadow', x: c.ox - 20, y: 0.5, z: c.D - 40, dx: c.W + 70, dy: 1, dz: 140 });
       decor.push({ role: 'shadow', x: c.ox + 25, y: Math.max(0, c.oy - 40), z: -40, dx: c.W + 30, dy: c.H + (c.kind === 'wallCabinet' ? 30 : 0), dz: 1 });
     });
-    maxH = Math.max(maxH, ...runs.map(r => r.top + TT), 0);
+    maxH = Math.max(maxH, ...tops.filter(t => !t.off).map(t => t.h), 0);
     // Выводы воды, канализация, розетки, бойлер — препятствия на стене из замера.
     if (!opts.noPoints) wallPoints(order).forEach(pt => decor.push(pointBox(pt)));
     floorX -= +L.offsetFloor || 0; wallX -= +L.offsetUpper || 0;
     const width = Math.max(floorX, wallX);
-    if (opts.noRoom) return { strips, items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+    if (opts.noRoom) return { tops, strips, items, decor, holes, dims: [], width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
     const x0 = fromRight ? Math.min(WL - width, 0) : 0, span = Math.max(WL, width);
     // Пол из досок и стена по длине стены.
     const FW = Math.max(span, 1000) + 600, FD = Math.max(maxD + 1100, opts.minDepth || 0, 1700), plank = 190;
@@ -1431,7 +1511,7 @@ const Core = (() => {
       { a: [fx0, 0, maxD + 260], b: [fx0 + floorX, 0, maxD + 260], label: floorX },
       { a: [dimX, 0, maxD], b: [dimX, maxH, maxD], label: Math.round(maxH) }
     ].filter(d => d.label > 0) : [];
-    return { items, decor, holes, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
+    return { tops, items, decor, holes, dims, width, depth: maxD, height: maxH, modules: copiesInfo, wallLength: WL, floorWidth: floorX, upperWidth: wallX, upperY: WALLY };
   }
 
   // ---------- замер: точки на стене ----------
@@ -1596,6 +1676,7 @@ const Core = (() => {
       const topU = Math.max(0, ...up.map(u => u.oy + u.H)), topT = Math.max(0, ...tall.map(t => t.oy + t.H));
       if (Math.max(topU, topT) > +L.wallHeight + 1) add('wall', `Модули ${nm} выше потолка на ${Math.round(Math.max(topU, topT) - L.wallHeight)} мм`);
     }
+    if ((L.tops || []).length) topIssues(order).forEach(q => out.push({ kind: 'wall', text: q.text, topId: q.topId }));
     for (const pr of order.products) sizeWarnings(pr, order).forEach(t => add('size', t, pr.id));
     for (const h of pointHits(order)) add(CUTTABLE.includes(h.role) ? 'cut' : 'hit', hitText(h), h.productId);
     return out;
@@ -1936,7 +2017,7 @@ const Core = (() => {
     for (const w of L.corner ? [1, 2] : [0]) {
       const o = w ? wallOrder(order, w) : order, lo = layoutOf(o), WL = +lo.wallLength || 0, off = +lo.offsetFloor || 0, right = lo.start === 'right';
       const mods = sceneRow(o, { noRoom: true, noPoints: true, wallY: upperY(order) }).modules, TT = L.noTop ? 0 : +L.countertop || 0;
-      const cook = mods.filter(m => m.hob || m.appl === 'stove').map(m => ({ m, x: m.ox + m.W / 2, top: m.oy + m.H + (m.hob ? TT : 0) })), said = new Set();
+      const cook = mods.filter(m => m.hob || m.appl === 'stove').map(m => ({ m, x: m.ox + m.W / 2, top: m.oy + m.H + (m.hob ? m.tt ?? TT : 0) })), said = new Set();
       for (const m of mods) {
         const pr = order.products.find(p => p.id === m.productId); if (!pr) continue;
         const add = (level, t) => { const text = `«${pr.name || 'Модуль'}»: ${t}`; if (!said.has(text)) { said.add(text); out.push({ level, text, productId: pr.id }); } };
@@ -2023,7 +2104,7 @@ const Core = (() => {
     for (const o of rooms) {
       add = inRoom(o);
       const issues = layoutIssues(o).filter(q => !q.text.endsWith(ZERO_SIZE));
-      issues.filter(q => q.kind === 'wall' || q.kind === 'size').forEach(q => add('warn', q.text, q.productId ? { productId: q.productId } : { panel: 'room' }));
+      issues.filter(q => q.kind === 'wall' || q.kind === 'size').forEach(q => add('warn', q.text, q.productId ? { productId: q.productId } : q.topId ? { panel: 'top', topId: q.topId } : { panel: 'room' }));
       o.products.forEach(pr => insideWarnings(pr, o).forEach(t => add('warn', t, { productId: pr.id })));
       openingClashes(o).forEach(q => { add(q.type === 'block' ? 'warn' : 'use', q.text, { productId: q.productIds[0] }); out[out.length - 1].productIds = q.productIds; });
       if (layoutOf(o).noTop) o.products.filter(wantsLid).forEach(pr => add('warn', `«${pr.name}»: сверху нет крышки, и в цену она не входит. Включите «Верхняя крышка» в окне модуля`, { productId: pr.id }));
@@ -2194,7 +2275,7 @@ const Core = (() => {
       return { id: uid(), number: '', date: today(), currency: 'UAH', customer: { name: '', phone: '', address: '' },
         company: base.company || { name: '', phone: '', note: 14 }, materials: mats, edgeBands: c.edgeBands.slice(1).concat(c.edgeBands.slice(0, 1)),
         hardwarePrices: c.hardwarePrices, kitchenPrices: c.kitchenPrices || {}, kitchen: {}, services: c.services, discountPercent: +c.discountPercent || 0, products: [], laborCost: 0, markupPercent: base.markupPercent ?? 30, ...(base.price && base.currency !== 'USD' ? { price: base.price } : {}),
-        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], highSet: undefined, want1: undefined, want2: undefined } };
+        cutting: base.cutting || { kerf: 4, trim: 10, edgeAllowance: 0.1 }, layout: { ...DEFAULT_LAYOUT, ...(base.layout || {}), points: [], tops: undefined, highSet: undefined, want1: undefined, want2: undefined } };
     }
     if (prev) {
       // Материалы и цены переносятся из прошлого заказа, чтобы не вводить заново.
@@ -2357,7 +2438,7 @@ const Core = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  return { STACK, STACK_GAP, isAppl, isStack, stackItem, stackPair, stackCols, stackNeed, stackEdit, stackResize, stackWhy, toStack, stackAdd, stackZones, stackSides, stackWarnings, stackPoints, applSales, wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
+  return { topsOf, setTop, dropTop, resetTop, addTop, topIssues, TOP_COLOR, STACK, STACK_GAP, isAppl, isStack, stackItem, stackPair, stackCols, stackNeed, stackEdit, stackResize, stackWhy, toStack, stackAdd, stackZones, stackSides, stackWarnings, stackPoints, applSales, wantsLid, hasLid, clearHinges, wardrobePlan, sectionsInner, growWardrobe, CASE_MAX, fitWall, runMeters, PRICE_MODES, fitRow, fitApply, canWiden, nestBase, roomPrice, roomView, fineStart, fineCancel, bentNew, bentCorner, bentWall, bentWalls, bentApply, fineRows, fineOrder, fineEffects, fineApply, fineMissing, wallFit, roomsOf, roomHere, manyRooms, allProducts, openRoom, addRoom, dropRoom, roomName, modNumbers, partKey, findPart, uid, isTallAppl, APPL, NICHE, applOf, isFree, applWarnings, applianceList, checkOrder, openingClashes, modCodes, insideWarnings, layoutIssues, alignBoards, alignKind, hingeSides, hingeSrc, handleBox, KITCHEN, kitchenLines, purchaseList, plinthRuns, plinthParts, stripParts, LIMITS, sizeWarnings, applyOver, OFFER_INC, offerOf, tierOrder, offerGaps, isLift, liftHinges, drawerSplit, innerDrawerNeed, inPantry, manualize, DRILL, DRILL_PROFILES, rulesOf, drillPlan, productDrill, hingeCount, KINDS, HW, T, hingesPerDoor, edges, allEdges, buildTemplate, productParts, productHardware, allParts,
     edgeMeters, optimize, estimate, partsCSV, toUAH, newOrder, templateProduct, today, scene, labels, qrCode, parseQr,
     DEFAULT_LAYOUT, layoutOf, kindOf, upperY, wallOrder, layoutWarnings, partGeo, thicknessOf, cutMeters, SERVICE_UNITS, defaultCatalog,
     POINT_KINDS, pointOf, wallPoints, pointHits, hitText, bandThickness, viyarFile, cp1251, zip,

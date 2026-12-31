@@ -89,7 +89,7 @@ const Quick = (() => {
   function variants(o, k, wall, ceil, facadeID) {
     if (wrong(k, wall, ceil)) return [];
     return [0, 1, 2].map(v => {
-      const L = { ...C.layoutOf(o), corner: false, wallLength: wall, wallHeight: ceil, want1: wall, highSet: true, offsetFloor: 0, offsetUpper: 0, noTop: k !== 'kitchen', fitGap: GAP };
+      const L = { ...C.layoutOf(o), tops: undefined, corner: false, wallLength: wall, wallHeight: ceil, want1: wall, highSet: true, offsetFloor: 0, offsetUpper: 0, noTop: k !== 'kitchen', fitGap: GAP };
       if (k === 'kitchen') Object.assign(L, { baseHeight: 720, baseDepth: 560, upperDepth: 300, upperGap: 650, legs: 100, countertop: 38 });
       const t = { ...o, layout: L, products: [] }, W = wall - GAP;
       const r = k === 'kitchen' ? kitchen(t, L, W, ceil, v) : k === 'hall' ? hall(t, L, W, ceil, v) : wardrobes(t, L, W, ceil, v, k === 'kupe');
